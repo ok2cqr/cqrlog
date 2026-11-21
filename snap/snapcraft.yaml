@@ -34,7 +34,10 @@ compression: lzo
 
 platforms:
   amd64:
-  arm64:
+  # arm64 is off since 3.4.0: kde-qt6-core24-sdk (build snap of the kde-neon-6
+  # extension) is published for amd64 only (Nov 2026), the arm64 runtime is
+  # stuck at Qt 6.10.1. The arm64 branches below are kept; put arm64 back here
+  # and in .github/workflows/05-snap.yml when the SDK is available again.
 
 parts:
 

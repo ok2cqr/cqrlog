@@ -22,8 +22,8 @@ jobs:
         include:
           - arch: amd64
             runner: ubuntu-latest
-          - arch: arm64
-            runner: ubuntu-24.04-arm
+          # arm64 (runner: ubuntu-24.04-arm) is off, see platforms in
+          # snap/snapcraft.yaml
 
     steps:
     - uses: actions/checkout@v4
