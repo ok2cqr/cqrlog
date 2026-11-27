@@ -43,6 +43,10 @@ type
     procedure RollbackOfFinishedTransactionIsNoOp;
     procedure RollbackStillRollsBack;
     procedure OpenReadSurvivesOtherCommit;
+    procedure WriteAfterStaleReadSucceeds;
+    procedure ClosedPreparedQueryReleasesSnapshot;
+    procedure ClosedQueryWithParamsReleasesSnapshot;
+    procedure OpenGridAllowsWriteAfterOtherCommit;
   end;
 
 implementation
@@ -179,6 +183,127 @@ begin
   AssertTrue('the open read still delivers its rows', i >= 500);
   FQ1.Close;
   FT1.Commit
+end;
+
+procedure TSqliteTransactionsTest.WriteAfterStaleReadSucceeds;
+var
+  q : TSQLQuery;
+begin
+  //MainCon reads (a dataset left open, a snapshot taken) ...
+  FT1.StartTransaction;
+  FQ1.SQL.Text := 'SELECT count(*) FROM t';
+  FQ1.Open;
+  FQ1.Close;
+  //... another connection (dQTHProfile's own) writes and commits ...
+  q := TSQLQuery.Create(nil);
+  try
+    q.DataBase := FOther;
+    q.Transaction := FOtherTr;
+    q.SQL.Text := 'INSERT INTO t VALUES (7)';
+    q.ExecSQL;
+    FOtherTr.Commit
+  finally
+    q.Free
+  end;
+  //... and MainCon writes in the same transaction: MySQL writes to the
+  //current data, plain SQLite says "database is locked" (BUSY_SNAPSHOT)
+  FQ1.SQL.Text := 'INSERT INTO t VALUES (8)';
+  FQ1.ExecSQL;
+  FT1.Commit;
+  AssertEquals(2, Rows)
+end;
+
+procedure TSqliteTransactionsTest.ClosedPreparedQueryReleasesSnapshot;
+var
+  q : TSQLQuery;
+begin
+  FCon.ExecNoTransaction('WITH RECURSIVE c(x) AS (SELECT 1 UNION ALL SELECT x+1 FROM c WHERE x < 500) ' +
+                         'INSERT INTO t SELECT x FROM c');
+  //a prepared query, read only partly and closed: Close does not finalize
+  //it, and sqlite3conn's FreeFldBuffers did not reset it either
+  FT1.StartTransaction;
+  FQ1.PacketRecords := 10;
+  FQ1.SQL.Text := 'SELECT n FROM t ORDER BY n';
+  FQ1.Prepare;
+  FQ1.Open;
+  FQ1.Close;
+  q := TSQLQuery.Create(nil);
+  try
+    q.DataBase := FOther;
+    q.Transaction := FOtherTr;
+    q.SQL.Text := 'INSERT INTO t VALUES (1000)';
+    q.ExecSQL;
+    FOtherTr.Commit
+  finally
+    q.Free
+  end;
+  FQ2.SQL.Text := 'INSERT INTO t VALUES (1001)';
+  FQ2.ExecSQL;
+  FT2.Commit;
+  AssertEquals(502, Rows);
+  FQ1.UnPrepare
+end;
+
+procedure TSqliteTransactionsTest.ClosedQueryWithParamsReleasesSnapshot;
+var
+  q : TSQLQuery;
+begin
+  FCon.ExecNoTransaction('WITH RECURSIVE c(x) AS (SELECT 1 UNION ALL SELECT x+1 FROM c WHERE x < 500) ' +
+                         'INSERT INTO t SELECT x FROM c');
+  //sqlite3conn prepares ":n" as "?": the statement text is not the query's
+  FT1.StartTransaction;
+  FQ1.PacketRecords := 10;
+  FQ1.SQL.Text := 'SELECT n FROM t WHERE n > :n ORDER BY n';
+  FQ1.Prepare;
+  FQ1.Params[0].AsInteger := 0;
+  FQ1.Open;
+  FQ1.Close;
+  q := TSQLQuery.Create(nil);
+  try
+    q.DataBase := FOther;
+    q.Transaction := FOtherTr;
+    q.SQL.Text := 'INSERT INTO t VALUES (1000)';
+    q.ExecSQL;
+    FOtherTr.Commit
+  finally
+    q.Free
+  end;
+  FQ2.SQL.Text := 'INSERT INTO t VALUES (1001)';
+  FQ2.ExecSQL;
+  FT2.Commit;
+  AssertEquals(502, Rows);
+  FQ1.UnPrepare
+end;
+
+procedure TSqliteTransactionsTest.OpenGridAllowsWriteAfterOtherCommit;
+var
+  q : TSQLQuery;
+begin
+  FCon.ExecNoTransaction('WITH RECURSIVE c(x) AS (SELECT 1 UNION ALL SELECT x+1 FROM c WHERE x < 500) ' +
+                         'INSERT INTO t SELECT x FROM c');
+  //fMain's QSO list (qCQRLOG, PacketRecords = 100) stays open, read in part
+  FQ1.PacketRecords := 100;
+  FQ1.SQL.Text := 'SELECT n FROM t ORDER BY n';
+  FQ1.Open;
+  //dQTHProfile writes through its own connection ...
+  q := TSQLQuery.Create(nil);
+  try
+    q.DataBase := FOther;
+    q.Transaction := FOtherTr;
+    q.SQL.Text := 'INSERT INTO t VALUES (1000)';
+    q.ExecSQL;
+    FOtherTr.Commit
+  finally
+    q.Free
+  end;
+  //... then SaveConfigFile writes on MainCon: on SQLite an unfinished SELECT
+  //keeps the old snapshot and the write fails with BUSY_SNAPSHOT
+  FQ2.SQL.Text := 'INSERT INTO t VALUES (1001)';
+  FQ2.ExecSQL;
+  FT2.Commit;
+  AssertEquals(502, Rows);
+  AssertEquals('the open dataset still has all its rows', 500, FQ1.RecordCount);
+  FQ1.Close
 end;
 
 initialization

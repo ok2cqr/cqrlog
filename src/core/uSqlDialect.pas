@@ -56,6 +56,26 @@ function IndexNameFor(Backend : TDbBackend; const Table, Name : String) : String
 function BackendToConfig(Backend : TDbBackend) : String;
 function BackendFromConfig(const Value : String) : TDbBackend;
 
+{ Empties a table.  SQLite has no TRUNCATE; DELETE without WHERE is its
+  equivalent (and also fast). }
+function TruncateTable(const Table : String) : String;
+function TruncateTableFor(Backend : TDbBackend; const Table : String) : String;
+
+{ The id the last INSERT on this connection generated. }
+function LastInsertIdSql : String;
+function LastInsertIdSqlFor(Backend : TDbBackend) : String;
+
+{ Whole minutes from the text date-time expression Expr ('YYYY-MM-DD HH:MM')
+  to now in UTC -- MySQL timestampdiff(minute, Expr, utc_timestamp()). }
+function MinutesSinceUtc(const Expr : String) : String;
+function MinutesSinceUtcFor(Backend : TDbBackend; const Expr : String) : String;
+
+{ ' limit 1' after an UPDATE/DELETE on MySQL.  SQLite only knows it when
+  compiled with SQLITE_ENABLE_UPDATE_DELETE_LIMIT, which distributions leave
+  out, so there the statement must not need it (the WHERE has to be unique). }
+function WriteLimitOne : String;
+function WriteLimitOneFor(Backend : TDbBackend) : String;
+
 implementation
 
 uses
@@ -105,6 +125,59 @@ begin
     Result := dbSQLite
   else
     Result := dbMySQL
+end;
+
+function TruncateTableFor(Backend : TDbBackend; const Table : String) : String;
+begin
+  case Backend of
+    dbMySQL  : Result := 'TRUNCATE TABLE ' + Table;
+    dbSQLite : Result := 'DELETE FROM ' + Table
+  end
+end;
+
+function TruncateTable(const Table : String) : String;
+begin
+  Result := TruncateTableFor(DbBackend, Table)
+end;
+
+function LastInsertIdSqlFor(Backend : TDbBackend) : String;
+begin
+  case Backend of
+    dbMySQL  : Result := 'select last_insert_id()';
+    dbSQLite : Result := 'select last_insert_rowid()'
+  end
+end;
+
+function LastInsertIdSql : String;
+begin
+  Result := LastInsertIdSqlFor(DbBackend)
+end;
+
+function MinutesSinceUtcFor(Backend : TDbBackend; const Expr : String) : String;
+begin
+  case Backend of
+    dbMySQL  : Result := 'timestampdiff(minute,' + Expr + ',utc_timestamp())';
+    //julianday('now') is UTC; cast truncates toward zero like timestampdiff
+    dbSQLite : Result := 'cast((julianday(''now'')-julianday(' + Expr + '))*1440 as integer)'
+  end
+end;
+
+function MinutesSinceUtc(const Expr : String) : String;
+begin
+  Result := MinutesSinceUtcFor(DbBackend, Expr)
+end;
+
+function WriteLimitOneFor(Backend : TDbBackend) : String;
+begin
+  case Backend of
+    dbMySQL  : Result := ' limit 1';
+    dbSQLite : Result := ''
+  end
+end;
+
+function WriteLimitOne : String;
+begin
+  Result := WriteLimitOneFor(DbBackend)
 end;
 
 end.

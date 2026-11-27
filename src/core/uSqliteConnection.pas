@@ -33,6 +33,41 @@
   transaction, which is why they go through execsql -- sqlite3_exec directly,
   outside sqldb's transactions.
 
+  SQLite has no REGEXP of its own: "x REGEXP y" calls a function regexp(y, x)
+  if the application registers one.  CQRLOG's call alerts use it
+  ('OK1ABC' regexp callsign), so every connection gets one, case-sensitive
+  like MySQL on the utf8mb4_bin call_alert table.
+
+  One more difference matters: MySQL locks rows, SQLite locks the whole file
+  for writing.  A write transaction a connection leaves open is harmless on
+  MySQL and stops every other connection's writes on SQLite ("database is
+  locked" after busy_timeout).  With TraceSqliteWrites on (--debug=1) every
+  connection reports which statement opened a write transaction and when it
+  ended, so such a leak shows in the log.
+
+  Snapshots differ too.  A read starts a snapshot that lasts until the
+  transaction ends, and dData keeps MainCon's transactions open across user
+  actions.  When another connection commits meanwhile (dQTHProfile writes
+  through its own), SQLite refuses MainCon's next write in that transaction
+  at once with SQLITE_BUSY_SNAPSHOT -- waiting cannot help.  InnoDB writes to
+  the current data instead.  So a write that fails that way while the
+  transaction has written nothing yet ends the read transaction, starts a new
+  one and runs again: nothing is lost, and the write sees current data as on
+  MySQL.  (A transaction that has written holds the write lock, so no one
+  else can have committed; the case cannot arise with own writes pending.)
+
+  A snapshot also stays while any statement of the connection is still
+  running -- a SELECT whose rows were not all fetched.  TSQLQuery.Close calls
+  FreeFldBuffers, where the MySQL connector frees the result; sqlite3conn
+  does nothing there, so a closed but prepared query kept its statement
+  running.  FreeFldBuffers resets it here.  A dataset left open is worse:
+  fMain's QSO list fetches 100 rows at a time and stays open, its statement
+  running, and with it MainCon's snapshot, through any COMMIT.  So every
+  query of the connection reads its whole result at once (PacketRecords
+  -1): the statement finishes before the dataset is handed over.  The QSO
+  list asks for 500 rows, a local file delivers them in milliseconds, and a
+  query that is read to the end anyway costs no more memory than before.
+
   The library is loaded by its versioned name on Linux: the unversioned
   libsqlite3.so that sqlite3dyn asks for exists only with the -dev package. }
 
@@ -43,7 +78,7 @@ unit uSqliteConnection;
 interface
 
 uses
-  Classes, SysUtils, sqldb, sqlite3conn;
+  Classes, SysUtils, DB, sqldb, sqlite3conn;
 
 const
   //concat() and RIGHT JOIN, both used by CQRLOG's SQL, arrived in 3.44 / 3.39
@@ -57,9 +92,24 @@ type
   TCqrSqliteConnection = class(TSQLite3Connection)
   private
     FAllowCreate : Boolean;
+    FTraceName : String;
+    FCursorSql : TStringList;
+    //cursor -> sqlite3 statement, for FreeFldBuffers
+    FCursors, FStmts : TFPList;
+    FWriteOpen : Boolean;
     procedure SetAllowCreate(AValue : Boolean);
     function InTransaction : Boolean;
+    function TxnState : Integer;
+    function WriteTransactionOpen : Boolean;
+    procedure TraceWriteEnd;
+    procedure TraceRunningStatements;
+    procedure TraceState;
   protected
+    procedure PrepareStatement(cursor : TSQLCursor; ATransaction : TSQLTransaction;
+                               buf : String; AParams : TParams); override;
+    procedure UnPrepareStatement(cursor : TSQLCursor); override;
+    procedure FreeFldBuffers(cursor : TSQLCursor); override;
+    procedure Execute(cursor : TSQLCursor; atransaction : TSQLTransaction; AParams : TParams); override;
     procedure DoInternalConnect; override;
     function StartDBTransaction(trans : TSQLHandle; aParams : String) : Boolean; override;
     function Commit(trans : TSQLHandle) : Boolean; override;
@@ -68,13 +118,20 @@ type
     procedure RollBackRetaining(trans : TSQLHandle); override;
   public
     constructor Create(AOwner : TComponent); override;
+    destructor Destroy; override;
     { Runs Sql straight through sqlite3_exec, outside sqldb's transactions --
       for the statements SQLite refuses inside one (ATTACH, journal_mode). }
     procedure ExecNoTransaction(const Sql : String);
     { False (the default): connecting to a file that does not exist fails
       instead of silently creating an empty log. }
     property AllowCreate : Boolean read FAllowCreate write SetAllowCreate;
+    { How the write trace names this connection (MainCon, LogUploadCon ...). }
+    property TraceName : String read FTraceName write FTraceName;
   end;
+
+var
+  //report write transactions of every connection on stdout (--debug=1)
+  TraceSqliteWrites : Boolean = False;
 
 { "3.51.0" for messages and the about box; loads the library if needed. }
 function SqliteLibraryVersion : String;
@@ -86,7 +143,87 @@ procedure UseInstalledSqliteLibrary;
 implementation
 
 uses
-  sqlite3dyn;
+  sqlite3dyn, ctypes, dynlibs, RegExpr;
+
+const
+  //sqlite3_txn_state (3.34), not in FPC 3.2's sqlite3dyn
+  cSqliteTxnRead  = 1;
+  cSqliteTxnWrite = 2;
+  //SQLITE_BUSY | (2<<8)
+  cSqliteBusySnapshot = 517;
+
+type
+  TSqliteTxnState = function(db : psqlite3; schema : PAnsiChar) : cint; cdecl;
+  TSqliteStmtBusy = function(stmt : psqlite3_stmt) : cint; cdecl;
+  TSqliteNextStmt = function(db : psqlite3; stmt : psqlite3_stmt) : psqlite3_stmt; cdecl;
+  TSqliteSql = function(stmt : psqlite3_stmt) : PAnsiChar; cdecl;
+
+var
+  //loaded here: FPC 3.2.2's sqlite3dyn leaves some of them unloaded (nil)
+  SqliteTxnState : TSqliteTxnState = nil;
+  SqliteStmtBusy : TSqliteStmtBusy = nil;
+  SqliteNextStmt : TSqliteNextStmt = nil;
+  SqliteSql      : TSqliteSql = nil;
+  SqliteExtraLoaded : Boolean = False;
+
+var
+  //every TCqrSqliteConnection, for the trace of a lock error
+  AllConnections : TFPList = nil;
+
+procedure TraceAllConnections;
+var
+  i : Integer;
+begin
+  if AllConnections <> nil then
+    for i := 0 to AllConnections.Count-1 do
+      TCqrSqliteConnection(AllConnections[i]).TraceState;
+  Flush(Output)
+end;
+
+procedure LoadSqliteExtras;
+begin
+  if SqliteExtraLoaded or (SQLiteLibraryHandle = NilHandle) then
+    Exit;
+  Pointer(SqliteTxnState) := GetProcedureAddress(SQLiteLibraryHandle, 'sqlite3_txn_state');
+  Pointer(SqliteStmtBusy) := GetProcedureAddress(SQLiteLibraryHandle, 'sqlite3_stmt_busy');
+  Pointer(SqliteNextStmt) := GetProcedureAddress(SQLiteLibraryHandle, 'sqlite3_next_stmt');
+  Pointer(SqliteSql)      := GetProcedureAddress(SQLiteLibraryHandle, 'sqlite3_sql');
+  SqliteExtraLoaded := True
+end;
+
+{ regexp(pattern, subject) for "subject REGEXP pattern".  NULL in, NULL out;
+  a bad pattern is an SQL error, as on MySQL.  No exception may leave a
+  callback that SQLite calls. }
+procedure SqliteRegexp(ctx : psqlite3_context; N : cint; V : ppsqlite3_value); cdecl;
+var
+  Re : TRegExpr;
+  Pattern, Subject, Msg : String;
+begin
+  if (N <> 2) or (sqlite3_value_type(V[0]) = SQLITE_NULL) or
+     (sqlite3_value_type(V[1]) = SQLITE_NULL) then
+  begin
+    sqlite3_result_null(ctx);
+    Exit
+  end;
+  Pattern := StrPas(sqlite3_value_text(V[0]));
+  Subject := StrPas(sqlite3_value_text(V[1]));
+  try
+    Re := TRegExpr.Create(Pattern);
+    try
+      Re.ModifierI := False;
+      sqlite3_result_int(ctx, Ord(Re.Exec(Subject)))
+    finally
+      Re.Free
+    end
+  except
+    on E : Exception do
+    begin
+      //SQLite copies the message
+      Msg := 'regexp: ' + E.Message;
+      sqlite3_result_error(ctx, PAnsiChar(Msg), -1)
+    end
+  end
+end;
 
 procedure UseInstalledSqliteLibrary;
 begin
@@ -113,7 +250,171 @@ constructor TCqrSqliteConnection.Create(AOwner : TComponent);
 begin
   UseInstalledSqliteLibrary;
   inherited Create(AOwner);
-  SetAllowCreate(False)
+  FCursorSql := TStringList.Create;
+  FCursors := TFPList.Create;
+  FStmts := TFPList.Create;
+  SetAllowCreate(False);
+  if AllConnections = nil then
+    AllConnections := TFPList.Create;
+  AllConnections.Add(Self)
+end;
+
+destructor TCqrSqliteConnection.Destroy;
+begin
+  if AllConnections <> nil then
+    AllConnections.Remove(Self);
+  inherited Destroy;
+  FCursorSql.Free;
+  FCursors.Free;
+  FStmts.Free
+end;
+
+procedure TCqrSqliteConnection.TraceState;
+begin
+  if not Connected then
+    Exit;
+  Writeln('[SQLite ', FTraceName, '] transaction state ', TxnState);
+  TraceRunningStatements
+end;
+
+procedure TCqrSqliteConnection.TraceRunningStatements;
+var
+  St : psqlite3_stmt;
+begin
+  LoadSqliteExtras;
+  if not (Assigned(SqliteStmtBusy) and Assigned(SqliteNextStmt) and Assigned(SqliteSql)) then
+    Exit;
+  St := SqliteNextStmt(Handle, nil);
+  while St <> nil do
+  begin
+    if SqliteStmtBusy(St) <> 0 then
+      Writeln('[SQLite ', FTraceName, '] still running: ', Trim(StrPas(SqliteSql(St))));
+    St := SqliteNextStmt(Handle, St)
+  end
+end;
+
+function TCqrSqliteConnection.TxnState : Integer;
+begin
+  LoadSqliteExtras;
+  if Assigned(SqliteTxnState) and (Handle <> nil) then
+    Result := SqliteTxnState(Handle, 'main')
+  else
+    Result := -1
+end;
+
+function TCqrSqliteConnection.WriteTransactionOpen : Boolean;
+begin
+  Result := TxnState = cSqliteTxnWrite
+end;
+
+procedure TCqrSqliteConnection.TraceWriteEnd;
+begin
+  if FWriteOpen and not WriteTransactionOpen then
+  begin
+    FWriteOpen := False;
+    Writeln('[SQLite ', FTraceName, '] write transaction ended')
+  end
+end;
+
+procedure TCqrSqliteConnection.PrepareStatement(cursor : TSQLCursor; ATransaction : TSQLTransaction;
+                                                buf : String; AParams : TParams);
+var
+  St : psqlite3_stmt;
+  i : Integer;
+begin
+  //read every result to the end (see the unit header): PacketRecords is used
+  //only when rows are fetched, after this
+  for i := 0 to DataSetCount-1 do
+    if (DataSets[i] is TSQLQuery) and not TSQLQuery(DataSets[i]).UniDirectional then
+      TSQLQuery(DataSets[i]).PacketRecords := -1;
+  inherited PrepareStatement(cursor, ATransaction, buf, AParams);
+  //SQLite keeps a connection's statements newest first
+  LoadSqliteExtras;
+  if Assigned(SqliteNextStmt) and Assigned(SqliteSql) then
+    St := SqliteNextStmt(Handle, nil)
+  else
+    St := nil;
+  //the head is the statement just prepared (its text may differ from buf:
+  //sqlite3conn turns :params into ?)
+  if (St <> nil) and (FStmts.IndexOf(St) < 0) then
+  begin
+    FCursors.Add(cursor);
+    FStmts.Add(St)
+  end;
+  if TraceSqliteWrites then
+    FCursorSql.AddObject(buf, cursor)
+end;
+
+procedure TCqrSqliteConnection.UnPrepareStatement(cursor : TSQLCursor);
+var
+  i : Integer;
+begin
+  i := FCursorSql.IndexOfObject(cursor);
+  if i >= 0 then
+    FCursorSql.Delete(i);
+  i := FCursors.IndexOf(cursor);
+  if i >= 0 then
+  begin
+    FCursors.Delete(i);
+    FStmts.Delete(i)
+  end;
+  inherited UnPrepareStatement(cursor)
+end;
+
+procedure TCqrSqliteConnection.FreeFldBuffers(cursor : TSQLCursor);
+var
+  i : Integer;
+begin
+  inherited FreeFldBuffers(cursor);
+  //the dataset is closed: stop its statement, which may still hold rows
+  //and with them the read snapshot
+  i := FCursors.IndexOf(cursor);
+  if i >= 0 then
+    sqlite3_reset(psqlite3_stmt(FStmts[i]))
+end;
+
+procedure TCqrSqliteConnection.Execute(cursor : TSQLCursor; atransaction : TSQLTransaction;
+                                       AParams : TParams);
+var
+  i : Integer;
+begin
+  try
+    inherited Execute(cursor, atransaction, AParams)
+  except
+    on E : ESQLDatabaseError do
+    begin
+      if TraceSqliteWrites then
+      begin
+        Writeln('[SQLite ', FTraceName, '] error ', E.ErrorCode, ' in transaction state ',
+                TxnState, ': ', E.Message);
+        TraceAllConnections
+      end;
+      //a write on a stale read snapshot, nothing of ours to lose: renew it
+      if (E.ErrorCode <> cSqliteBusySnapshot) or (TxnState <> cSqliteTxnRead) then
+        raise;
+      if TraceSqliteWrites then
+        Writeln('[SQLite ', FTraceName, '] read snapshot renewed for a write');
+      execsql('COMMIT');
+      execsql('BEGIN');
+      try
+        inherited Execute(cursor, atransaction, AParams)
+      except
+        //a running SELECT keeps the old snapshot through the COMMIT
+        if TraceSqliteWrites then
+          TraceAllConnections;
+        raise
+      end
+    end
+  end;
+  if TraceSqliteWrites and (not FWriteOpen) and WriteTransactionOpen then
+  begin
+    FWriteOpen := True;
+    i := FCursorSql.IndexOfObject(cursor);
+    if i >= 0 then
+      Writeln('[SQLite ', FTraceName, '] write transaction started by: ', Trim(FCursorSql[i]))
+    else
+      Writeln('[SQLite ', FTraceName, '] write transaction started')
+  end
 end;
 
 procedure TCqrSqliteConnection.ExecNoTransaction(const Sql : String);
@@ -139,7 +440,10 @@ function TCqrSqliteConnection.StartDBTransaction(trans : TSQLHandle; aParams : S
 begin
   //MySQL: START TRANSACTION commits what the session had pending
   if InTransaction then
+  begin
     execsql('COMMIT');
+    TraceWriteEnd
+  end;
   Result := inherited StartDBTransaction(trans, aParams)
 end;
 
@@ -148,14 +452,16 @@ begin
   //already committed by a later StartTransaction on the same connection
   if not InTransaction then
     Exit(True);
-  Result := inherited Commit(trans)
+  Result := inherited Commit(trans);
+  TraceWriteEnd
 end;
 
 function TCqrSqliteConnection.RollBack(trans : TSQLHandle) : Boolean;
 begin
   if not InTransaction then
     Exit(True);
-  Result := inherited RollBack(trans)
+  Result := inherited RollBack(trans);
+  TraceWriteEnd
 end;
 
 procedure TCqrSqliteConnection.CommitRetaining(trans : TSQLHandle);
@@ -188,7 +494,11 @@ begin
   //FULL, not NORMAL: in WAL mode NORMAL may lose the last commits on a power
   //cut, and a logger writes far too rarely for the fsync to matter
   execsql('PRAGMA synchronous=FULL');
-  execsql('PRAGMA foreign_keys=ON')
+  execsql('PRAGMA foreign_keys=ON');
+
+  if sqlite3_create_function(Handle, 'regexp', 2, SQLITE_UTF8 or SQLITE_DETERMINISTIC,
+                             nil, @SqliteRegexp, nil, nil) <> SQLITE_OK then
+    raise EDatabaseError.Create('Cannot register the SQLite regexp function')
 end;
 
 end.
