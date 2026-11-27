@@ -309,6 +309,9 @@ var
    end;
    if ExDistance then
     begin
+      //DistanceFromLocator leaves qrb alone without a valid locator, the
+      //previous QSO's distance must not be exported
+      qrb := '';
       dmUtils.DistanceFromLocator(dmUtils.CompleteLoc(MyLoc),Loc,qrb,qrc);
       if qrb <> '' then
         SaveTag(dmUtils.StringToADIF('<DISTANCE',qrb),leng);
