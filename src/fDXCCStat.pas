@@ -625,6 +625,10 @@ begin
     try
       mDXCC.CopyFromDataset(dmSqlStat.OpenDxccStatRows(Deleted));
       mDXCC.Open;
+      //the copied fields keep NOT NULL as Required (SQLite sets it, MySQL
+      //does not) and the end marker below leaves most of them empty
+      for i := 0 to mDXCC.Fields.Count-1 do
+        mDXCC.Fields[i].Required := False;
       mDXCC.Append;
       mDXCC.Fields[0].AsString := '';
       mDXCC.FieldByName('mode').AsString := '';
