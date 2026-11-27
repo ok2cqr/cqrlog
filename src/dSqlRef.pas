@@ -34,7 +34,7 @@ unit dSqlRef;
 interface
 
 uses
-  Classes, SysUtils, LResources, sqldb, db, uSqlCursor;
+  Classes, SysUtils, LResources, sqldb, db, uSqlCursor, uSqlDialect;
 
 type
   // One dxcc_ref row, the columns NewQSO shows for an entity.
@@ -537,41 +537,41 @@ end;
 
 function TdmSqlRef.SqlDxccRefByAdif(const Adif : Integer) : String;
 begin
-  Result := 'SELECT * FROM cqrlog_common.dxcc_ref WHERE adif = ' + IntToStr(Adif)
+  Result := 'SELECT * FROM '+CommonTable('dxcc_ref')+' WHERE adif = ' + IntToStr(Adif)
 end;
 
 function TdmSqlRef.SqlDxccRefByPrefix(const Pfx : String) : String;
 begin
-  Result := 'SELECT * FROM cqrlog_common.dxcc_ref WHERE pref=' +
+  Result := 'SELECT * FROM '+CommonTable('dxcc_ref')+' WHERE pref=' +
     QuotedStr(Pfx)
 end;
 
 function TdmSqlRef.SqlDxccUtcOffset(const Pfx : String) : String;
 begin
-  Result := 'SELECT utc FROM cqrlog_common.dxcc_ref WHERE pref = ' +
+  Result := 'SELECT utc FROM '+CommonTable('dxcc_ref')+' WHERE pref = ' +
     QuotedStr(Pfx)
 end;
 
 function TdmSqlRef.SqlDxccRefByAdifOrder : String;
 begin
-  Result := 'SELECT * FROM cqrlog_common.dxcc_ref ORDER BY adif'
+  Result := 'SELECT * FROM '+CommonTable('dxcc_ref')+' ORDER BY adif'
 end;
 
 // Spelled with ORDER BY ADIF in dDXCC.LoadDxccRefTables; the inventory
 // keeps case, so this is its own statement there.
 function TdmSqlRef.SqlDxccRefForParser : String;
 begin
-  Result := 'SELECT * FROM cqrlog_common.dxcc_ref ORDER BY ADIF'
+  Result := 'SELECT * FROM '+CommonTable('dxcc_ref')+' ORDER BY ADIF'
 end;
 
 function TdmSqlRef.SqlValidDxcc : String;
 begin
-  Result := 'SELECT * FROM cqrlog_common.dxcc_ref WHERE deleted = 0 ORDER BY pref'
+  Result := 'SELECT * FROM '+CommonTable('dxcc_ref')+' WHERE deleted = 0 ORDER BY pref'
 end;
 
 function TdmSqlRef.SqlDeletedDxcc : String;
 begin
-  Result := 'SELECT * FROM cqrlog_common.dxcc_ref WHERE deleted = 1 ORDER BY pref'
+  Result := 'SELECT * FROM '+CommonTable('dxcc_ref')+' WHERE deleted = 1 ORDER BY pref'
 end;
 
 { dxcc_id }
@@ -586,7 +586,7 @@ end;
 
 function TdmSqlRef.SqlFillDxccId(const DbName : String) : String;
 begin
-  Result := 'insert into '+DbName+'.dxcc_id select id_dxcc_ref,adif,pref,name from cqrlog_common.dxcc_ref'
+  Result := 'insert into '+DbName+'.dxcc_id select id_dxcc_ref,adif,pref,name from '+CommonTable('dxcc_ref')
 end;
 
 function TdmSqlRef.SqlUnknownDxccId(const DbName : String) : String;
@@ -599,30 +599,30 @@ end;
 
 function TdmSqlRef.SqlAllBands : String;
 begin
-  Result := 'SELECT * FROM cqrlog_common.bands '
+  Result := 'SELECT * FROM '+CommonTable('bands')+' '
 end;
 
 function TdmSqlRef.SqlBand(const Band : String) : String;
 begin
-  Result := 'SELECT * FROM cqrlog_common.bands WHERE band = ' +
+  Result := 'SELECT * FROM '+CommonTable('bands')+' WHERE band = ' +
     QuotedStr(Band)
 end;
 
 // Mode is a column name here: cw, ssb or rtty, the start of that segment.
 function TdmSqlRef.SqlBandModeSegment(const Mode, Band : String) : String;
 begin
-  Result := 'SELECT '+Mode+' FROM cqrlog_common.bands WHERE band = ' + QuotedStr(Band)
+  Result := 'SELECT '+Mode+' FROM '+CommonTable('bands')+' WHERE band = ' + QuotedStr(Band)
 end;
 
 function TdmSqlRef.SqlBandByFreq(const Freq : String) : String;
 begin
-  Result := 'SELECT * FROM cqrlog_common.bands where (b_begin <='+Freq+' AND b_end >='+
+  Result := 'SELECT * FROM '+CommonTable('bands')+' where (b_begin <='+Freq+' AND b_end >='+
             Freq+') ORDER BY b_begin'
 end;
 
 function TdmSqlRef.SqlBandsByBegin : String;
 begin
-  Result := 'SELECT * FROM cqrlog_common.bands ORDER BY b_begin'
+  Result := 'SELECT * FROM '+CommonTable('bands')+' ORDER BY b_begin'
 end;
 
 // dDXCluster's cursors sit on dbDXC, whose default database is
@@ -634,30 +634,26 @@ end;
 
 function TdmSqlRef.SqlBandRange(const Band : String) : String;
 begin
-  Result := 'select band,b_begin,b_end from cqrlog_common.bands where band='+QuotedStr(Band)
+  Result := 'select band,b_begin,b_end from '+CommonTable('bands')+' where band='+QuotedStr(Band)
 end;
 
 function TdmSqlRef.SqlUpdateBand : String;
-const
-  C_UPD = 'update cqrlog_common.bands set b_begin = :b_begin, b_end = :b_end, cw = :cw, rtty = :rtty, '+
-          'ssb = :ssb, rx_offset = :rx_offset, tx_offset = :tx_offset where band = :band';
 begin
-  Result := C_UPD
+  Result := 'update '+CommonTable('bands')+' set b_begin = :b_begin, b_end = :b_end, cw = :cw, rtty = :rtty, '+
+            'ssb = :ssb, rx_offset = :rx_offset, tx_offset = :tx_offset where band = :band'
 end;
 
 function TdmSqlRef.SqlBandOffsets : String;
-const
-  C_SEL = 'select rx_offset, tx_offset from cqrlog_common.bands where b_begin <= :b_begin '+
-          'and b_end >= :b_end';
 begin
-  Result := C_SEL
+  Result := 'select rx_offset, tx_offset from '+CommonTable('bands')+' where b_begin <= :b_begin '+
+            'and b_end >= :b_end'
 end;
 
 // The band edges arrive as SQL number literals in text, the way the band
 // table in dData.PrepareBandDatabase spells them.
 function TdmSqlRef.SqlInsertBand(const Band, BBegin, BEnd, Cw, Rtty, Ssb : String) : String;
 begin
-  Result := 'INSERT INTO cqrlog_common.bands (band,b_begin,b_end,cw,rtty,ssb) VALUES (' +
+  Result := 'INSERT INTO '+CommonTable('bands')+' (band,b_begin,b_end,cw,rtty,ssb) VALUES (' +
             QuotedStr(Band)+','+BBegin+','+BEnd+','+Cw+','+Rtty+','+Ssb+')'
 end;
 
@@ -665,17 +661,17 @@ end;
 
 function TdmSqlRef.SqlDxClusters : String;
 begin
-  Result := 'select * from cqrlog_common.dxclusters order by description'
+  Result := 'select * from '+CommonTable('dxclusters')+' order by description'
 end;
 
 function TdmSqlRef.SqlDeleteDxCluster(const Id : Integer) : String;
 begin
-  Result := 'delete from cqrlog_common.dxclusters where id_dxclusters = ' + IntToStr(Id)
+  Result := 'delete from '+CommonTable('dxclusters')+' where id_dxclusters = ' + IntToStr(Id)
 end;
 
 function TdmSqlRef.SqlUpdateDxCluster(const Description, Address, Port, User, Password : String; const Id : Integer) : String;
 begin
-  Result := 'UPDATE cqrlog_common.dxclusters SET description='+QuotedStr(Description)+
+  Result := 'UPDATE '+CommonTable('dxclusters')+' SET description='+QuotedStr(Description)+
             ',address='+QuotedStr(Address)+
             ',port='+QuotedStr(Port)+
             ',dxcuser='+QuotedStr(User)+
@@ -685,7 +681,7 @@ end;
 
 function TdmSqlRef.SqlInsertDxCluster(const Description, Address, Port, User, Password : String) : String;
 begin
-  Result := 'INSERT INTO cqrlog_common.dxclusters (description,address,port,dxcuser,dxcpass) ' +
+  Result := 'INSERT INTO '+CommonTable('dxclusters')+' (description,address,port,dxcuser,dxcpass) ' +
             'values ('+QuotedStr(Description) + ',' + QuotedStr(Address) +
             ','+QuotedStr(Port)+','+QuotedStr(User)+
             ','+QuotedStr(Password)+')'
@@ -701,38 +697,38 @@ end;
 
 function TdmSqlRef.SqlRbnSources : String;
 begin
-  Result := 'select id_rbn_sources, description, address, port, username from cqrlog_common.rbn_sources order by description'
+  Result := 'select id_rbn_sources, description, address, port, username from '+CommonTable('rbn_sources')+' order by description'
 end;
 
 function TdmSqlRef.SqlInsertRbnSource(const Description, Address : String; const Port : Integer; const UserName : String) : String;
 begin
-  Result := 'insert into cqrlog_common.rbn_sources (description, address, port, username) values (' +
+  Result := 'insert into '+CommonTable('rbn_sources')+' (description, address, port, username) values (' +
             QuotedStr(Description) + ',' + QuotedStr(Address) + ',' + IntToStr(Port) + ',' + QuotedStr(UserName) + ')'
 end;
 
 function TdmSqlRef.SqlUpdateRbnSource(const Description, Address : String; const Port : Integer; const UserName : String; const Id : Integer) : String;
 begin
-  Result := 'update cqrlog_common.rbn_sources set description=' + QuotedStr(Description) +
+  Result := 'update '+CommonTable('rbn_sources')+' set description=' + QuotedStr(Description) +
             ', address=' + QuotedStr(Address) + ', port=' + IntToStr(Port) +
             ', username=' + QuotedStr(UserName) + ' where id_rbn_sources = ' + IntToStr(Id)
 end;
 
 function TdmSqlRef.SqlDeleteRbnSource(const Id : Integer) : String;
 begin
-  Result := 'delete from cqrlog_common.rbn_sources where id_rbn_sources = ' + IntToStr(Id)
+  Result := 'delete from '+CommonTable('rbn_sources')+' where id_rbn_sources = ' + IntToStr(Id)
 end;
 
 { iota_list }
 
 function TdmSqlRef.SqlIotaName(const Iota : String) : String;
 begin
-  Result := 'SELECT island_name FROM cqrlog_common.iota_list WHERE iota_nr = ' +
+  Result := 'SELECT island_name FROM '+CommonTable('iota_list')+' WHERE iota_nr = ' +
             QuotedStr(Iota)
 end;
 
 function TdmSqlRef.SqlIotaForDxcc(const Pref : String) : String;
 begin
-  Result := 'SELECT iota_nr,pref FROM cqrlog_common.iota_list WHERE dxcc_ref = ' + QuotedStr(Pref) +
+  Result := 'SELECT iota_nr,pref FROM '+CommonTable('iota_list')+' WHERE dxcc_ref = ' + QuotedStr(Pref) +
             ' ORDER BY iota_nr'
 end;
 

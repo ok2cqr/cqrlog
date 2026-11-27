@@ -32,7 +32,7 @@ unit dSqlQso;
 interface
 
 uses
-  Classes, SysUtils, LResources, sqldb, db, uSqlCursor;
+  Classes, SysUtils, LResources, sqldb, db, uSqlCursor, uSqlDialect;
 
 type
   TdmSqlQso = class(TDataModule)
@@ -648,10 +648,10 @@ end;
 
 function TdmSqlQso.SqlContestDxPrefixes(const ContestName, MyCont : String) : String;
 begin
-  Result := 'SELECT DISTINCT(pref) FROM cqrlog_common.dxcc_ref RIGHT JOIN cqrlog_main ON '+
-            'cqrlog_common.dxcc_ref.adif = cqrlog_main.adif WHERE contestname='+
+  Result := 'SELECT DISTINCT(pref) FROM '+CommonTable('dxcc_ref')+' RIGHT JOIN cqrlog_main ON '+
+            CommonTable('dxcc_ref')+'.adif = cqrlog_main.adif WHERE contestname='+
             QuotedStr(ContestName)+' AND cqrlog_main.cont<>'+QuotedStr(MyCont)
-            +' ORDER BY cqrlog_common.dxcc_ref.pref ASC'
+            +' ORDER BY '+CommonTable('dxcc_ref')+'.pref ASC'
 end;
 
 function TdmSqlQso.SqlContestHomeCountryCount(const ContestName, MyCont : String) : String;
@@ -662,10 +662,10 @@ end;
 
 function TdmSqlQso.SqlContestHomePrefixes(const ContestName, MyCont : String) : String;
 begin
-  Result := 'SELECT DISTINCT(pref) FROM cqrlog_common.dxcc_ref RIGHT JOIN cqrlog_main ON '+
-            'cqrlog_common.dxcc_ref.adif = cqrlog_main.adif WHERE contestname='+
+  Result := 'SELECT DISTINCT(pref) FROM '+CommonTable('dxcc_ref')+' RIGHT JOIN cqrlog_main ON '+
+            CommonTable('dxcc_ref')+'.adif = cqrlog_main.adif WHERE contestname='+
             QuotedStr(ContestName)+' AND cqrlog_main.cont='+QuotedStr(MyCont)
-            +' ORDER BY cqrlog_common.dxcc_ref.pref ASC'
+            +' ORDER BY '+CommonTable('dxcc_ref')+'.pref ASC'
 end;
 
 function TdmSqlQso.SqlContestMsgCountOnBand(const ContestName, Band : String) : String;

@@ -34,7 +34,7 @@ unit dSqlQsl;
 interface
 
 uses
-  Classes, SysUtils, LResources, sqldb, db, uSqlCursor;
+  Classes, SysUtils, LResources, sqldb, db, uSqlCursor, uSqlDialect;
 
 type
   // What the Mark QSL window looks for before it marks a QSO: the same
@@ -510,13 +510,13 @@ end;
 
 function TdmSqlQsl.SqlQslManager(const Call, Date : String) : String;
 begin
-  Result := 'select * from cqrlog_common.qslmgr where (callsign = '+QuotedStr(Call)+
+  Result := 'select * from '+CommonTable('qslmgr')+' where (callsign = '+QuotedStr(Call)+
             ') and (fromDate <= '+QuotedStr(Date)+') order by fromDate'
 end;
 
 function TdmSqlQsl.SqlQslManagerList : String;
 begin
-  Result := 'select callsign,qsl_via,fromdate from cqrlog_common.qslmgr order by callsign,fromDate'
+  Result := 'select callsign,qsl_via,fromdate from '+CommonTable('qslmgr')+' order by callsign,fromDate'
 end;
 
 end.

@@ -35,7 +35,7 @@ unit dSqlImpExp;
 interface
 
 uses
-  Classes, SysUtils, LResources, sqldb, db, uSqlCursor;
+  Classes, SysUtils, LResources, sqldb, db, uSqlCursor, uSqlDialect;
 
 type
   TdmSqlImpExp = class(TDataModule)
@@ -315,12 +315,12 @@ end;
 
 function TdmSqlImpExp.SqlClearDxccRef : String;
 begin
-  Result := 'DELETE FROM cqrlog_common.dxcc_ref'
+  Result := 'DELETE FROM '+CommonTable('dxcc_ref')
 end;
 
 function TdmSqlImpExp.SqlInsertDxccRef(const Pref, CountryName, Cont, Utc, Lat, Longit, Itu, Waz : String; const Adif : Integer) : String;
 begin
-  Result := 'INSERT INTO cqrlog_common.dxcc_ref (pref,name,cont,utc,lat,'+
+  Result := 'INSERT INTO '+CommonTable('dxcc_ref')+' (pref,name,cont,utc,lat,'+
             'longit,itu,waz,adif,deleted) VALUES ('+
             QuotedStr(Pref)+','+ QuotedStr(CountryName)+','+
             QuotedStr(Cont)+','+QuotedStr(Utc)+','+
@@ -333,7 +333,7 @@ end;
 // deleted = 1.
 function TdmSqlImpExp.SqlInsertDeletedDxccRef(const Pref, CountryName, Cont, Utc, Lat, Longit, Itu, Waz : String; const Adif : Integer) : String;
 begin
-  Result := 'INSERT INTO cqrlog_common.dxcc_ref (pref,name,cont,utc,lat,'+
+  Result := 'INSERT INTO '+CommonTable('dxcc_ref')+' (pref,name,cont,utc,lat,'+
             'longit,itu,waz,adif,deleted) VALUES ('+
             QuotedStr(Pref)+','+ QuotedStr(CountryName)+','+
             QuotedStr(Cont)+','+QuotedStr(Utc)+','+
@@ -344,19 +344,19 @@ end;
 
 function TdmSqlImpExp.SqlClearIotaList : String;
 begin
-  Result := 'DELETE FROM cqrlog_common.iota_list'
+  Result := 'DELETE FROM '+CommonTable('iota_list')
 end;
 
 function TdmSqlImpExp.SqlInsertIota(const IotaNr, IslandName, DxccRef : String) : String;
 begin
-  Result := 'INSERT INTO cqrlog_common.iota_list (iota_nr,island_name,dxcc_ref)'+
+  Result := 'INSERT INTO '+CommonTable('iota_list')+' (iota_nr,island_name,dxcc_ref)'+
             ' VALUES ('+QuotedStr(IotaNr) + ',' +
             QuotedStr(IslandName) + ',' + QuotedStr(DxccRef) + ')'
 end;
 
 function TdmSqlImpExp.SqlInsertIotaWithPrefix(const IotaNr, IslandName, DxccRef, Pref : String) : String;
 begin
-  Result := 'INSERT INTO cqrlog_common.iota_list (iota_nr,island_name,dxcc_ref,pref)'+
+  Result := 'INSERT INTO '+CommonTable('iota_list')+' (iota_nr,island_name,dxcc_ref,pref)'+
             ' VALUES ('+QuotedStr(IotaNr) + ',' +
             QuotedStr(IslandName) + ',' + QuotedStr(DxccRef)
             + ',' + QuotedStr(Pref) + ')'
@@ -405,14 +405,12 @@ end;
 
 function TdmSqlImpExp.SqlClearQslManagers : String;
 begin
-  Result := 'delete from cqrlog_common.qslmgr'
+  Result := 'delete from '+CommonTable('qslmgr')
 end;
 
 function TdmSqlImpExp.SqlInsertQslManager : String;
-const
-  C_INS = 'INSERT INTO cqrlog_common.qslmgr (callsign,qsl_via,fromdate) VALUES (:callsign,:qsl_via, :fromdate)';
 begin
-  Result := C_INS
+  Result := 'INSERT INTO '+CommonTable('qslmgr')+' (callsign,qsl_via,fromdate) VALUES (:callsign,:qsl_via, :fromdate)'
 end;
 
 function TdmSqlImpExp.SqlSetQslVia(const QslVia : String; const Id : Integer) : String;

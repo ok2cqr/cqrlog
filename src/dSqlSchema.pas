@@ -27,7 +27,7 @@ unit dSqlSchema;
 interface
 
 uses
-  Classes, SysUtils, LResources;
+  Classes, SysUtils, LResources, uSqlDialect;
 
 type
   TdmSqlSchema = class(TDataModule)
@@ -81,8 +81,8 @@ type
     function SqlTruncateZipcode3 : String;
 
     // the indexes of cqrlog_main PrepareImport drops and DoAfterImport rebuilds
-    function SqlDropIndex(const IndexName : String) : String;
-    function SqlCreateIndex(const IndexName, Columns : String) : String;
+    function SqlDropIndex(const IdxName : String) : String;
+    function SqlCreateIndex(const IdxName, Columns : String) : String;
 
     // information_schema and repair
     function SqlTableExists(const Db, TableName : String) : String;
@@ -174,7 +174,7 @@ end;
 
 function TdmSqlSchema.SqlCommonVersion : String;
 begin
-  Result := 'select * from cqrlog_common.db_version'
+  Result := 'select * from '+CommonTable('db_version')
 end;
 
 function TdmSqlSchema.SqlCreateRbnSources : String;
@@ -182,7 +182,7 @@ begin
   // the same as in dData.lfm scCommon; no password column on purpose, RBN
   // servers take only the callsign
   // Q1 runs with the log database in USE, hence the prefix
-  Result := 'CREATE TABLE IF NOT EXISTS cqrlog_common.rbn_sources (' +
+  Result := 'CREATE TABLE IF NOT EXISTS '+CommonTable('rbn_sources')+' (' +
             'id_rbn_sources INT AUTO_INCREMENT PRIMARY KEY,' +
             'description VARCHAR(100) DEFAULT '''',' +
             'address VARCHAR(100) DEFAULT '''',' +
@@ -192,42 +192,40 @@ end;
 
 function TdmSqlSchema.SqlSetCommonVersion(const Nr : Integer) : String;
 begin
-  Result := 'update cqrlog_common.db_version set nr='+IntToStr(Nr)
+  Result := 'update '+CommonTable('db_version')+' set nr='+IntToStr(Nr)
 end;
 
 function TdmSqlSchema.SqlLogList : String;
 begin
-  Result := 'SELECT log_nr,log_name FROM cqrlog_common.log_list order by log_nr'
+  Result := 'SELECT log_nr,log_name FROM '+CommonTable('log_list')+' order by log_nr'
 end;
 
 function TdmSqlSchema.SqlLogNumbers : String;
-const
-  C_SEL = 'select log_nr from cqrlog_common.log_list order by log_nr';
 begin
-  Result := C_SEL
+  Result := 'select log_nr from '+CommonTable('log_list')+' order by log_nr'
 end;
 
 function TdmSqlSchema.SqlLogExists(const Nr : Integer) : String;
 begin
-  Result := 'select log_nr from cqrlog_common.log_list where log_nr = '+
+  Result := 'select log_nr from '+CommonTable('log_list')+' where log_nr = '+
             IntToStr(Nr)
 end;
 
 function TdmSqlSchema.SqlInsertLog(const Nr : Integer; const LogName : String) : String;
 begin
-  Result := 'insert into cqrlog_common.log_list (log_nr,log_name) values '+
+  Result := 'insert into '+CommonTable('log_list')+' (log_nr,log_name) values '+
             '('+IntToStr(Nr)+','+QuotedStr(LogName)+')'
 end;
 
 function TdmSqlSchema.SqlRenameLog(const LogName : String; const Nr : Integer) : String;
 begin
-  Result := 'UPDATE cqrlog_common.log_list SET log_name = '+
+  Result := 'UPDATE '+CommonTable('log_list')+' SET log_name = '+
             QuotedStr(LogName) + ' where log_nr = '+IntToStr(Nr)
 end;
 
 function TdmSqlSchema.SqlDeleteLog(const Nr : Integer) : String;
 begin
-  Result := 'DELETE FROM cqrlog_common.log_list WHERE log_nr = '+IntToStr(Nr)
+  Result := 'DELETE FROM '+CommonTable('log_list')+' WHERE log_nr = '+IntToStr(Nr)
 end;
 
 { one log database }
@@ -383,14 +381,22 @@ end;
 
 { indexes of cqrlog_main }
 
-function TdmSqlSchema.SqlDropIndex(const IndexName : String) : String;
+// IdxName is the MySQL name (C_MAIN_INDEXES); SQLite index names are file-wide,
+// so there it gets the table prefix uSqliteSchema created it with
+function TdmSqlSchema.SqlDropIndex(const IdxName : String) : String;
 begin
-  Result := 'DROP INDEX '+IndexName+' ON cqrlog_main'
+  if DbBackend = dbSQLite then
+    Result := 'DROP INDEX IF EXISTS '+uSqlDialect.IndexName('cqrlog_main', IdxName)
+  else
+    Result := 'DROP INDEX '+IdxName+' ON cqrlog_main'
 end;
 
-function TdmSqlSchema.SqlCreateIndex(const IndexName, Columns : String) : String;
+function TdmSqlSchema.SqlCreateIndex(const IdxName, Columns : String) : String;
 begin
-  Result := 'CREATE INDEX '+IndexName+' ON cqrlog_main('+Columns+')'
+  if DbBackend = dbSQLite then
+    Result := 'CREATE INDEX IF NOT EXISTS '+uSqlDialect.IndexName('cqrlog_main', IdxName)+' ON cqrlog_main('+Columns+')'
+  else
+    Result := 'CREATE INDEX '+IdxName+' ON cqrlog_main('+Columns+')'
 end;
 
 { information_schema and repair }
@@ -437,12 +443,12 @@ end;
 
 function TdmSqlSchema.SqlAddBandRxOffset : String;
 begin
-  Result := 'alter table cqrlog_common.bands add rx_offset numeric(10,4) default 0'
+  Result := 'alter table '+CommonTable('bands')+' add rx_offset numeric(10,4) default 0'
 end;
 
 function TdmSqlSchema.SqlAddBandTxOffset : String;
 begin
-  Result := 'alter table cqrlog_common.bands add tx_offset numeric(10,4) default 0'
+  Result := 'alter table '+CommonTable('bands')+' add tx_offset numeric(10,4) default 0'
 end;
 
 { UpgradeMainDatabase }
