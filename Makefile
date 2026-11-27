@@ -342,7 +342,7 @@ dependencies: ## Install all dependencies assuming a Ubuntu 26.04 LTS machine
 		fp-utils fpc fpc-source libssl-dev libfl-dev \
 		libqt5pas1 libqt5pas-dev $(QT6_DEPS) libfuse2t64 libsquashfuse0 \
 		wget devscripts debhelper qt5-qmake-bin qtchooser \
-		mariadb-server mariadb-client ; \
+		mariadb-server mariadb-client libsqlite3-0 ; \
 	fi
 
 hamlib: dependencies ## Install latest hamlib 4.5.5 from git.
