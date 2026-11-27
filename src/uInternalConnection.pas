@@ -15,17 +15,19 @@ unit uInternalConnection;
 interface
 
 uses
-  Classes, SysUtils, sqldb, mysql57dyn, mysql57conn, uConnectionInfo;
+  Classes, SysUtils, sqldb, mysql57dyn, mysql57conn, uConnectionInfo,
+  uSqlDialect, uSqliteConnection;
 
 type
   TinternalConnection = class
   private
     _ConnectionInfo : TConnectionInfo;
-    Connection : TConnectionName;
+    Connection : TSQLConnection;
     TC : TSQLTransaction;
 
     function  getNewMySQLConnectionObject() : TConnectionName;
     function  getNewMySQLConnection: TConnectionName;
+    function  getNewSqliteConnection : TSQLConnection;
 
     procedure init();
   public
@@ -54,7 +56,10 @@ end;
 
 procedure TinternalConnection.init();
 begin
-  Connection := getNewMySQLConnection();
+  if DbBackend = dbSQLite then
+    Connection := getNewSqliteConnection()
+  else
+    Connection := getNewMySQLConnection();
   T.DataBase := Connection;
   Q.DataBase := Connection;
   Q.Transaction := T;
@@ -124,6 +129,19 @@ begin
   Conn.ExecuteDirect('use ' + _ConnectionInfo.DatabaseName);
 
   Result := Conn;
+end;
+
+//SQLite: ConnectionInfo.DatabaseName is the log file; there is no server,
+//no login and no `use`, the one file holds the shared tables too
+function TInternalConnection.getNewSqliteConnection : TSQLConnection;
+var
+  Conn : TCqrSqliteConnection;
+begin
+  Conn := TCqrSqliteConnection.Create(nil);
+  Conn.Transaction  := TC;
+  Conn.DatabaseName := _ConnectionInfo.DatabaseName;
+  Conn.Connected    := True;
+  Result := Conn
 end;
 
 destructor TInternalConnection.Destroy;

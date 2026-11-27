@@ -20,7 +20,8 @@ uses
   memds, mysql51conn, sqldb, inifiles, stdctrls, RegExpr,
   dynlibs, lcltype, ExtCtrls, sqlscript, process, mysql51dyn, ssl_openssl_lib,
   mysql55dyn, mysql55conn, CustApp, mysql56dyn, mysql56conn, grids, LazFileUtils,
-  mysql57dyn, mysql57conn, uMyFindFile, Graphics, contnrs, uRbnLogCache, uScpIndex;
+  mysql57dyn, mysql57conn, uMyFindFile, Graphics, contnrs, uRbnLogCache, uScpIndex,
+  uSqlDialect, uSqliteConnection;
 
 const
   cDB_LIMIT = 500;
@@ -298,7 +299,8 @@ type
     function  ReconnectRbnMon : Boolean;
     function  PingRbnMon : Boolean;
     function  GetNewLogNumber : Integer;
-    function  getNewMySQLConnectionObject : TMySQL57Connection;
+    function  NewDbConnection : TSQLConnection;
+    procedure LoadDbBackend;
 
     procedure SaveQSO(date : TDateTime; time_on,time_off,call : String; freq : Currency;mode,rst_s,
                       rst_r, stn_name,qth,qsl_s,qsl_r,qsl_via,iota,pwr : String; itu,waz : Integer;
@@ -3935,17 +3937,18 @@ end;
 
 procedure TdmData.CreateDBConnections;
 begin
-  MainCon      := getNewMySQLConnectionObject();
-  BandMapCon   := getNewMySQLConnectionObject();
-  RbnMonCon    := getNewMySQLConnectionObject();
+  LoadDbBackend;
+  MainCon      := NewDbConnection;
+  BandMapCon   := NewDbConnection;
+  RbnMonCon    := NewDbConnection;
   //20000: a contest evening can bring that many distinct call/band/mode in
   //the ten minutes an entry lives
   RbnLogCache  := TRbnLogCache.Create(20000);
   RbnLogCache.OnLastQso     := @RbnLastQso;
   RbnLogCache.OnDxccStatus  := @CachedDxccStatus;
   RbnLogCache.OnMembership  := @RbnMembership;
-  LogUploadCon := getNewMySQLConnectionObject();
-  dbDXC        := getNewMySQLConnectionObject();
+  LogUploadCon := NewDbConnection;
+  dbDXC        := NewDbConnection;
 end;
 
 
@@ -4017,15 +4020,39 @@ begin
     QSOColorDate := now
 end;
 
-function TdmData.getNewMySQLConnectionObject : TMySQL57Connection;
+//[Login] Backend in cqrlog_login.cfg; a missing key means MySQL, so every
+//existing installation keeps running exactly as before
+procedure TdmData.LoadDbBackend;
 var
-  Connection : TMySQL57Connection;
+  ini : TIniFile;
 begin
-  Connection := TMySQL57Connection.Create(self);
-  Connection.SkipLibraryVersionCheck := True;
-  Connection.KeepConnection := True;
+  ini := TIniFile.Create(GetAppConfigDir(False)+'cqrlog_login.cfg');
+  try
+    DbBackend := BackendFromConfig(ini.ReadString('Login','Backend',''))
+  finally
+    ini.Free
+  end;
+  if fDebugLevel>=1 then Writeln('Database backend: ', BackendToConfig(DbBackend))
+end;
 
-  result := Connection
+//one place that decides which connection class the backend uses; the SQLite
+//one sets its required PRAGMAs on every connect (uSqliteConnection)
+function TdmData.NewDbConnection : TSQLConnection;
+var
+  MySQLCon : TMySQL57Connection;
+begin
+  if DbBackend = dbSQLite then
+  begin
+    Result := TCqrSqliteConnection.Create(self);
+    Result.KeepConnection := True;
+    exit
+  end;
+
+  MySQLCon := TMySQL57Connection.Create(self);
+  MySQLCon.SkipLibraryVersionCheck := True;
+  MySQLCon.KeepConnection := True;
+
+  Result := MySQLCon
 end;
 
 end.
