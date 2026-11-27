@@ -724,6 +724,9 @@ var
 begin
   EnterCriticalsection(FLock);
   try
+    //"not in ()" is a syntax error on MySQL (SQLite accepts it)
+    if Length(FDel) = 0 then
+      Exit('(1=1)');
     Result := '(adif not in (';
     for i:=0 to Length(FDel)-1 do
     begin
