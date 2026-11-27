@@ -19,7 +19,16 @@
     foreign_keys   off by default in SQLite; upload_status relies on
                    ON DELETE SET NULL
 
-  They are applied in DoInternalConnect, so a reconnect (CQRLOG reconnects
+  Transactions behave like on MySQL.  dData keeps more than ten
+  TSQLTransaction objects on one connection and leaves some active while
+  their dataset is open.  On MySQL they share the session: START TRANSACTION
+  commits what the session had pending, COMMIT and ROLLBACK with nothing
+  pending do nothing.  SQLite would refuse the second BEGIN; this class
+  commits first instead, and ignores COMMIT/ROLLBACK when no transaction is
+  open -- the same semantics, so the SQLite backend inherits the program's
+  existing behaviour, not a new one.
+
+  The PRAGMAs are applied in DoInternalConnect, so a reconnect (CQRLOG reconnects
   after a lost connection) gets them too.  journal_mode cannot change inside a
   transaction, which is why they go through execsql -- sqlite3_exec directly,
   outside sqldb's transactions.
@@ -49,10 +58,19 @@ type
   private
     FAllowCreate : Boolean;
     procedure SetAllowCreate(AValue : Boolean);
+    function InTransaction : Boolean;
   protected
     procedure DoInternalConnect; override;
+    function StartDBTransaction(trans : TSQLHandle; aParams : String) : Boolean; override;
+    function Commit(trans : TSQLHandle) : Boolean; override;
+    function RollBack(trans : TSQLHandle) : Boolean; override;
+    procedure CommitRetaining(trans : TSQLHandle); override;
+    procedure RollBackRetaining(trans : TSQLHandle); override;
   public
     constructor Create(AOwner : TComponent); override;
+    { Runs Sql straight through sqlite3_exec, outside sqldb's transactions --
+      for the statements SQLite refuses inside one (ATTACH, journal_mode). }
+    procedure ExecNoTransaction(const Sql : String);
     { False (the default): connecting to a file that does not exist fails
       instead of silently creating an empty log. }
     property AllowCreate : Boolean read FAllowCreate write SetAllowCreate;
@@ -98,6 +116,11 @@ begin
   SetAllowCreate(False)
 end;
 
+procedure TCqrSqliteConnection.ExecNoTransaction(const Sql : String);
+begin
+  execsql(Sql)
+end;
+
 procedure TCqrSqliteConnection.SetAllowCreate(AValue : Boolean);
 begin
   FAllowCreate := AValue;
@@ -105,6 +128,46 @@ begin
     OpenFlags := OpenFlags + [sofCreate]
   else
     OpenFlags := OpenFlags - [sofCreate]
+end;
+
+function TCqrSqliteConnection.InTransaction : Boolean;
+begin
+  Result := sqlite3_get_autocommit(Handle) = 0
+end;
+
+function TCqrSqliteConnection.StartDBTransaction(trans : TSQLHandle; aParams : String) : Boolean;
+begin
+  //MySQL: START TRANSACTION commits what the session had pending
+  if InTransaction then
+    execsql('COMMIT');
+  Result := inherited StartDBTransaction(trans, aParams)
+end;
+
+function TCqrSqliteConnection.Commit(trans : TSQLHandle) : Boolean;
+begin
+  //already committed by a later StartTransaction on the same connection
+  if not InTransaction then
+    Exit(True);
+  Result := inherited Commit(trans)
+end;
+
+function TCqrSqliteConnection.RollBack(trans : TSQLHandle) : Boolean;
+begin
+  if not InTransaction then
+    Exit(True);
+  Result := inherited RollBack(trans)
+end;
+
+procedure TCqrSqliteConnection.CommitRetaining(trans : TSQLHandle);
+begin
+  Commit(trans);
+  execsql('BEGIN')
+end;
+
+procedure TCqrSqliteConnection.RollBackRetaining(trans : TSQLHandle);
+begin
+  RollBack(trans);
+  execsql('BEGIN')
 end;
 
 procedure TCqrSqliteConnection.DoInternalConnect;
