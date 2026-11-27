@@ -138,6 +138,7 @@ var
   Conn : TCqrSqliteConnection;
 begin
   Conn := TCqrSqliteConnection.Create(nil);
+  Conn.TraceName    := 'InternalConnection';
   Conn.Transaction  := TC;
   Conn.DatabaseName := _ConnectionInfo.DatabaseName;
   Conn.Connected    := True;

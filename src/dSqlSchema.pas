@@ -289,32 +289,32 @@ end;
 
 function TdmSqlSchema.SqlTruncateClub1 : String;
 begin
-  Result := 'TRUNCATE club1;'
+  Result := TruncateTable('club1')
 end;
 
 function TdmSqlSchema.SqlTruncateClub2 : String;
 begin
-  Result := 'TRUNCATE club2;'
+  Result := TruncateTable('club2')
 end;
 
 function TdmSqlSchema.SqlTruncateClub3 : String;
 begin
-  Result := 'TRUNCATE club3;'
+  Result := TruncateTable('club3')
 end;
 
 function TdmSqlSchema.SqlTruncateClub4 : String;
 begin
-  Result := 'TRUNCATE club4;'
+  Result := TruncateTable('club4')
 end;
 
 function TdmSqlSchema.SqlTruncateClub5 : String;
 begin
-  Result := 'TRUNCATE club5;'
+  Result := TruncateTable('club5')
 end;
 
 function TdmSqlSchema.SqlTruncateConfig : String;
 begin
-  Result := 'TRUNCATE cqrlog_config;'
+  Result := TruncateTable('cqrlog_config')
 end;
 
 // a fresh log has this row (dData.lfm scLog); the config is only updated
@@ -341,42 +341,42 @@ end;
 
 function TdmSqlSchema.SqlTruncateDxccId : String;
 begin
-  Result := 'TRUNCATE dxcc_id;'
+  Result := TruncateTable('dxcc_id')
 end;
 
 function TdmSqlSchema.SqlTruncateLongNote : String;
 begin
-  Result := 'TRUNCATE long_note;'
+  Result := TruncateTable('long_note')
 end;
 
 function TdmSqlSchema.SqlTruncateNotes : String;
 begin
-  Result := 'TRUNCATE notes;'
+  Result := TruncateTable('notes')
 end;
 
 function TdmSqlSchema.SqlTruncateProfiles : String;
 begin
-  Result := 'TRUNCATE profiles;'
+  Result := TruncateTable('profiles')
 end;
 
 function TdmSqlSchema.SqlTruncateVersion : String;
 begin
-  Result := 'TRUNCATE version;'
+  Result := TruncateTable('version')
 end;
 
 function TdmSqlSchema.SqlTruncateZipcode1 : String;
 begin
-  Result := 'TRUNCATE zipcode1;'
+  Result := TruncateTable('zipcode1')
 end;
 
 function TdmSqlSchema.SqlTruncateZipcode2 : String;
 begin
-  Result := 'TRUNCATE zipcode2;'
+  Result := TruncateTable('zipcode2')
 end;
 
 function TdmSqlSchema.SqlTruncateZipcode3 : String;
 begin
-  Result := 'TRUNCATE zipcode3;'
+  Result := TruncateTable('zipcode3')
 end;
 
 { indexes of cqrlog_main }
@@ -426,7 +426,10 @@ function TdmSqlSchema.SqlShowTriggers(const Db : String) : String;
 const
   C_SEL = 'show triggers from %s';
 begin
-  Result := Format(C_SEL,[Db])
+  if DbBackend = dbSQLite then
+    Result := 'select name from sqlite_master where type = '+QuotedStr('trigger')
+  else
+    Result := Format(C_SEL,[Db])
 end;
 
 function TdmSqlSchema.SqlBaseTables(const Db : String) : String;

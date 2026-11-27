@@ -55,7 +55,7 @@ var
 implementation
 {$R *.lfm}
 
-uses dUtils, dData, uMyIni, dMembership, dSqlRef;
+uses dUtils, dData, uMyIni, dMembership, dSqlRef, uSqlDialect;
 
 { TfrmLoadClub }
 
@@ -307,7 +307,7 @@ begin
   Application.ProcessMessages;
   try try
     dmData.trQ.StartTransaction;
-    dmData.Q.SQL.Text:= 'TRUNCATE zipcode'+IntToStr(ZipNR);
+    dmData.Q.SQL.Text:= TruncateTable('zipcode'+IntToStr(ZipNR));
     if dmData.DebugLevel >=1 then Writeln(dmData.Q.SQL.Text);
     dmData.Q.ExecSQL;
     while not Eof(sF) do

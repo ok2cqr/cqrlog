@@ -684,12 +684,12 @@ end;
 
 function TdmSqlQso.SqlQsoRate10 : String;
 begin
-  Result := 'select count(callsign) as rate from cqrlog_main where timestampdiff(minute,concat(qsodate,'+QuotedStr(' ')+',time_off),utc_timestamp())<10'
+  Result := 'select count(callsign) as rate from cqrlog_main where '+MinutesSinceUtc('concat(qsodate,'+QuotedStr(' ')+',time_off)')+'<10'
 end;
 
 function TdmSqlQso.SqlQsoRate60 : String;
 begin
-  Result := 'select count(callsign) as rate from cqrlog_main where timestampdiff(minute,concat(qsodate,'+QuotedStr(' ')+',time_off),utc_timestamp())<60'
+  Result := 'select count(callsign) as rate from cqrlog_main where '+MinutesSinceUtc('concat(qsodate,'+QuotedStr(' ')+',time_off)')+'<60'
 end;
 
 { saving and editing a QSO }

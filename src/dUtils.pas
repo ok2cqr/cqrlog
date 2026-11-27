@@ -369,7 +369,7 @@ implementation
 
 { TdmUtils }
 uses dData, dDXCC, fEnterFreq, fTRXControl, uMyini, fNewQSO, uVersion, fContest, dSqlRef, dSqlStat, uHamQTHApi, uQRZApi,
-  uCWMacros;
+  uCWMacros, uSqlDialect;
 
 function TdmUtils.LetterFromMode(mode: string): string;
 begin
@@ -768,8 +768,12 @@ begin
   cmbContest.Clear;
   dmData.qWorkedContests.Close;
   try
-   dmData.qWorkedContests.SQL.Text := dmSqlStat.SqlSetCharacterSetUtf8;
-   dmData.qWorkedContests.ExecSQL;
+   //MySQL only; an SQLite file is always UTF-8
+   if DbBackend = dbMySQL then
+   begin
+     dmData.qWorkedContests.SQL.Text := dmSqlStat.SqlSetCharacterSetUtf8;
+     dmData.qWorkedContests.ExecSQL
+   end;
    dmData.qWorkedContests.SQL.Text := dmSqlStat.SqlWorkedContests;
     if dmData.DebugLevel >=1 then
       Writeln(dmData.qWorkedContests.SQL.Text);

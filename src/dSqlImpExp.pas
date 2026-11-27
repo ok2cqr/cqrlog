@@ -423,7 +423,11 @@ end;
 
 function TdmSqlImpExp.SqlCreateDupesTable : String;
 begin
-  Result := 'create table tempdupes like cqrlog_main'
+  //SQLite has no CREATE TABLE ... LIKE; the copy only has to hold the rows
+  if DbBackend = dbSQLite then
+    Result := 'create table tempdupes as select * from cqrlog_main where 0'
+  else
+    Result := 'create table tempdupes like cqrlog_main'
 end;
 
 function TdmSqlImpExp.SqlCollectUniqueQsos : String;
@@ -451,7 +455,7 @@ end;
 
 function TdmSqlImpExp.SqlClearClubTable(const TableName : String) : String;
 begin
-  Result := 'TRUNCATE TABLE ' + TableName
+  Result := TruncateTable(TableName)
 end;
 
 function TdmSqlImpExp.SqlInsertClubMembers(const TableName, Values : String) : String;

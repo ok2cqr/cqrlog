@@ -124,7 +124,7 @@ implementation
 
 {$R *.lfm}
 
-uses Dialogs, dData;
+uses Dialogs, dData, uSqlDialect;
 
 procedure TdmSqlUserData.DataModuleCreate(Sender : TObject);
 begin
@@ -570,12 +570,12 @@ end;
 
 function TdmSqlUserData.SqlDeleteProfile : String;
 begin
-  Result := 'delete from profiles where nr = :profile_number limit 1'
+  Result := 'delete from profiles where nr = :profile_number'+WriteLimitOne
 end;
 
 function TdmSqlUserData.SqlUpdateProfileVisibility : String;
 begin
-  Result := 'update profiles set visible = :visible where nr = :profile_number limit 1'
+  Result := 'update profiles set visible = :visible where nr = :profile_number'+WriteLimitOne
 end;
 
 function TdmSqlUserData.SqlProfileByFields(const Locator, Qth, Equipment, Remarks : String) : String;

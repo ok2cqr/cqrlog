@@ -76,7 +76,7 @@ var
 implementation
   {$R *.lfm}
 
-uses dData, dDXCluster, uMyIni, dSqlUpload, dUtils, uHamQTHApi;
+uses dData, dDXCluster, uMyIni, dSqlUpload, dUtils, uHamQTHApi, uSqlDialect, uSqliteSchema;
 
 procedure TdmLogUpload.DataModuleCreate(Sender: TObject);
 var
@@ -1037,6 +1037,7 @@ var
   t  : TSQLQuery;
   tr : TSQLTransaction;
   i  : Integer;
+  Trigger : String;
 begin
   t := TSQLQuery.Create(nil);
   tr := TSQLTransaction.Create(nil);
@@ -1070,6 +1071,15 @@ begin
     try
       tr.StartTransaction;
       t.SQL.Text := '';
+      if DbBackend = dbSQLite then
+        for Trigger in SqliteOnlineLogTriggersSql do
+        begin
+          t.SQL.Text := Trigger;
+          if dmData.DebugLevel>=1 then Writeln(t.SQL.Text);
+          t.ExecSQL;
+          t.SQL.Text := ''
+        end
+      else
       for i:=0 to dmData.scOnlineLogTriggers.Script.Count-1 do
       begin
         if Pos(';', dmData.scOnlineLogTriggers.Script.Strings[i]) = 0 then
@@ -1083,7 +1093,10 @@ begin
       end;
 
       if RemoveOldChanges then
-        dmData.PrepareEmptyLogUploadStatusTables(t,tr)
+        dmData.PrepareEmptyLogUploadStatusTables(t,tr);
+      //MySQL committed at CREATE TRIGGER already (DDL commits implicitly);
+      //on SQLite the triggers and the seed rows are only kept by this
+      tr.Commit
 
     except
       on E : Exception do

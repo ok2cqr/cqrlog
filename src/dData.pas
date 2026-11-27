@@ -4056,6 +4056,15 @@ begin
   RbnLogCache.OnMembership  := @RbnMembership;
   LogUploadCon := NewDbConnection;
   dbDXC        := NewDbConnection;
+  if DbBackend = dbSQLite then
+  begin
+    TraceSqliteWrites := fDebugLevel >= 1;
+    TCqrSqliteConnection(MainCon).TraceName      := 'MainCon';
+    TCqrSqliteConnection(BandMapCon).TraceName   := 'BandMapCon';
+    TCqrSqliteConnection(RbnMonCon).TraceName    := 'RbnMonCon';
+    TCqrSqliteConnection(LogUploadCon).TraceName := 'LogUploadCon';
+    TCqrSqliteConnection(dbDXC).TraceName        := 'dbDXC'
+  end
 end;
 
 

@@ -495,7 +495,7 @@ function TdmSqlRef.InsertRbnSource(const Source : TRbnSource) : Integer;
 begin
   FQ.PrepareNext(SqlInsertRbnSource(Source.Description, Source.Address, Source.Port, Source.UserName));
   FQ.Exec;
-  FQ.PrepareNext('select last_insert_id()');
+  FQ.PrepareNext(LastInsertIdSql);
   FQ.Open;
   Result := FQ.Query.Fields[0].AsInteger;
   FQ.Commit
@@ -753,7 +753,7 @@ end;
 
 function TdmSqlRef.SqlClearClub(const DbNum : String) : String;
 begin
-  Result := 'TRUNCATE TABLE club'+DbNum
+  Result := TruncateTable('club'+DbNum)
 end;
 
 function TdmSqlRef.SqlInsertClubMembers(const DbNum, Values : String) : String;
