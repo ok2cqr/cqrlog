@@ -155,6 +155,7 @@ type
     procedure WBeforeOpen(DataSet: TDataSet);
   private
     fDBName  : String;
+    fSqliteFile : String;
     fUtf8mb4Announced : Boolean; //the utf8mb4 conversion dialog was shown while this log was opened
     fHomeDir : String;
     fDataDir : String;
@@ -236,6 +237,8 @@ type
     QSOColorDate : TDateTime;
 
     property DBName  : String read fDbName;
+    //the open SQLite log file; '' on MySQL
+    property SqliteFile : String read fSqliteFile;
     property HomeDir : String read fHomeDir write fHomeDir; //~/.config/cqrlog
     property OrderBy : String read fOrderBy write fOrderBy;  //default value is qsodate,time_on
     property DataDir : String read fDataDir write fDataDir;
@@ -281,6 +284,7 @@ type
     function  GetSCPCalls(call : String) : String;
     function  UsesLotw(call : String) : Boolean;
     function  OpenConnections(host,port,user,pass : String) : Boolean;
+    function  OpenSqliteConnections(const FileName : String) : Boolean;
     function  LogExists(nr : Word) : Boolean;
     function  GetProperDBName(nr : Word) : String;
     function  GetQSOCount : Integer;
@@ -331,6 +335,8 @@ type
     procedure RefreshLogList(nr : Word = 0);
     procedure DeleteLogDatabase(nr : Word);
     procedure OpenDatabase(nr : Word);
+    procedure OpenDatabaseUse;
+    procedure CheckSqliteLogVersion;
     procedure SaveConfigFile;
     procedure CloseDatabases;
     procedure TruncateTables(nr : Word);
@@ -375,6 +381,12 @@ var
 begin
   if trmQ.Active then
     trmQ.Rollback;
+  //an SQLite log file carries its shared tables and its one-row log list
+  if DbBackend = dbSQLite then
+  begin
+    RefreshLogList(1);
+    exit
+  end;
   mQ.SQL.Clear;
   mQ.SQL.Text := dmSqlSchema.SqlCommonDbExists;
   trmQ.StartTransaction;
@@ -624,6 +636,44 @@ begin
   end
 end;
 
+//SQLite: all five connections open the same file; WAL lets the threads read
+//while the main thread writes (measured in tools/sqlite-probe)
+function TdmData.OpenSqliteConnections(const FileName : String) : Boolean;
+
+  procedure OpenOne(con : TSQLConnection);
+  begin
+    if con.Connected then con.Connected := False;
+    con.DatabaseName := FileName;
+    con.Connected    := True
+  end;
+
+begin
+  Result := True;
+  Writeln('Opening SQLite log file ', FileName);
+  if not FileExists(FileName) then
+  begin
+    Writeln('SQLite log file does not exist');
+    Application.MessageBox(PChar('The log file does not exist:'+LineEnding+FileName),
+                           'Error',mb_ok + mb_IconError);
+    Exit(False)
+  end;
+  try
+    OpenOne(MainCon);
+    OpenOne(dbDXC);
+    OpenOne(LogUploadCon);
+    OpenOne(BandMapCon);
+    OpenOne(RbnMonCon)
+  except
+    on E : Exception do
+    begin
+      Writeln('Error during opening the log file: ', E.ClassName, ': ', E.Message);
+      Application.MessageBox(PChar('Error during opening the log file: '+E.Message),
+                             'Error',mb_ok + mb_IconError);
+      Result := False
+    end
+  end
+end;
+
 function TdmData.LogExists(nr : Word) : Boolean;
 begin
   if trmQ.Active then
@@ -689,11 +739,9 @@ begin
   Result := 'cqrlog'+Result
 end;
 
-procedure TdmData.OpenDatabase(nr : Word);
-var
-  l : TStringList;
+//MySQL: every connection with a session of its own switches to the log
+procedure TdmData.OpenDatabaseUse;
 begin
-  fDBName := GetProperDBName(nr);
   if trQ.Active then
     trQ.Rollback;
   Q.SQL.Text := dmSqlSchema.SqlUseDb(fDBName);
@@ -711,10 +759,6 @@ begin
   dmDXCluster.Q.ExecSQL;
   dmDXCluster.trQ.Commit;
 
-  //USE on the session of a running upload would send the rest of it to the
-  //new log
-  if Assigned(frmLogUploadStatus) then
-    frmLogUploadStatus.StopUploadAndWait;
   if dmLogUpload.trQ.Active then dmLogUpload.trQ.Rollback;
   dmLogUpload.Q.Close;
   dmLogUpload.Q.SQL.Text := dmSqlSchema.SqlUseDb(fDBName);
@@ -742,6 +786,59 @@ begin
   finally
     LeaveCriticalsection(csRbnMon)
   end;
+end;
+
+//An SQLite log file is created with the current schema. The upgrade steps
+//are MySQL DDL; until SQLite has steps of its own, an older file is reported
+//instead of being run through them.
+procedure TdmData.CheckSqliteLogVersion;
+var
+  MainVer, CommonVer : Integer;
+begin
+  trQ.StartTransaction;
+  try
+    Q.SQL.Text := dmSqlSchema.SqlLogVersion;
+    Q.Open;
+    MainVer := Q.Fields[0].AsInteger;
+    Q.Close;
+    Q.SQL.Text := dmSqlSchema.SqlCommonVersion;
+    Q.Open;
+    CommonVer := Q.Fields[0].AsInteger;
+    Q.Close
+  finally
+    Q.Close;
+    trQ.Rollback
+  end;
+  if fDebugLevel>=1 then
+    Writeln('SQLite log version ', MainVer, '/', CommonVer, ', program ', cDB_MAIN_VER, '/', cDB_COMN_VER);
+  if (MainVer <> cDB_MAIN_VER) or (CommonVer <> cDB_COMN_VER) then
+    Application.MessageBox(PChar(Format('The log file has database version %d/%d, this '+
+      'CQRLOG expects %d/%d. Upgrading SQLite log files is not supported yet.',
+      [MainVer, CommonVer, cDB_MAIN_VER, cDB_COMN_VER])),'Warning',mb_ok+mb_IconWarning)
+end;
+
+procedure TdmData.OpenDatabase(nr : Word);
+var
+  l : TStringList;
+  IniPrefix : String;
+begin
+  //a running upload would send the rest of it to the new log (MySQL: USE on
+  //its session; SQLite: its connection moves to another file)
+  if Assigned(frmLogUploadStatus) then
+    frmLogUploadStatus.StopUploadAndWait;
+
+  //SQLite: the connections already sit on the log file, and `main` is how
+  //SQLite qualifies its tables, so <log>.cqrlog_config works unchanged
+  if DbBackend = dbSQLite then
+  begin
+    fDBName := 'main';
+    IniPrefix := 'sqlite-'
+  end
+  else begin
+    fDBName := GetProperDBName(nr);
+    IniPrefix := IntToStr(nr);
+    OpenDatabaseUse
+  end;
 
   //the old ini is dropped only once the new log answered; a log that fails
   //above (missing database, ...) used to leave cqrini nil and every later
@@ -760,39 +857,45 @@ begin
       DeleteFile(cqrini.IniFileName);
       FreeAndNil(cqrini)
     end;
-    l.SaveToFile(fHomeDir+IntToStr(nr)+'cqrlog.cfg')
+    l.SaveToFile(fHomeDir+IniPrefix+'cqrlog.cfg')
   finally
     Q.Close;
     if trQ.Active then trQ.Rollback;
     l.Free
   end;
 
-  cqrini := TMyIni.Create(fHomeDir+IntToStr(nr)+'cqrlog.cfg',fHomeDir+IntToStr(nr)+'local.cfg');
+  //SQLite logs all have number 1; their own prefix keeps MySQL log 1's
+  //local settings out of them
+  cqrini := TMyIni.Create(fHomeDir+IniPrefix+'cqrlog.cfg',fHomeDir+IniPrefix+'local.cfg');
   cqrini.LoadLocalSectionsList;
 
   dmSqlRef.RebuildDxccId(fDBName);
 
   fUtf8mb4Announced := False;
-  trQ.StartTransaction;
-  try
-    Q.SQL.Text := dmSqlSchema.SqlLogVersion;
-    Q.Open;
-    UpgradeMainDatabase(Q.Fields[0].AsInteger)
-  finally
-    Q.Close();
-    trQ.Rollback
-  end;
+  if DbBackend = dbSQLite then
+    CheckSqliteLogVersion
+  else begin
+    trQ.StartTransaction;
+    try
+      Q.SQL.Text := dmSqlSchema.SqlLogVersion;
+      Q.Open;
+      UpgradeMainDatabase(Q.Fields[0].AsInteger)
+    finally
+      Q.Close();
+      trQ.Rollback
+    end;
 
-  trQ.StartTransaction;
-  try
-    Q.SQL.Text := dmSqlSchema.SqlCommonVersion;
-    Q.Open;
-    UpgradeCommonDatabase(Q.Fields[0].AsInteger)
-  finally
-    Q.Close();
-    trQ.Rollback
+    trQ.StartTransaction;
+    try
+      Q.SQL.Text := dmSqlSchema.SqlCommonVersion;
+      Q.Open;
+      UpgradeCommonDatabase(Q.Fields[0].AsInteger)
+    finally
+      Q.Close();
+      trQ.Rollback
+    end;
+    EnsureForkSafeSchema
   end;
-  EnsureForkSafeSchema;
   dmUtils.TimeOffset     := cqrini.ReadFloat('Program','offset',0);
   //the offset compensated a wrong shadow (about -1.25 h); with the shadow
   //computed right an old value would move it off, so it is cleared once
@@ -3661,9 +3764,13 @@ begin
       con.Transaction.Rollback;
     con.Connected := False;
     con.Connected := True;
-    con.ExecuteDirect(cDBSessionSetupSql);
-    if fDBName <> '' then
-      con.ExecuteDirect(dmSqlSchema.SqlUseDb(fDBName));
+    //SQLite: the connection reopens the file itself, PRAGMAs included
+    if DbBackend = dbMySQL then
+    begin
+      con.ExecuteDirect(cDBSessionSetupSql);
+      if fDBName <> '' then
+        con.ExecuteDirect(dmSqlSchema.SqlUseDb(fDBName))
+    end;
     //ExecuteDirect leaves the transaction it started active; callers use
     //StartTransaction without checking
     if Assigned(con.Transaction) and con.Transaction.Active then
@@ -4022,17 +4129,28 @@ end;
 
 //[Login] Backend in cqrlog_login.cfg; a missing key means MySQL, so every
 //existing installation keeps running exactly as before
+//--sqlite=<file> opens that SQLite log and leaves cqrlog_login.cfg alone;
+//it is the developer switch until the SQLite logs get their dialog
 procedure TdmData.LoadDbBackend;
 var
   ini : TIniFile;
 begin
-  ini := TIniFile.Create(GetAppConfigDir(False)+'cqrlog_login.cfg');
-  try
-    DbBackend := BackendFromConfig(ini.ReadString('Login','Backend',''))
-  finally
-    ini.Free
+  if Application.HasOption('sqlite') then
+  begin
+    DbBackend   := dbSQLite;
+    fSqliteFile := ExpandFileName(Application.GetOptionValue('sqlite'))
+  end
+  else begin
+    ini := TIniFile.Create(GetAppConfigDir(False)+'cqrlog_login.cfg');
+    try
+      DbBackend := BackendFromConfig(ini.ReadString('Login','Backend',''));
+      if DbBackend = dbSQLite then
+        fSqliteFile := ini.ReadString('Login','SqliteFile','')
+    finally
+      ini.Free
+    end
   end;
-  if fDebugLevel>=1 then Writeln('Database backend: ', BackendToConfig(DbBackend))
+  Writeln('Database backend: ', BackendToConfig(DbBackend), ' ', fSqliteFile)
 end;
 
 //one place that decides which connection class the backend uses; the SQLite

@@ -90,17 +90,18 @@ var
 implementation
 {$R *.lfm}
 
-uses dData, dUtils, fNewLog, fDbSqlSel, dSqlSchema;
+uses dData, dUtils, fNewLog, fDbSqlSel, dSqlSchema, uSqlDialect;
 
 { TfrmDBConnect }
 
 procedure TfrmDBConnect.EnableButtons;
 begin
   btnOpenLog.Enabled   := True;
-  btnNewLog.Enabled    := True;
-  btnEditLog.Enabled   := True;
-  btnDeleteLog.Enabled := True;
-  btnUtils.Enabled     := True
+  //an SQLite log file is opened, not managed, in this window (for now)
+  btnNewLog.Enabled    := DbBackend = dbMySQL;
+  btnEditLog.Enabled   := DbBackend = dbMySQL;
+  btnDeleteLog.Enabled := DbBackend = dbMySQL;
+  btnUtils.Enabled     := DbBackend = dbMySQL
 end;
 
 procedure TfrmDBConnect.DisableButtons;
@@ -126,6 +127,9 @@ procedure TfrmDBConnect.SaveLogin;
 var
   ini : TIniFile;
 begin
+  //the MySQL login stays as it was while an SQLite log is open
+  if DbBackend = dbSQLite then
+    exit;
   ini := TIniFile.Create(GetAppConfigDir(False)+'cqrlog_login.cfg');
   try
     if not chkSaveToLocal.Checked then
@@ -230,6 +234,21 @@ end;
 
 procedure TfrmDBConnect.btnConnectClick(Sender: TObject);
 begin
+  if DbBackend = dbSQLite then
+  begin
+    if dmData.DebugLevel>=1 then Writeln('[DBConnect] SQLite connect');
+    if dmData.OpenSqliteConnections(dmData.SqliteFile) then
+    begin
+      //TInternalConnection opens the same file
+      UpdateConnectionInfoRecord('', '', '', '', dmData.SqliteFile);
+      dmData.CheckForDatabases;
+      UpdateGridFields;
+      EnableButtons;
+      OpenDefaultLog
+    end;
+    exit
+  end;
+
   SaveLogin;
   if dmData.OpenConnections(edtServer.Text,edtPort.Text,edtUser.Text,edtPass.Text) then
   begin
@@ -370,6 +389,21 @@ procedure TfrmDBConnect.btnOpenLogClick(Sender: TObject);
 var
   ini : TIniFile;
 begin
+  if DbBackend = dbSQLite then
+  begin
+    //the file is the log: no log numbers to remember, no database name
+    if dmData.DebugLevel>=1 then
+      Writeln('[DBConnect] SQLite open log ', dmData.qLogList.Fields[0].AsString, ' ',
+              dmData.qLogList.Fields[1].AsString);
+    if not OpenFromMenu then
+    begin
+      dmData.LogName := dmData.qLogList.Fields[1].AsString;
+      dmData.OpenDatabase(dmData.qLogList.Fields[0].AsInteger)
+    end;
+    ModalResult := mrOK;
+    exit
+  end;
+
   ini := TIniFile.Create(GetAppConfigDir(False)+'cqrlog_login.cfg');
   try
     ini.WriteBool('Login','AutoOpen',chkAutoOpen.Checked);
@@ -455,6 +489,23 @@ begin
     ini.Free
   end;
   dbgrdLogs.DataSource := dmData.dsrLogList;
+
+  if DbBackend = dbSQLite then
+  begin
+    Caption := 'Database connection - ' + dmData.SqliteFile;
+    grbLogin.Visible       := False;
+    chkSaveToLocal.Visible := False;
+    if OpenFromMenu then
+    begin
+      UpdateGridFields;
+      EnableButtons
+    end
+    else
+      tmrAutoConnect.Enabled := True;
+    dlgOpen.InitialDir := dmData.HomeDir;
+    dlgSave.InitialDir := dmData.HomeDir;
+    exit
+  end;
 
   LoadLogin;
   if OpenFromMenu then
@@ -558,7 +609,8 @@ var
 begin
   tmrAutoConnect.Enabled := False;
 
-  if AskForDB then
+  //the first-run question is about MySQL
+  if AskForDB and (DbBackend = dbMySQL) then
   begin
       if (frmDbSqlSel = nil) then  Application.CreateForm(TfrmDbSqlSel, frmDbSqlSel);
       frmDbSqlSel.Show;
@@ -607,6 +659,13 @@ var
   AutoOpen : Boolean;
   LastLog  : Integer;
 begin
+  //one file, one log
+  if DbBackend = dbSQLite then
+  begin
+    if not OpenFromMenu then
+      btnOpenLog.Click;
+    exit
+  end;
   ini := TIniFile.Create(GetAppConfigDir(False)+'cqrlog_login.cfg');
   try
     AutoOpen := ini.ReadBool('Login','AutoOpen',False);
