@@ -23,6 +23,8 @@ type
     btnCancel: TButton;
     btnUtils: TButton;
     chkAutoOpen: TCheckBox;
+    MenuItem6: TMenuItem;
+    mnuCopyToSqlite: TMenuItem;
     chkSaveToLocal: TCheckBox;
     chkAutoConn: TCheckBox;
     chkSavePass: TCheckBox;
@@ -66,6 +68,7 @@ type
     procedure FormCreate(Sender: TObject);
     procedure FormShow(Sender: TObject);
     procedure mnuClearLogClick(Sender: TObject);
+    procedure mnuCopyToSqliteClick(Sender: TObject);
     procedure mnuExportClick(Sender: TObject);
     procedure mnuImportClick(Sender: TObject);
     procedure mnuRepairClick(Sender : TObject);
@@ -90,7 +93,7 @@ var
 implementation
 {$R *.lfm}
 
-uses dData, dUtils, fNewLog, fDbSqlSel, dSqlSchema, uSqlDialect;
+uses dData, dUtils, fNewLog, fDbSqlSel, dSqlSchema, uSqlDialect, fCopyToSqlite;
 
 { TfrmDBConnect }
 
@@ -587,6 +590,16 @@ begin
   end;
   dlgOpen.InitialDir := dmData.HomeDir;
   dlgSave.InitialDir := dmData.HomeDir
+end;
+
+procedure TfrmDBConnect.mnuCopyToSqliteClick(Sender: TObject);
+begin
+  with TfrmCopyToSqlite.Create(self) do
+  try
+    ShowModal
+  finally
+    Free
+  end
 end;
 
 procedure TfrmDBConnect.mnuClearLogClick(Sender: TObject);

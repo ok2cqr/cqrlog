@@ -39,6 +39,8 @@ type
 
     constructor Create(ConnectionInfo : TConnectionInfo);
     destructor  Destroy; override;
+    //for code that brings its own queries and transactions (copying a log)
+    property SqlConnection : TSQLConnection read Connection;
   end;
 
 implementation
@@ -127,7 +129,9 @@ begin
     'SET SESSION sql_mode=(SELECT REPLACE(@@sql_mode,'+QuotedStr('ONLY_FULL_GROUP_BY')+','+QuotedStr('')+'));'
   );
 
-  Conn.ExecuteDirect('use ' + _ConnectionInfo.DatabaseName);
+  //no log opened yet (File -> Open log at start): the server only
+  if _ConnectionInfo.DatabaseName <> '' then
+    Conn.ExecuteDirect('use ' + _ConnectionInfo.DatabaseName);
 
   Result := Conn;
 end;

@@ -56,6 +56,14 @@ const
   name, so it has to be one on every system CQRLOG runs on. }
 function SqliteLogNameProblem(const LogName : String) : String;
 
+{ A log name that can be a file name, made from a MySQL log name: the
+  characters SqliteLogNameProblem refuses become _, OK2CQR/P is OK2CQR_P. }
+function SqliteLogNameFrom(const LogName : String) : String;
+
+{ The file for log Name in Dir that does not exist yet: Name.cqrlog, or
+  Name (2).cqrlog, Name (3).cqrlog, ... }
+function FreeSqliteLogFile(const Dir, Name : String) : String;
+
 { Dir + LogName + .cqrlog }
 function SqliteLogFileFor(const Dir, LogName : String) : String;
 
@@ -117,6 +125,42 @@ begin
   for c in LogName do
     if (c < ' ') or (Pos(c, '/\:*?"<>|') > 0) then
       Exit('The log name contains a character not allowed in a file name: / \ : * ? " < > |')
+end;
+
+function SqliteLogNameFrom(const LogName : String) : String;
+var
+  i : Integer;
+begin
+  Result := LogName;
+  for i := 1 to Length(Result) do
+    if (Result[i] < ' ') or (Pos(Result[i], '/\:*?"<>|') > 0) then
+      Result[i] := '_';
+  Result := Trim(Result);
+  while (Result <> '') and (Result[1] = '.') do
+    Delete(Result, 1, 1);
+  //never in the middle of a UTF-8 sequence
+  if Length(Result) > 100 then
+  begin
+    i := 101;
+    while (i > 1) and ((Ord(Result[i]) and $C0) = $80) do
+      Dec(i);
+    Result := TrimRight(Copy(Result, 1, i - 1))
+  end;
+  if Result = '' then
+    Result := 'log'
+end;
+
+function FreeSqliteLogFile(const Dir, Name : String) : String;
+var
+  n : Integer;
+begin
+  Result := SqliteLogFileFor(Dir, Name);
+  n := 1;
+  while FileExists(Result) do
+  begin
+    Inc(n);
+    Result := SqliteLogFileFor(Dir, Name + ' (' + IntToStr(n) + ')')
+  end
 end;
 
 function SqliteLogFileFor(const Dir, LogName : String) : String;

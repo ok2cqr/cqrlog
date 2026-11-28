@@ -2489,6 +2489,13 @@ object frmDBConnect: TfrmDBConnect
       Caption = 'Clear log'
       OnClick = mnuClearLogClick
     end
+    object MenuItem6: TMenuItem
+      Caption = '-'
+    end
+    object mnuCopyToSqlite: TMenuItem
+      Caption = 'Copy logs to SQLite ...'
+      OnClick = mnuCopyToSqliteClick
+    end
   end
   object dlgOpen: TOpenDialog
     DefaultExt = '.ini'

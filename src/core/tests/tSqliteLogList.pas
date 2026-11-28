@@ -53,6 +53,8 @@ type
     procedure RenameMovesCompanionsAndName;
     procedure RenameRefusesExistingFile;
     procedure DeleteTakesCompanions;
+    procedure NameFromMySqlLogName;
+    procedure FreeFileNeverOverwrites;
   end;
 
 implementation
@@ -375,6 +377,35 @@ begin
   AssertEquals(0, Length(ListSqliteLogFiles(FDir, '')));
   AssertFalse(FileExists(F('a.cqrlog-wal')));
   AssertFalse(FileExists(F('a.cqrlog-shm')))
+end;
+
+procedure TSqliteLogListTest.NameFromMySqlLogName;
+var
+  Long, Name : String;
+begin
+  AssertEquals('OK2CQR_P', SqliteLogNameFrom('OK2CQR/P'));
+  AssertEquals('Home station', SqliteLogNameFrom('Home station'));
+  AssertEquals('Expedice Šumava', SqliteLogNameFrom('Expedice Šumava'));
+  AssertEquals('a_b_c_d', SqliteLogNameFrom('a:b*c?d'));
+  AssertEquals('hidden', SqliteLogNameFrom('..hidden'));
+  AssertEquals('log', SqliteLogNameFrom(''));
+  AssertEquals('log', SqliteLogNameFrom('  '));
+  AssertEquals('trimmed', SqliteLogNameFrom('  trimmed  '));
+  //99 x and a two-byte letter across the limit: the letter goes as a whole
+  Long := StringOfChar('x', 99) + 'Š' + 'tail';
+  Name := SqliteLogNameFrom(Long);
+  AssertEquals(StringOfChar('x', 99), Name);
+  AssertEquals('', SqliteLogNameProblem(Name));
+  AssertEquals('', SqliteLogNameProblem(SqliteLogNameFrom('a/b\c:d*e?f"g<h>i|j'#9)))
+end;
+
+procedure TSqliteLogListTest.FreeFileNeverOverwrites;
+begin
+  AssertEquals(F('Home.cqrlog'), FreeSqliteLogFile(FDir, 'Home'));
+  Touch('Home.cqrlog');
+  AssertEquals(F('Home (2).cqrlog'), FreeSqliteLogFile(FDir, 'Home'));
+  Touch('Home (2).cqrlog');
+  AssertEquals(F('Home (3).cqrlog'), FreeSqliteLogFile(FDir, 'Home'))
 end;
 
 initialization
