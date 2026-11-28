@@ -244,6 +244,8 @@ type
     property DBName  : String read fDbName;
     //the open SQLite log file; '' on MySQL
     property SqliteFile : String read fSqliteFile;
+    //--sqlite=<file>: that file is opened, cqrlog_login.cfg is left alone
+    property SqliteFileFromCmdLine : Boolean read fSqliteFileFromCmdLine;
     //the log list the log grid shows: log_nr, log_name (qLogList on MySQL;
     //on SQLite the log files, numbered in the order they are listed)
     property LogList : TDataSet read GetLogList;

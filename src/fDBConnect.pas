@@ -447,6 +447,16 @@ begin
     if dmData.DebugLevel>=1 then
       Writeln('[DBConnect] SQLite open log ', dmData.LogList.Fields[0].AsString, ' ',
               dmData.LogList.Fields[1].AsString);
+    //which log is remembered by opening it ([Login] SqliteFile)
+    if not dmData.SqliteFileFromCmdLine then
+    begin
+      ini := TIniFile.Create(GetAppConfigDir(False)+'cqrlog_login.cfg');
+      try
+        ini.WriteBool('Login','SqliteAutoOpen',chkAutoOpen.Checked)
+      finally
+        ini.Free
+      end
+    end;
     if not OpenFromMenu then
     begin
       dmData.LogName := dmData.LogList.Fields[1].AsString;
@@ -544,9 +554,15 @@ begin
 
   if DbBackend = dbSQLite then
   begin
-    Caption := 'Database connection - ' + dmData.SqliteFile;
+    Caption := 'Database connection - ' + dmData.SqliteLogDir;
     grbLogin.Visible       := False;
     chkSaveToLocal.Visible := False;
+    ini := TIniFile.Create(GetAppConfigDir(False)+'cqrlog_login.cfg');
+    try
+      chkAutoOpen.Checked := ini.ReadBool('Login','SqliteAutoOpen',False)
+    finally
+      ini.Free
+    end;
     if OpenFromMenu then
     begin
       UpdateGridFields;
@@ -711,10 +727,18 @@ var
   AutoOpen : Boolean;
   LastLog  : Integer;
 begin
-  //one file, one log
+  //the last opened log is the current row already (CheckForDatabases);
+  //a file given by --sqlite is opened as asked
   if DbBackend = dbSQLite then
   begin
-    if not OpenFromMenu then
+    if OpenFromMenu then exit;
+    ini := TIniFile.Create(GetAppConfigDir(False)+'cqrlog_login.cfg');
+    try
+      AutoOpen := ini.ReadBool('Login','SqliteAutoOpen',False)
+    finally
+      ini.Free
+    end;
+    if AutoOpen or dmData.SqliteFileFromCmdLine then
       btnOpenLog.Click;
     exit
   end;
