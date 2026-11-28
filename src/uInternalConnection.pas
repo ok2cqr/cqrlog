@@ -92,6 +92,7 @@ var
 
   procedure Configure(const sslParam : String);
   begin
+    Conn.CharSet      := 'utf8mb4'; //as dData.OpenConnections: emoji need 4 bytes
     Conn.HostName     := _ConnectionInfo.HostName;
     Conn.Params.Text  := 'Port=' + _ConnectionInfo.Port + LineEnding + sslParam;
     Conn.UserName     := _ConnectionInfo.UserName;
