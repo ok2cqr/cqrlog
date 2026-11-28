@@ -50,6 +50,36 @@ procedure DeleteSqliteLogFile(const FileName : String);
 function MySqlLogDbName(Nr : Integer) : String;
 
 const
+  cSqliteLogExt = '.cqrlog';
+
+{ Why LogName can not name a log file, '' when it can.  The name is the file
+  name, so it has to be one on every system CQRLOG runs on. }
+function SqliteLogNameProblem(const LogName : String) : String;
+
+{ Dir + LogName + .cqrlog }
+function SqliteLogFileFor(const Dir, LogName : String) : String;
+
+{ The log name a file stands for: its name without the extension. }
+function SqliteLogNameOf(const FileName : String) : String;
+
+{ The log files in Dir sorted by log name, and Extra (the open file, which
+  may live elsewhere) when it exists and is not one of them. }
+function ListSqliteLogFiles(const Dir, Extra : String) : TStringArray;
+
+{ Creates a new, empty log FileName named LogName.  The shared tables are
+  copied from the log file SharedFrom (a MySQL log shares them with every
+  other log, an SQLite log carries its own copy), the config from the log
+  file ConfigFrom ('' = empty config).  Seed runs last, in the new file.  A
+  failure leaves no file behind. }
+procedure CreateSqliteLogFromFile(const FileName, LogName, SharedFrom, ConfigFrom : String;
+                                  MainVersion, CommonVersion : Integer;
+                                  const Seed : TStringArray);
+
+{ Renames a closed log file, its -wal and -shm companions with it, and
+  the name the file keeps in its log list. }
+procedure RenameSqliteLogFile(const OldFile, NewFile, LogName : String);
+
+const
   //the shared tables copied into every log file, in the MySQL spelling
   cSharedTables : array[0..5] of String =
     ('bands', 'dxclusters', 'rbn_sources', 'iota_list', 'dxcc_ref', 'qslmgr');
@@ -69,6 +99,80 @@ begin
   DeleteFile(FileName);
   DeleteFile(FileName + '-wal');
   DeleteFile(FileName + '-shm')
+end;
+
+function SqliteLogNameProblem(const LogName : String) : String;
+var
+  c : Char;
+begin
+  Result := '';
+  if Trim(LogName) = '' then
+    Exit('The log name is empty');
+  if Trim(LogName) <> LogName then
+    Exit('The log name starts or ends with a space');
+  if LogName[1] = '.' then
+    Exit('The log name starts with a dot');
+  if Length(LogName) > 100 then
+    Exit('The log name is longer than 100 characters');
+  for c in LogName do
+    if (c < ' ') or (Pos(c, '/\:*?"<>|') > 0) then
+      Exit('The log name contains a character not allowed in a file name: / \ : * ? " < > |')
+end;
+
+function SqliteLogFileFor(const Dir, LogName : String) : String;
+begin
+  Result := IncludeTrailingPathDelimiter(Dir) + LogName + cSqliteLogExt
+end;
+
+function SqliteLogNameOf(const FileName : String) : String;
+begin
+  Result := ChangeFileExt(ExtractFileName(FileName), '')
+end;
+
+function CompareLogFiles(List : TStringList; i, j : Integer) : Integer;
+begin
+  Result := AnsiCompareText(SqliteLogNameOf(List[i]), SqliteLogNameOf(List[j]));
+  if Result = 0 then
+    Result := AnsiCompareStr(List[i], List[j])
+end;
+
+function ListSqliteLogFiles(const Dir, Extra : String) : TStringArray;
+var
+  l : TStringList;
+  sr : TSearchRec;
+  d, f : String;
+  Found : Boolean;
+begin
+  l := TStringList.Create;
+  try
+    if Dir <> '' then
+    begin
+      d := IncludeTrailingPathDelimiter(ExpandFileName(Dir));
+      if FindFirst(d + '*' + cSqliteLogExt, faAnyFile, sr) = 0 then
+      try
+        repeat
+          //*.cqrlog matches .cqrlog-wal on some systems
+          if ((sr.Attr and faDirectory) = 0) and SameText(ExtractFileExt(sr.Name), cSqliteLogExt) then
+            l.Add(d + sr.Name)
+        until FindNext(sr) <> 0
+      finally
+        FindClose(sr)
+      end
+    end;
+    if (Extra <> '') and FileExists(Extra) then
+    begin
+      Found := False;
+      for f in l do
+        if SameFileName(f, ExpandFileName(Extra)) then
+          Found := True;
+      if not Found then
+        l.Add(ExpandFileName(Extra))
+    end;
+    l.CustomSort(@CompareLogFiles);
+    Result := l.ToStringArray
+  finally
+    l.Free
+  end
 end;
 
 procedure ExecList(Con : TSQLConnection; const List : TStringArray);
@@ -185,6 +289,89 @@ procedure AddResult(var Results : TTableCopyResults; const R : TTableCopyResult)
 begin
   SetLength(Results, Length(Results) + 1);
   Results[High(Results)] := R
+end;
+
+function OpenLogFile(const FileName : String) : TCqrSqliteConnection;
+begin
+  Result := TCqrSqliteConnection.Create(nil);
+  try
+    Result.DatabaseName := FileName;
+    Result.Connected := True
+  except
+    Result.Free;
+    raise
+  end
+end;
+
+procedure CloseLogFile(var Con : TCqrSqliteConnection);
+begin
+  if Con = nil then exit;
+  Con.Connected := False;
+  FreeAndNil(Con)
+end;
+
+procedure CreateSqliteLogFromFile(const FileName, LogName, SharedFrom, ConfigFrom : String;
+                                  MainVersion, CommonVersion : Integer;
+                                  const Seed : TStringArray);
+var
+  Src, Dst : TCqrSqliteConnection;
+  t : String;
+begin
+  Src := nil;
+  Dst := nil;
+  CreateSqliteLogFile(FileName);
+  try try
+    Dst := OpenLogFile(FileName);
+
+    Src := OpenLogFile(SharedFrom);
+    for t in cSharedTables do
+      CopyTable(Src, t, Dst, t);
+    CloseLogFile(Src);
+
+    if ConfigFrom <> '' then
+    begin
+      ExecList(Dst, ['DELETE FROM cqrlog_config']);
+      Src := OpenLogFile(ConfigFrom);
+      CopyTable(Src, 'cqrlog_config', Dst, 'cqrlog_config');
+      CloseLogFile(Src)
+    end;
+
+    ExecList(Dst, SqliteVersionSql(MainVersion, CommonVersion));
+    ExecList(Dst, ['INSERT INTO log_list (log_nr, log_name, auto_open) VALUES (1, ' +
+                   QuotedStr(LogName) + ', 0)']);
+    ExecList(Dst, Seed);
+    CloseLogFile(Dst)
+  except
+    CloseLogFile(Src);
+    CloseLogFile(Dst);
+    DeleteSqliteLogFile(FileName);
+    raise
+  end
+  finally
+    Src.Free;
+    Dst.Free
+  end
+end;
+
+procedure RenameSqliteLogFile(const OldFile, NewFile, LogName : String);
+var
+  Con : TCqrSqliteConnection;
+  Ext : String;
+begin
+  if FileExists(NewFile) then
+    raise Exception.Create('File ' + NewFile + ' already exists');
+  if not RenameFile(OldFile, NewFile) then
+    raise Exception.Create('Can not rename ' + OldFile + ' to ' + NewFile);
+  //left behind by a crash; SQLite finds them by the file name
+  for Ext in ['-wal', '-shm'] do
+    if FileExists(OldFile + Ext) then
+      RenameFile(OldFile + Ext, NewFile + Ext);
+  Con := OpenLogFile(NewFile);
+  try
+    ExecList(Con, ['UPDATE log_list SET log_name = ' + QuotedStr(LogName)])
+  finally
+    CloseLogFile(Con)
+  end
 end;
 
 function CopyLogToSqliteFile(Src : TSQLConnection; const SrcCommonDb, SrcLogDb : String;

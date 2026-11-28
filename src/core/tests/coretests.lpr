@@ -21,7 +21,7 @@ uses
   Classes, SysUtils, consoletestrunner,
   uScpIndex, uWinKeyerProtocol, uCWDevice, uCWWinKeyer, uCWMacros, uBandPlan, uLocator, uHamQTHApi, uQRZApi, uSunPosition, uAdifTag, uSqlDialect, uSqliteSchema, uSqliteConnection, uDbCopy, uSqliteLogFile,
   tScpLookup, tWinKeyerProtocol, tCWMacroExpansion, tBandLookup, tLocatorMath, tHamQTHApi, tQRZApi, tSunPosition,
-  tAdifTag, tSqlDialect, tSqliteSchema, tSqliteLogFile, tSqliteTransactions, tSqliteDialectSql;
+  tAdifTag, tSqlDialect, tSqliteSchema, tSqliteLogFile, tSqliteTransactions, tSqliteDialectSql, tSqliteLogList;
 
 type
   TCoreTestRunner = class(TTestRunner)

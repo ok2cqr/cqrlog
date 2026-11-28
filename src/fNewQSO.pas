@@ -4931,10 +4931,10 @@ begin
     ShowModal;
     if ModalResult = mrOK then
     begin
-      if old = dmData.qLogList.Fields[1].AsString then exit;
+      if old = dmData.LogList.Fields[1].AsString then exit;
 
-      LogId   := dmData.qLogList.Fields[0].AsInteger;
-      LogName := dmData.qLogList.Fields[1].AsString;
+      LogId   := dmData.LogList.Fields[0].AsInteger;
+      LogName := dmData.LogList.Fields[1].AsString;
 
       frmDXCluster.DisconnectAndClear;
       CloseAllWindows;         //fixes issue #163

@@ -43,6 +43,9 @@ type
     csDX : TRTLCriticalSection;
 
   public
+    //for dData moving dbDXC to another SQLite log file
+    procedure LockDatabase;
+    procedure UnlockDatabase;
     function  LetterFromMode(mode : String) : String;
     function  DXCCInfo(adif : Word;freq,mode : String; var index : integer) : String;
     function  BandModFromFreq(freq : String;var mode,band : String) : Boolean;
@@ -467,6 +470,16 @@ end;
 
 //dbDXC is shared by three worker threads (see csDX above); both take the lock
 //for the whole round trip, like every other use of the connection
+procedure TdmDXCluster.LockDatabase;
+begin
+  EnterCriticalsection(csDX)
+end;
+
+procedure TdmDXCluster.UnlockDatabase;
+begin
+  LeaveCriticalsection(csDX)
+end;
+
 function TdmDXCluster.PingDatabase : Boolean;
 begin
   EnterCriticalsection(csDX);

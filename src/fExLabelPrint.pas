@@ -240,14 +240,11 @@ begin
       else
         row.ParamByName('remarks').AsString  := edtRemarks.Text;
 
-      {$IFDEF DARWIN}
-      //macOS compiler bug: FPC 3.2.2 for aarch64 with -O2 miscompiles
-      //TParam.AsDateTime (silently stores 0, i.e. 1899-12-30); the string
-      //path avoids it (qsodate field formats as yyyy-mm-dd)
-      row.ParamByName('qsodate').AsString    := dmData.qCQRLOG.FieldByName('qsodate').AsString;
-      {$ELSE}
-      row.ParamByName('qsodate').AsDateTime  := dmData.qCQRLOG.FieldByName('qsodate').AsDateTime;
-      {$ENDIF}
+      //the date goes as 'YYYY-MM-DD' text, never AsDateTime: SQLite would
+      //store a date parameter as a Julian REAL, and FPC 3.2.2 for aarch64
+      //with -O2 miscompiles TParam.AsDateTime (silently stores 0)
+      row.ParamByName('qsodate').AsString    := FormatDateTime('yyyy"-"mm"-"dd',
+                                                dmData.qCQRLOG.FieldByName('qsodate').AsDateTime);
       row.ParamByName('time_on').AsString    := dmData.qCQRLOG.FieldByName('time_on').AsString;
       row.ParamByName('time_off').AsString   := dmData.qCQRLOG.FieldByName('time_off').AsString;
       row.ParamByName('callsign').AsString   := dmData.qCQRLOG.FieldByName('callsign').AsString;

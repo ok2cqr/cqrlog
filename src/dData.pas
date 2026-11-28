@@ -21,7 +21,7 @@ uses
   dynlibs, lcltype, ExtCtrls, sqlscript, process, mysql51dyn, ssl_openssl_lib,
   mysql55dyn, mysql55conn, CustApp, mysql56dyn, mysql56conn, grids, LazFileUtils,
   mysql57dyn, mysql57conn, uMyFindFile, Graphics, contnrs, uRbnLogCache, uScpIndex,
-  uSqlDialect, uSqliteConnection;
+  uSqlDialect, uSqliteConnection, BufDataset;
 
 const
   cDB_LIMIT = 500;
@@ -156,6 +156,9 @@ type
   private
     fDBName  : String;
     fSqliteFile : String;
+    fSqliteFileFromCmdLine : Boolean; //--sqlite: cqrlog_login.cfg stays as it was
+    fSqliteLogFiles : TStringArray;   //log nr N is fSqliteLogFiles[N-1]
+    fSqliteLogList : TBufDataset;     //what the log grid shows on SQLite
     fUtf8mb4Announced : Boolean; //the utf8mb4 conversion dialog was shown while this log was opened
     fHomeDir : String;
     fDataDir : String;
@@ -235,10 +238,15 @@ type
     UseQSOColor  : Boolean;
     QSOColor     : TColor;
     QSOColorDate : TDateTime;
+    function  GetLogList : TDataSet;
+    procedure UseSqliteFile(const FileName : String);
 
     property DBName  : String read fDbName;
     //the open SQLite log file; '' on MySQL
     property SqliteFile : String read fSqliteFile;
+    //the log list the log grid shows: log_nr, log_name (qLogList on MySQL;
+    //on SQLite the log files, numbered in the order they are listed)
+    property LogList : TDataSet read GetLogList;
     property HomeDir : String read fHomeDir write fHomeDir; //~/.config/cqrlog
     property OrderBy : String read fOrderBy write fOrderBy;  //default value is qsodate,time_on
     property DataDir : String read fDataDir write fDataDir;
@@ -285,6 +293,12 @@ type
     function  UsesLotw(call : String) : Boolean;
     function  OpenConnections(host,port,user,pass : String) : Boolean;
     function  OpenSqliteConnections(const FileName : String) : Boolean;
+    function  SqliteLogDir : String;
+    function  SqliteLogFileOf(nr : Integer) : String;
+    procedure RefreshSqliteLogList(const Select : String);
+    function  CreateSqliteLog(const NewName : String; CopyConfigFrom : Integer) : String;
+    procedure RenameSqliteLog(nr : Integer; const NewName : String);
+    procedure DeleteSqliteLog(nr : Integer);
     function  LogExists(nr : Word) : Boolean;
     function  GetProperDBName(nr : Word) : String;
     function  GetQSOCount : Integer;
@@ -373,7 +387,8 @@ implementation
   {$R *.lfm}
 
 uses dUtils, dDXCC, fMain, fWorking, fUpgrade, fImportProgress, fNewQSO, dDXCluster, uMyIni,
-     fTRXControl, fRotControl, uVersion, dLogUpload, fDbError, fLogUploadStatus, dMembership, dSqlUserData, dSqlUpload, dSqlQsl, dSqlRef, dSqlStat, dSqlImpExp, dSqlQso, dSqlSchema, uDebugLog;
+     fTRXControl, fRotControl, uVersion, dLogUpload, fDbError, fLogUploadStatus, dMembership, dSqlUserData, dSqlUpload, dSqlQsl, dSqlRef, dSqlStat, dSqlImpExp, dSqlQso, dSqlSchema, uDebugLog,
+     uSqliteLogFile, uDbUtils;
 
 procedure TdmData.CheckForDatabases;
 var
@@ -381,10 +396,11 @@ var
 begin
   if trmQ.Active then
     trmQ.Rollback;
-  //an SQLite log file carries its shared tables and its one-row log list
+  //SQLite: every log file carries its own shared tables, the log list is
+  //the log directory
   if DbBackend = dbSQLite then
   begin
-    RefreshLogList(1);
+    RefreshSqliteLogList(fSqliteFile);
     exit
   end;
   mQ.SQL.Clear;
@@ -674,8 +690,173 @@ begin
   end
 end;
 
+function TdmData.SqliteLogDir : String;
+begin
+  Result := fHomeDir + 'logs' + PathDelim
+end;
+
+function TdmData.SqliteLogFileOf(nr : Integer) : String;
+begin
+  if (nr >= 1) and (nr <= Length(fSqliteLogFiles)) then
+    Result := fSqliteLogFiles[nr-1]
+  else
+    Result := ''
+end;
+
+function TdmData.GetLogList : TDataSet;
+begin
+  if DbBackend = dbSQLite then
+  begin
+    if fSqliteLogList = nil then
+      RefreshSqliteLogList(fSqliteFile);
+    Result := fSqliteLogList
+  end
+  else
+    Result := qLogList
+end;
+
+//The log files in the log directory, and the open file when it lives
+//elsewhere (--sqlite). The row of Select is the current one.
+procedure TdmData.RefreshSqliteLogList(const Select : String);
+var
+  i : Integer;
+begin
+  if fSqliteLogList = nil then
+  begin
+    fSqliteLogList := TBufDataset.Create(self);
+    fSqliteLogList.FieldDefs.Add('log_nr', ftInteger);
+    fSqliteLogList.FieldDefs.Add('log_name', ftString, 100);
+    fSqliteLogList.FieldDefs.Add('log_file', ftString, 1024);
+    fSqliteLogList.CreateDataset;
+    fSqliteLogList.FieldByName('log_file').Visible := False;
+    dsrLogList.DataSet := fSqliteLogList
+  end;
+
+  fSqliteLogFiles := ListSqliteLogFiles(SqliteLogDir, fSqliteFile);
+  fSqliteLogList.DisableControls;
+  try
+    fSqliteLogList.First;
+    while not fSqliteLogList.IsEmpty do
+      fSqliteLogList.Delete;
+    for i := 0 to High(fSqliteLogFiles) do
+    begin
+      fSqliteLogList.Append;
+      fSqliteLogList.FieldByName('log_nr').AsInteger  := i + 1;
+      fSqliteLogList.FieldByName('log_name').AsString := SqliteLogNameOf(fSqliteLogFiles[i]);
+      fSqliteLogList.FieldByName('log_file').AsString := fSqliteLogFiles[i];
+      fSqliteLogList.Post
+    end;
+    fSqliteLogList.First;
+    if Select <> '' then
+      fSqliteLogList.Locate('log_file', ExpandFileName(Select), [])
+  finally
+    fSqliteLogList.EnableControls
+  end;
+  if fDebugLevel>=1 then
+    Writeln('SQLite logs in ', SqliteLogDir, ': ', Length(fSqliteLogFiles))
+end;
+
+//SQLite counterpart of USE <log>: every connection moves to the log file.
+//The threads that query on their own connections hold their locks meanwhile.
+procedure TdmData.UseSqliteFile(const FileName : String);
+var
+  ini : TIniFile;
+begin
+  if FileName = '' then
+    raise Exception.Create('No SQLite log file to open');
+  if SameFileName(FileName, fSqliteFile) and MainCon.Connected then
+    exit;
+  dmDXCluster.LockDatabase;
+  EnterCriticalsection(csRbnMon);
+  try
+    if not OpenSqliteConnections(FileName) then
+      raise Exception.Create('Can not open the log file ' + FileName)
+  finally
+    LeaveCriticalsection(csRbnMon);
+    dmDXCluster.UnlockDatabase
+  end;
+  fSqliteFile := FileName;
+  //TInternalConnection opens the same file
+  UpdateConnectionInfoRecord('', '', '', '', FileName);
+  if not fSqliteFileFromCmdLine then
+  begin
+    ini := TIniFile.Create(GetAppConfigDir(False)+'cqrlog_login.cfg');
+    try
+      ini.WriteString('Login','SqliteFile',FileName)
+    finally
+      ini.Free
+    end
+  end
+end;
+
+//A new log file next to the others. The shared tables (bands, DX clusters,
+//DXCC, ...) come from the open log, so the new log starts with what this one
+//has, as a new MySQL log does with cqrlog_common. Returns the file.
+function TdmData.CreateSqliteLog(const NewName : String; CopyConfigFrom : Integer) : String;
+const
+  C_LOGS : array[0..3] of String = (C_HAMQTH, C_CLUBLOG, C_HRDLOG, C_UDPLOG);
+var
+  Seed : TStringArray;
+  ConfigFrom : String = '';
+  i : Integer;
+begin
+  Result := SqliteLogFileFor(SqliteLogDir, NewName);
+  ForceDirectories(SqliteLogDir);
+
+  //the config is read from the file, so the open log's has to be there first
+  if CopyConfigFrom > 0 then
+  begin
+    ConfigFrom := SqliteLogFileOf(CopyConfigFrom);
+    if SameFileName(ConfigFrom, fSqliteFile) and Assigned(cqrini) then
+      SaveConfigFile
+  end;
+
+  Seed := nil;
+  SetLength(Seed, Length(C_LOGS) + 1);
+  Seed[0] := dmSqlUpload.SqlSeedLogChangesDone;
+  for i := 0 to High(C_LOGS) do
+    Seed[i+1] := dmSqlUpload.SqlSeedUploadStatus(C_LOGS[i]);
+
+  if fDebugLevel>=1 then
+    Writeln('Creating SQLite log ', Result, ' from ', fSqliteFile, ', config from ', ConfigFrom);
+  CreateSqliteLogFromFile(Result, NewName, fSqliteFile, ConfigFrom,
+                          cDB_MAIN_VER, cDB_COMN_VER, Seed);
+  RefreshSqliteLogList(Result)
+end;
+
+procedure TdmData.RenameSqliteLog(nr : Integer; const NewName : String);
+var
+  OldFile, NewFile, OldPrefix, NewPrefix : String;
+begin
+  OldFile := SqliteLogFileOf(nr);
+  NewFile := ExtractFilePath(OldFile) + NewName + cSqliteLogExt;
+  if SameFileName(OldFile, NewFile) then
+    exit;
+  RenameSqliteLogFile(OldFile, NewFile, NewName);
+  //the local settings follow the log
+  OldPrefix := fHomeDir + 'sqlite-' + SqliteLogNameOf(OldFile) + '-';
+  NewPrefix := fHomeDir + 'sqlite-' + NewName + '-';
+  if FileExists(OldPrefix + 'local.cfg') then
+    RenameFile(OldPrefix + 'local.cfg', NewPrefix + 'local.cfg');
+  RefreshSqliteLogList(NewFile)
+end;
+
+procedure TdmData.DeleteSqliteLog(nr : Integer);
+var
+  f : String;
+begin
+  f := SqliteLogFileOf(nr);
+  if fDebugLevel>=1 then
+    Writeln('Deleting SQLite log ', f);
+  DeleteSqliteLogFile(f);
+  DeleteFile(fHomeDir + 'sqlite-' + SqliteLogNameOf(f) + '-local.cfg');
+  RefreshSqliteLogList(fSqliteFile)
+end;
+
 function TdmData.LogExists(nr : Word) : Boolean;
 begin
+  if DbBackend = dbSQLite then
+    Exit((nr >= 1) and (nr <= Length(fSqliteLogFiles)));
   if trmQ.Active then
     trmQ.Rollback;
   mQ.SQL.Text := dmSqlSchema.SqlLogExists(nr);
@@ -700,6 +881,14 @@ end;
 
 procedure TdmData.RefreshLogList(nr : Word = 0);
 begin
+  if DbBackend = dbSQLite then
+  begin
+    if nr > 0 then
+      RefreshSqliteLogList(SqliteLogFileOf(nr))
+    else
+      RefreshSqliteLogList(fSqliteFile);
+    exit
+  end;
   qLogList.Close;
   if trLogList.Active then
     trLogList.Rollback;
@@ -831,8 +1020,9 @@ begin
   //SQLite qualifies its tables, so <log>.cqrlog_config works unchanged
   if DbBackend = dbSQLite then
   begin
+    UseSqliteFile(SqliteLogFileOf(nr));
     fDBName := 'main';
-    IniPrefix := 'sqlite-'
+    IniPrefix := 'sqlite-' + SqliteLogNameOf(fSqliteFile) + '-'
   end
   else begin
     fDBName := GetProperDBName(nr);
@@ -864,8 +1054,8 @@ begin
     l.Free
   end;
 
-  //SQLite logs all have number 1; their own prefix keeps MySQL log 1's
-  //local settings out of them
+  //SQLite logs have no lasting number; the log name keeps their local
+  //settings apart from each other and from MySQL log 1's
   cqrini := TMyIni.Create(fHomeDir+IniPrefix+'cqrlog.cfg',fHomeDir+IniPrefix+'local.cfg');
   cqrini.LoadLocalSectionsList;
 
@@ -4085,6 +4275,8 @@ var
   tr : TSQLTransaction;
   i  : Integer = 1;
 begin
+  if DbBackend = dbSQLite then
+    Exit(Length(fSqliteLogFiles) + 1);
   Result := 0;
   t := TSQLQuery.Create(nil);
   tr := TSQLTransaction.Create(nil);
@@ -4147,6 +4339,7 @@ begin
   if Application.HasOption('sqlite') then
   begin
     DbBackend   := dbSQLite;
+    fSqliteFileFromCmdLine := True;
     fSqliteFile := ExpandFileName(Application.GetOptionValue('sqlite'))
   end
   else begin
