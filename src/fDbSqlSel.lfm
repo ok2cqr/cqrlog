@@ -3,7 +3,7 @@ object frmDbSqlSel: TfrmDbSqlSel
   Height = 456
   Top = 391
   Width = 501
-  Caption = 'Select SQL for logs'
+  Caption = 'Where to keep the logs'
   ClientHeight = 456
   ClientWidth = 501
   LCLVersion = '4.6.0.0'
@@ -157,19 +157,37 @@ object frmDbSqlSel: TfrmDbSqlSel
     ParentColor = False
     ParentFont = False
   end
-  object rbFolder: TRadioButton
+  object rbSqlite: TRadioButton
     AnchorSideLeft.Control = Owner
     AnchorSideTop.Control = lblQuestion
     AnchorSideTop.Side = asrBottom
     Left = 24
     Height = 18
-    Hint = 'Log data is saved to ~/.config/cqrlog/database folder. '#10'Access to that data is done by starting a new SQL server thread for that.'#10'Unfortunately using this way to save logs causes most of database '#10'connection problems with CQRLOG.'#10'_______________________________________________'#10'For further information press "Please read"-button'
+    Hint = 'Each log is one file in ~/.config/cqrlog/logs.'#10'No database server to install or start.'#10'Logs kept in MySQL can be copied into files later'#10'(File -> Open log -> Utils -> Copy logs to SQLite).'
     Top = 87
     Width = 251
     BorderSpacing.Left = 24
     BorderSpacing.Top = 12
-    Caption = 'your linux user folder (CQRLOG default)'
+    Caption = 'a file on this computer (recommended)'
     Checked = True
+    ParentShowHint = False
+    ShowHint = True
+    TabOrder = 6
+    TabStop = True
+    OnClick = rbSqliteClick
+  end
+  object rbFolder: TRadioButton
+    AnchorSideLeft.Control = Owner
+    AnchorSideTop.Control = rbSqlite
+    AnchorSideTop.Side = asrBottom
+    Left = 24
+    Height = 18
+    Hint = 'Log data is saved to ~/.config/cqrlog/database folder. '#10'Access to that data is done by starting a new SQL server thread for that.'#10'Unfortunately using this way to save logs causes most of database '#10'connection problems with CQRLOG.'#10'_______________________________________________'#10'For further information press "Please read"-button'
+    Top = 108
+    Width = 251
+    BorderSpacing.Left = 24
+    BorderSpacing.Top = 3
+    Caption = 'MySQL in your linux user folder'
     ParentShowHint = False
     ShowHint = True
     TabOrder = 1

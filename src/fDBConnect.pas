@@ -693,6 +693,11 @@ begin
   //the first-run question is about MySQL
   if AskForDB and (DbBackend = dbMySQL) then
   begin
+    //a new installation answered it already, before the connections were
+    //made (dData.AskForBackend); what needs dmUtils is done now
+    if Assigned(frmDbSqlSel) and frmDbSqlSel.Answered then
+      frmDbSqlSel.RunMySqlSetup
+    else begin
       if (frmDbSqlSel = nil) then  Application.CreateForm(TfrmDbSqlSel, frmDbSqlSel);
       frmDbSqlSel.Show;
 
@@ -702,6 +707,7 @@ begin
         Application.ProcessMessages;
        end;
         until frmDbSqlSel.rdy;
+    end;
 
       if frmDbSqlSel.loc then
        begin

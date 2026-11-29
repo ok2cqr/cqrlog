@@ -356,9 +356,10 @@ type
     function  FindExecutable(const ExeName : String) : String;
     function  DefaultToolPath(const ToolName, LinuxDefault : String) : String;
     function  DefaultRotCtldPath : String;
-    function  InFlatpak : Boolean;
-    function  isSnap : Boolean;
-    function  isMacOS : Boolean;
+    //class: the first-run dialog asks before dmUtils exists
+    class function InFlatpak : Boolean;
+    class function isSnap : Boolean;
+    class function isMacOS : Boolean;
 end;
 
 var
@@ -3455,14 +3456,14 @@ begin
   Result := ExtractFilePath(rigCtldPath) + 'rotctld';
 end;
 
-function TdmUtils.InFlatpak : Boolean;
+class function TdmUtils.InFlatpak : Boolean;
 begin
   //Flatpak always mounts this file inside the sandbox. Used to decide whether
   //host-only helper tools (tqsl, xplanet) must be launched via flatpak-spawn.
   Result := FileExists('/.flatpak-info');
 end;
 
-function TdmUtils.isSnap : Boolean;
+class function TdmUtils.isSnap : Boolean;
 begin
   //The snap runtime always exports SNAP=/snap/cqrlog/current. Used (like
   //InFlatpak) to give the snap its own settings keys (PlatformKey) and to keep
@@ -3472,7 +3473,7 @@ begin
 end;
 
 
-function TdmUtils.isMacOS : Boolean;
+class function TdmUtils.isMacOS : Boolean;
 begin
   {$IFDEF DARWIN}
   Result := True;

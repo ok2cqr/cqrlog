@@ -45,6 +45,7 @@ type
     procedure GoodNamesAccepted;
     procedure NewLogHasSharedTablesOfOpenLog;
     procedure NewLogHasNoQsos;
+    procedure FirstLogHasEmptySharedTables;
     procedure NewLogListsItself;
     procedure NewLogVersions;
     procedure NewLogConfigEmptyOrCopied;
@@ -286,6 +287,17 @@ begin
   BuildOpenLog;
   CreateSqliteLogFromFile(F('new.cqrlog'), 'new', F('open.cqrlog'), '', 21, 8, []);
   AssertEquals('0', Query(F('new.cqrlog'), 'SELECT count(*) FROM cqrlog_main'))
+end;
+
+procedure TSqliteLogListTest.FirstLogHasEmptySharedTables;
+var
+  t : String;
+begin
+  CreateSqliteLogFromFile(F('first.cqrlog'), 'Log 001', '', '', 21, 8, []);
+  for t in cSharedTables do
+    AssertEquals(t, '0', Query(F('first.cqrlog'), 'SELECT count(*) FROM ' + t));
+  AssertEquals('Log 001', Query(F('first.cqrlog'), 'SELECT log_name FROM log_list'));
+  AssertEquals('21', Query(F('first.cqrlog'), 'SELECT nr FROM db_version'))
 end;
 
 procedure TSqliteLogListTest.NewLogListsItself;

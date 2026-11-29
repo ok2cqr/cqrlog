@@ -321,6 +321,8 @@ type
     function  GetNewLogNumber : Integer;
     function  NewDbConnection : TSQLConnection;
     procedure LoadDbBackend;
+    procedure AskForBackend(ini : TIniFile);
+    procedure FillFirstSqliteLog;
 
     procedure SaveQSO(date : TDateTime; time_on,time_off,call : String; freq : Currency;mode,rst_s,
                       rst_r, stn_name,qth,qsl_s,qsl_r,qsl_via,iota,pwr : String; itu,waz : Integer;
@@ -390,7 +392,7 @@ implementation
 
 uses dUtils, dDXCC, fMain, fWorking, fUpgrade, fImportProgress, fNewQSO, dDXCluster, uMyIni,
      fTRXControl, fRotControl, uVersion, dLogUpload, fDbError, fLogUploadStatus, dMembership, dSqlUserData, dSqlUpload, dSqlQsl, dSqlRef, dSqlStat, dSqlImpExp, dSqlQso, dSqlSchema, uDebugLog,
-     uSqliteLogFile, uDbUtils;
+     uSqliteLogFile, uDbUtils, fDbSqlSel;
 
 procedure TdmData.CheckForDatabases;
 var
@@ -403,6 +405,9 @@ begin
   if DbBackend = dbSQLite then
   begin
     RefreshSqliteLogList(fSqliteFile);
+    //a new installation: the first log, as CreateDatabase(1,'Log 001') below
+    if Length(fSqliteLogFiles) = 0 then
+      CreateSqliteLog('Log 001', 0);
     exit
   end;
   mQ.SQL.Clear;
@@ -800,6 +805,7 @@ const
 var
   Seed : TStringArray;
   ConfigFrom : String = '';
+  SharedFrom : String;
   i : Integer;
 begin
   Result := SqliteLogFileFor(SqliteLogDir, NewName);
@@ -819,11 +825,51 @@ begin
   for i := 0 to High(C_LOGS) do
     Seed[i+1] := dmSqlUpload.SqlSeedUploadStatus(C_LOGS[i]);
 
+  //no log open (a new installation): nothing to take the shared tables from
+  if (fSqliteFile <> '') and FileExists(fSqliteFile) then
+    SharedFrom := fSqliteFile
+  else
+    SharedFrom := '';
   if fDebugLevel>=1 then
-    Writeln('Creating SQLite log ', Result, ' from ', fSqliteFile, ', config from ', ConfigFrom);
-  CreateSqliteLogFromFile(Result, NewName, fSqliteFile, ConfigFrom,
+    Writeln('Creating SQLite log ', Result, ' from ', SharedFrom, ', config from ', ConfigFrom);
+  CreateSqliteLogFromFile(Result, NewName, SharedFrom, ConfigFrom,
                           cDB_MAIN_VER, cDB_COMN_VER, Seed);
+  if SharedFrom = '' then
+  begin
+    UseSqliteFile(Result);
+    FillFirstSqliteLog
+  end;
   RefreshSqliteLogList(Result)
+end;
+
+//the shared tables of a log that had no other log to copy them from: what
+//CheckForDatabases puts into a new cqrlog_common on MySQL
+procedure TdmData.FillFirstSqliteLog;
+begin
+  PrepareBandDatabase;
+  PrepareDXClusterDatabase;
+
+  with TfrmImportProgress.Create(self) do
+  try
+    lblComment.Caption := 'Importing DXCC data ...';
+    Directory  := dmData.fHomeDir + 'ctyfiles' + PathDelim;
+    ImportType := imptImportDXCCTables;
+    ShowModal
+  finally
+    Free
+  end;
+
+  with TfrmImportProgress.Create(self) do
+  try
+    lblComment.Caption := 'Importing QSL data ...';
+    Directory     := dmData.fHomeDir + 'ctyfiles' + PathDelim;
+    FileName      := Directory+'qslmgr.csv';
+    ImportType    := imptImportQSLMgrs;
+    CloseAfImport := True;
+    ShowModal
+  finally
+    Free
+  end
 end;
 
 procedure TdmData.RenameSqliteLog(nr : Integer; const NewName : String);
@@ -4345,9 +4391,14 @@ begin
     fSqliteFile := ExpandFileName(Application.GetOptionValue('sqlite'))
   end
   else begin
+    ForceDirectories(GetAppConfigDir(False));
     ini := TIniFile.Create(GetAppConfigDir(False)+'cqrlog_login.cfg');
     try
-      DbBackend := BackendFromConfig(ini.ReadString('Login','Backend',''));
+      //neither a backend nor a MySQL login: a new installation
+      if not (ini.ValueExists('Login','Backend') or ini.ValueExists('Login','SaveToLocal')) then
+        AskForBackend(ini)
+      else
+        DbBackend := BackendFromConfig(ini.ReadString('Login','Backend',''));
       if DbBackend = dbSQLite then
         fSqliteFile := ini.ReadString('Login','SqliteFile','')
     finally
@@ -4355,6 +4406,33 @@ begin
     end
   end;
   Writeln('Database backend: ', BackendToConfig(DbBackend), ' ', fSqliteFile)
+end;
+
+//The first-run dialog, asked here because the answer decides which class the
+//connections are. The answer is remembered in [Login] Backend and not asked
+//again. A MySQL answer leaves frmDbSqlSel for fDBConnect, which sets up the
+//server as it always did; closing the dialog without OK starts with SQLite
+//this time and asks again next time.
+procedure TdmData.AskForBackend(ini : TIniFile);
+begin
+  Application.CreateForm(TfrmDbSqlSel, frmDbSqlSel);
+  frmDbSqlSel.Early := True;
+  frmDbSqlSel.ShowModal;
+  if frmDbSqlSel.sqlite or (not frmDbSqlSel.Answered) then
+  begin
+    DbBackend := dbSQLite;
+    if frmDbSqlSel.Answered then
+    begin
+      ini.WriteString('Login','Backend',BackendToConfig(dbSQLite));
+      //the first log opens by itself, as the dialog promised
+      ini.WriteBool('Login','SqliteAutoOpen',True)
+    end;
+    FreeAndNil(frmDbSqlSel)
+  end
+  else begin
+    DbBackend := dbMySQL;
+    ini.WriteString('Login','Backend',BackendToConfig(dbMySQL))
+  end
 end;
 
 //one place that decides which connection class the backend uses; the SQLite

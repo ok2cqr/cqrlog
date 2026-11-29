@@ -76,8 +76,9 @@ function ListSqliteLogFiles(const Dir, Extra : String) : TStringArray;
 
 { Creates a new, empty log FileName named LogName.  The shared tables are
   copied from the log file SharedFrom (a MySQL log shares them with every
-  other log, an SQLite log carries its own copy), the config from the log
-  file ConfigFrom ('' = empty config).  Seed runs last, in the new file.  A
+  other log, an SQLite log carries its own copy); SharedFrom '' leaves them
+  empty for the program to fill (first log of a new installation).  The
+  config comes from the log file ConfigFrom ('' = empty config).  Seed runs last, in the new file.  A
   failure leaves no file behind. }
 procedure CreateSqliteLogFromFile(const FileName, LogName, SharedFrom, ConfigFrom : String;
                                   MainVersion, CommonVersion : Integer;
@@ -367,10 +368,13 @@ begin
   try try
     Dst := OpenLogFile(FileName);
 
-    Src := OpenLogFile(SharedFrom);
-    for t in cSharedTables do
-      CopyTable(Src, t, Dst, t);
-    CloseLogFile(Src);
+    if SharedFrom <> '' then
+    begin
+      Src := OpenLogFile(SharedFrom);
+      for t in cSharedTables do
+        CopyTable(Src, t, Dst, t);
+      CloseLogFile(Src)
+    end;
 
     if ConfigFrom <> '' then
     begin

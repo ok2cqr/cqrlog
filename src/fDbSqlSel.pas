@@ -34,6 +34,7 @@ type
     rbFolder: TRadioButton;
     rbLocal: TRadioButton;
     rbExternal: TRadioButton;
+    rbSqlite: TRadioButton;
     procedure btnHelpClick(Sender: TObject);
     procedure btnOKClick(Sender: TObject);
     procedure edtIPExit(Sender: TObject);
@@ -46,7 +47,9 @@ type
     procedure rbExternalChange(Sender: TObject);
     procedure rbFolderClick(Sender: TObject);
     procedure rbLocalChange(Sender: TObject);
+    procedure rbSqliteClick(Sender: TObject);
   private
+    function  BaseHeight : Integer;
     procedure ChkValues;
     procedure MakeScript1;
     procedure MakeScript2;
@@ -55,6 +58,13 @@ type
   public
     ip, port, user, pass: string;
     loc, rdy, Acon, Rmbr: boolean;
+    //Early: asked by dData before the database connections exist (a new
+    //installation), the only time the SQLite choice is offered. A MySQL
+    //answer is acted on later by fDBConnect, see RunMySqlSetup
+    Early : Boolean;
+    sqlite : Boolean;    //the answer was SQLite
+    Answered : Boolean;  //OK pressed, not just closed
+    procedure RunMySqlSetup;
   end;
 
 const
@@ -74,6 +84,37 @@ implementation
 
 uses fDBConnect, dUtils, dData;
 
+function TfrmDbSqlSel.BaseHeight : Integer;
+begin
+  Result := C_HEIGHT;
+  if rbSqlite.Visible then
+    Inc(Result, rbSqlite.Height + rbFolder.BorderSpacing.Top)
+end;
+
+procedure TfrmDbSqlSel.rbSqliteClick(Sender: TObject);
+begin
+  rbSqlite.SetFocus;
+  lblError.Caption := '';
+  lblError.Visible := False;
+  gbLocalUser.Visible := False;
+  frmDbSqlSel.Height := BaseHeight;
+  btnOK.Enabled := True;
+end;
+
+//the MySQL part of btnOKClick that needs dmUtils, which does not exist yet
+//when the dialog is shown Early
+procedure TfrmDbSqlSel.RunMySqlSetup;
+begin
+  if rbLocal.Checked then
+  begin
+    MakeScript1;
+    MakeScript2;
+    ExecuteScript
+  end
+  else if rbExternal.Checked then
+    MakeScript2
+end;
+
 procedure TfrmDbSqlSel.rbLocalChange(Sender: TObject);
 begin
   if rbLocal.Checked then
@@ -82,7 +123,7 @@ begin
     lblError.Caption := '';
     lblError.Visible := False;
     gbLocalUser.Visible := True;
-    frmDbSqlSel.Height := C_HEIGHT + gbLocalUser.Height + btnOK.Height;
+    frmDbSqlSel.Height := BaseHeight + gbLocalUser.Height + btnOK.Height;
     edtIp.ReadOnly := True;
     edtIp.Font.Color := clGray;
     edtport.ReadOnly := True;
@@ -94,7 +135,7 @@ begin
     edtUsername.SelectAll;
   end
   else
-    frmDbSqlSel.Height := C_HEIGHT;
+    frmDbSqlSel.Height := BaseHeight;
 end;
 
 procedure TfrmDbSqlSel.rbExternalChange(Sender: TObject);
@@ -105,7 +146,7 @@ begin
     lblError.Caption := '';
     lblError.Visible := False;
     gbLocalUser.Visible := True;
-    frmDbSqlSel.Height := C_HEIGHT + gbLocalUser.Height + btnOK.Height;
+    frmDbSqlSel.Height := BaseHeight + gbLocalUser.Height + btnOK.Height;
     edtIp.ReadOnly := False;
     edtIp.Font.Color := clDefault;
     edtport.ReadOnly := False;
@@ -117,7 +158,7 @@ begin
     edtIP.SelectAll;
   end
   else
-    frmDbSqlSel.Height := C_HEIGHT;
+    frmDbSqlSel.Height := BaseHeight;
 end;
 
 procedure TfrmDbSqlSel.rbFolderClick(Sender: TObject);
@@ -260,14 +301,23 @@ end;
 procedure TfrmDbSqlSel.btnOKClick(Sender: TObject);
 
 begin
+  Answered := True;
+  if rbSqlite.Checked then
+  begin
+    sqlite := True;
+    loc := False;
+    rdy := True;
+    Close;
+    exit
+  end;
   btnOK.SetFocus;
   gbLocalUser.Visible := True;
   //these lines are needed for RPi graphics
-  frmDbSqlSel.Height := C_HEIGHT + gbLocalUser.Height + btnOK.Height;
+  frmDbSqlSel.Height := BaseHeight + gbLocalUser.Height + btnOK.Height;
   //to show lblInfo ok in default selection !?!?!
   gbLocalUser.SendToBack;
   gbLocalUser.Visible := False;
-  frmDbSqlSel.Height := C_HEIGHT + pnlInfo.Height;
+  frmDbSqlSel.Height := BaseHeight + pnlInfo.Height;
 
   if rbExternal.Checked then
   begin
@@ -284,7 +334,8 @@ begin
     loc := False;
     Acon := True;
     Rmbr := True;
-    MakeScript2;
+    if not Early then
+      MakeScript2;
   end;
   if rbLocal.Checked then
   begin
@@ -302,9 +353,12 @@ begin
     Rmbr := True;
     //create script for making sql user, save it and then exceute it
     //set values to database connect and exit
-    MakeScript1;
-    MakeScript2;
-    ExecuteScript;
+    if not Early then
+    begin
+      MakeScript1;
+      MakeScript2;
+      ExecuteScript
+    end
   end;
 
   btnOK.Visible := False;
@@ -314,7 +368,8 @@ begin
   pnlInfo.Repaint;
   rdy := True;
   Application.ProcessMessages;
-  sleep(4000);
+  if not Early then
+    sleep(4000);
 
   Close;
 end;
@@ -394,6 +449,9 @@ begin
   rdy := False;
   Acon := False;
   Rmbr := False;
+  Early := False;
+  sqlite := False;
+  Answered := False;
   frmDbSqlSel.Height := C_HEIGHT;
   lblError.Caption := '';
   lblError.Visible := False;
@@ -403,11 +461,23 @@ end;
 
 procedure TfrmDbSqlSel.FormShow(Sender: TObject);
 begin
-  if (dmUtils.isSnap or dmUtils.InFlatpak or dmUtils.isMacOS) then
+  //SQLite is chosen before the connections are made; later (a MySQL
+  //installation without a login yet) only the MySQL ways are left
+  rbSqlite.Visible := Early;
+  if Early then
+    rbSqlite.Checked := True
+  else begin
+    rbFolder.AnchorSideTop.Control := lblQuestion;
+    rbFolder.BorderSpacing.Top := 12;
+    rbFolder.Checked := True
+  end;
+  frmDbSqlSel.Height := BaseHeight;
+  if (TdmUtils.isSnap or TdmUtils.InFlatpak or TdmUtils.isMacOS) then
   begin
     rbFolder.Checked := False;
     rbFolder.Enabled := False;
-    rbLocal.Checked := True;
+    if not Early then
+      rbLocal.Checked := True;
   end;
 end;
 
