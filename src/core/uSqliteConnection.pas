@@ -70,6 +70,7 @@
 
   The library is loaded by its versioned name on Linux: the unversioned
   libsqlite3.so that sqlite3dyn asks for exists only with the -dev package.
+  If libsqlite3.so.0 does not load, the unversioned name is tried instead.
   On macOS the copy in the app bundle wins over the system one. }
 
 unit uSqliteConnection;
@@ -230,14 +231,27 @@ begin
 end;
 
 procedure UseInstalledSqliteLibrary;
+{$IFDEF LINUX}
+var
+  h : TLibHandle;
+{$ENDIF}
 {$IFDEF DARWIN}
 var
   Bundled : String;
 {$ENDIF}
 begin
   {$IFDEF LINUX}
+  //libsqlite3.so.0 has been the soname since SQLite 3.0, on every distro;
+  //only a system where it does not load keeps the unversioned name (-dev)
   if SQLiteDefaultLibrary = 'libsqlite3.so' then
-    SQLiteDefaultLibrary := 'libsqlite3.so.0'
+  begin
+    h := LoadLibrary('libsqlite3.so.0');
+    if h <> NilHandle then
+    begin
+      UnloadLibrary(h);
+      SQLiteDefaultLibrary := 'libsqlite3.so.0'
+    end
+  end
   {$ENDIF}
   {$IFDEF DARWIN}
   //the DMG carries its own copy, like libmariadb: the system library is older
