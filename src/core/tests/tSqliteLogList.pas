@@ -19,7 +19,7 @@ unit tSqliteLogList;
 interface
 
 uses
-  Classes, SysUtils, fpcunit, testregistry, sqldb, uSqliteConnection,
+  Classes, SysUtils, fpcunit, testregistry, sqldb, zstream, uSqliteConnection,
   uSqliteSchema, uSqliteLogFile, uSqlDialect;
 
 type
@@ -56,6 +56,10 @@ type
     procedure DeleteTakesCompanions;
     procedure NameFromMySqlLogName;
     procedure FreeFileNeverOverwrites;
+    procedure BackupOfOpenLogHasCommittedRows;
+    procedure BackupReplacesOlderCopy;
+    procedure CompressedBackupIsGzip;
+    procedure BackupOfMissingFileLeavesNothing;
   end;
 
 implementation
@@ -418,6 +422,108 @@ begin
   AssertEquals(F('Home (2).cqrlog'), FreeSqliteLogFile(FDir, 'Home'));
   Touch('Home (2).cqrlog');
   AssertEquals(F('Home (3).cqrlog'), FreeSqliteLogFile(FDir, 'Home'))
+end;
+
+const
+  cOneQso = 'INSERT INTO cqrlog_main (qsodate, time_on, callsign, freq, mode, band) ' +
+            'VALUES (''2026-11-30'', ''11:00'', ''OK1ABC'', 7.025, ''CW'', ''40M'')';
+
+//CQRLOG keeps the log open while it backs up; the rows a connection has
+//committed are still in the -wal file, not in the log file itself
+procedure TSqliteLogListTest.BackupOfOpenLogHasCommittedRows;
+var
+  c : TCqrSqliteConnection;
+  Tr : TSQLTransaction;
+  Q : TSQLQuery;
+begin
+  BuildOpenLog;
+  c := TCqrSqliteConnection.Create(nil);
+  Tr := TSQLTransaction.Create(nil);
+  Q := TSQLQuery.Create(nil);
+  try
+    c.DatabaseName := F('open.cqrlog');
+    c.Connected := True;
+    Tr.DataBase := c;
+    Q.DataBase := c;
+    Q.Transaction := Tr;
+    Tr.StartTransaction;
+    Q.SQL.Text := cOneQso;
+    Q.ExecSQL;
+    Tr.Commit;
+    AssertTrue('the row waits in the wal', FileExists(F('open.cqrlog-wal')));
+
+    BackupSqliteLogFile(F('open.cqrlog'), F('backup.cqrlog'), False);
+
+    AssertFalse('the copy needs no wal', FileExists(F('backup.cqrlog-wal')));
+    AssertEquals('2', Query(F('backup.cqrlog'), 'SELECT count(*) FROM cqrlog_main'));
+    AssertEquals('1', Query(F('backup.cqrlog'), 'SELECT count(*) FROM qslmgr'))
+  finally
+    Q.Free;
+    Tr.Free;
+    c.Free
+  end
+end;
+
+procedure TSqliteLogListTest.BackupReplacesOlderCopy;
+begin
+  BuildOpenLog;
+  BackupSqliteLogFile(F('open.cqrlog'), F('backup.cqrlog'), False);
+  Exec(F('open.cqrlog'), [cOneQso]);
+  BackupSqliteLogFile(F('open.cqrlog'), F('backup.cqrlog'), False);
+  AssertEquals('2', Query(F('backup.cqrlog'), 'SELECT count(*) FROM cqrlog_main'));
+  AssertFalse(FileExists(F('backup.cqrlog.part')));
+  AssertFalse(FileExists(F('backup.cqrlog.snapshot')))
+end;
+
+procedure TSqliteLogListTest.CompressedBackupIsGzip;
+var
+  Gz : TGZFileStream;
+  Dst : TFileStream;
+  Buf : array[0..65535] of Byte;
+  n : Integer;
+  Head : array[0..1] of Byte;
+begin
+  BuildOpenLog;
+  BackupSqliteLogFile(F('open.cqrlog'), F('backup.cqrlog.gz'), True);
+  AssertFalse(FileExists(F('backup.cqrlog.snapshot')));
+
+  Dst := TFileStream.Create(F('backup.cqrlog.gz'), fmOpenRead);
+  try
+    Dst.ReadBuffer(Head, 2)
+  finally
+    Dst.Free
+  end;
+  AssertEquals('gzip magic', $1F, Head[0]);
+  AssertEquals('gzip magic', $8B, Head[1]);
+
+  Gz := TGZFileStream.Create(F('backup.cqrlog.gz'), gzOpenRead);
+  Dst := TFileStream.Create(F('restored.cqrlog'), fmCreate);
+  try
+    repeat
+      n := Gz.Read(Buf, SizeOf(Buf));
+      if n > 0 then
+        Dst.WriteBuffer(Buf, n)
+    until n <= 0
+  finally
+    Dst.Free;
+    Gz.Free
+  end;
+  AssertEquals('1', Query(F('restored.cqrlog'), 'SELECT count(*) FROM cqrlog_main'))
+end;
+
+procedure TSqliteLogListTest.BackupOfMissingFileLeavesNothing;
+var
+  Raised : Boolean;
+begin
+  Raised := False;
+  try
+    BackupSqliteLogFile(F('none.cqrlog'), F('backup.cqrlog'), False)
+  except
+    Raised := True
+  end;
+  AssertTrue(Raised);
+  AssertFalse(FileExists(F('none.cqrlog')));
+  AssertFalse(FileExists(F('backup.cqrlog')))
 end;
 
 initialization

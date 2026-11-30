@@ -224,13 +224,16 @@ install_macos:
 	cp $(BREW_PREFIX)/opt/mariadb/lib/libmariadb.3.dylib $(APPFWDIR)/
 	cp $(BREW_PREFIX)/opt/hamlib/lib/libhamlib.4.dylib $(APPFWDIR)/
 	cp $(BREW_PREFIX)/opt/libusb/lib/libusb-1.0.0.dylib $(APPFWDIR)/
+	@# SQLite logs: dlopen()ed from here by uSqliteConnection (the system copy
+	@# can be older than the 3.44 CQRLOG needs); only system libs below it
+	cp $(BREW_PREFIX)/opt/sqlite/lib/libsqlite3.0.dylib $(APPFWDIR)/
 	chmod 755 $(APPFWDIR)/*.dylib
 	@# Copy rigctld / rotctld
 	cp $(BREW_PREFIX)/opt/hamlib/bin/rigctld $(APPMACOSDIR)/
 	cp $(BREW_PREFIX)/opt/hamlib/bin/rotctld $(APPMACOSDIR)/
 	chmod 755 $(APPMACOSDIR)/rigctld $(APPMACOSDIR)/rotctld
 	@# Fix all install names (extract actual paths from each binary to handle Cellar versioned paths)
-	@for lib in libssl.3.dylib libcrypto.3.dylib libmariadb.3.dylib libhamlib.4.dylib libusb-1.0.0.dylib; do \
+	@for lib in libssl.3.dylib libcrypto.3.dylib libmariadb.3.dylib libhamlib.4.dylib libusb-1.0.0.dylib libsqlite3.0.dylib; do \
 	  install_name_tool -id @loader_path/$$lib $(APPFWDIR)/$$lib; \
 	done
 	@for target in $(APPFWDIR)/libssl.3.dylib $(APPFWDIR)/libmariadb.3.dylib $(APPFWDIR)/libhamlib.4.dylib \

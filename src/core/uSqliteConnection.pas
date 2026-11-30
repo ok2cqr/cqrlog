@@ -69,7 +69,8 @@
   query that is read to the end anyway costs no more memory than before.
 
   The library is loaded by its versioned name on Linux: the unversioned
-  libsqlite3.so that sqlite3dyn asks for exists only with the -dev package. }
+  libsqlite3.so that sqlite3dyn asks for exists only with the -dev package.
+  On macOS the copy in the app bundle wins over the system one. }
 
 unit uSqliteConnection;
 
@@ -118,6 +119,9 @@ type
     procedure RollBackRetaining(trans : TSQLHandle); override;
   public
     constructor Create(AOwner : TComponent); override;
+    //runs outside sqldb's transactions, for statements a transaction
+    //refuses (VACUUM)
+    procedure ExecDirect(const Sql : String);
     destructor Destroy; override;
     { Runs Sql straight through sqlite3_exec, outside sqldb's transactions --
       for the statements SQLite refuses inside one (ATTACH, journal_mode). }
@@ -226,10 +230,21 @@ begin
 end;
 
 procedure UseInstalledSqliteLibrary;
+{$IFDEF DARWIN}
+var
+  Bundled : String;
+{$ENDIF}
 begin
   {$IFDEF LINUX}
   if SQLiteDefaultLibrary = 'libsqlite3.so' then
     SQLiteDefaultLibrary := 'libsqlite3.so.0'
+  {$ENDIF}
+  {$IFDEF DARWIN}
+  //the DMG carries its own copy, like libmariadb: the system library is older
+  //than cMinSqliteVersion on some macOS versions
+  Bundled := ExtractFilePath(ParamStr(0)) + '../Frameworks/libsqlite3.0.dylib';
+  if (SQLiteDefaultLibrary = 'libsqlite3.dylib') and FileExists(Bundled) then
+    SQLiteDefaultLibrary := Bundled
   {$ENDIF}
 end;
 
@@ -245,6 +260,11 @@ begin
 end;
 
 { TCqrSqliteConnection }
+
+procedure TCqrSqliteConnection.ExecDirect(const Sql : String);
+begin
+  execsql(Sql)
+end;
 
 constructor TCqrSqliteConnection.Create(AOwner : TComponent);
 begin

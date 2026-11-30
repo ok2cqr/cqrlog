@@ -240,6 +240,7 @@ type
     QSOColorDate : TDateTime;
     function  GetLogList : TDataSet;
     procedure UseSqliteFile(const FileName : String);
+    function  BackupSqliteLog(const Dir, SecondDir, Prefix : String; Fixed, Compress : Boolean) : String;
 
     property DBName  : String read fDbName;
     //the open SQLite log file; '' on MySQL
@@ -765,6 +766,28 @@ end;
 
 //SQLite counterpart of USE <log>: every connection moves to the log file.
 //The threads that query on their own connections hold their locks meanwhile.
+//the auto backup on exit: next to the ADIF, the log file itself, which
+//keeps what ADIF has no field for. <Prefix>_<log>_<time>.cqrlog[.gz], or
+//_backup instead of the time when Fixed (Preferences: one backup file).
+//Returns the file written in Dir
+function TdmData.BackupSqliteLog(const Dir, SecondDir, Prefix : String; Fixed, Compress : Boolean) : String;
+var
+  BackupName : String;
+begin
+  BackupName := Prefix + '_' + SqliteLogNameOf(fSqliteFile);
+  if Fixed then
+    BackupName := BackupName + '_backup'
+  else
+    BackupName := BackupName + '_' + FormatDateTime('yyyy-mm-dd_hh-nn-ss', Now);
+  BackupName := BackupName + cSqliteLogExt;
+  if Compress then
+    BackupName := BackupName + '.gz';
+  Result := IncludeTrailingPathDelimiter(Dir) + BackupName;
+  BackupSqliteLogFile(fSqliteFile, Result, Compress);
+  if SecondDir <> '' then
+    BackupSqliteLogFile(fSqliteFile, IncludeTrailingPathDelimiter(SecondDir) + BackupName, Compress)
+end;
+
 procedure TdmData.UseSqliteFile(const FileName : String);
 var
   ini : TIniFile;

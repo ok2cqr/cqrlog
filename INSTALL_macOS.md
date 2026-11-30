@@ -7,7 +7,7 @@ Tested on macOS (Apple Silicon / arm64). Intel Macs should work the same way.
 ### 1. Install Homebrew dependencies
 
 ```bash
-brew install openssl@3 mariadb hamlib
+brew install openssl@3 mariadb hamlib sqlite
 ```
 
 ### 2. Install Lazarus and Free Pascal via fpcupdeluxe

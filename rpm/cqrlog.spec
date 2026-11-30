@@ -28,17 +28,22 @@ BuildRequires:  lazarus-tools
 BuildRequires:  lazarus-lcl-qt6
 BuildRequires:  qt6pas-devel
 
-# Both are dlopen()ed, so rpm's automatic dependency scan misses them.
+# All are dlopen()ed, so rpm's automatic dependency scan misses them.
 # FPC's mysql57dyn loads the unversioned libmysqlclient.so, which on Fedora
 # comes only with mariadb-connector-c-devel (Debian needs libmariadb-dev too).
+# SQLite keeps the logs by default (3.44+: concat(), RIGHT JOIN); the
+# MariaDB server only serves those who choose MySQL, so it is a weak
+# dependency dnf still installs by default.
+Requires:       sqlite-libs >= 3.44
 Requires:       mariadb-connector-c-devel
 Requires:       openssl-libs
-Requires:       mariadb-server
-Requires:       mariadb
 Requires:       hamlib
+Recommends:     mariadb-server
+Recommends:     mariadb
 
 %description
-CQRLOG is an advanced ham radio logger based on MySQL embedded database.
+CQRLOG is an advanced ham radio logger. Each log is an SQLite file, or a
+MariaDB/MySQL database for those who keep their logs on a server.
 Provides radio control based on hamlib libraries (currently support of 140+
 radio types and models), DX cluster connection, HamQTH/QRZ callbook
 (XML access), a grayliner, internal QSL manager database support and a most

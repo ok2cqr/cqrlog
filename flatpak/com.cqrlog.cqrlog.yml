@@ -4,9 +4,11 @@
 #  * Built on the KDE runtime so the Lazarus qt6 widgetset has Qt6 available.
 #  * The toolchain (FPC 3.2.2 + Lazarus 4.2 + libQt6Pas) is built from source,
 #    mirroring the proven recipe used by io.github.cudatext.CudaText-Qt on Flathub.
-#  * NO MariaDB *server* is bundled. CQRLOG runs in its "remote MySQL" mode and
-#    connects to a MariaDB server the user runs on the host (reachable on
-#    127.0.0.1 thanks to --share=network). Only the client library is shipped.
+#  * Logs are SQLite files in the app's data dir; libsqlite3.so.0 comes with
+#    the runtime (freedesktop SDK, newer than the 3.44 CQRLOG needs).
+#    NO MariaDB *server* is bundled: who chooses MySQL uses the "remote MySQL"
+#    mode against a MariaDB server on the host (reachable on 127.0.0.1 thanks
+#    to --share=network). Only the client library is shipped.
 #  * hamlib is bundled, so rigctld/rotctld are found on PATH (/app/bin) in-sandbox.
 #  * Host-only helpers (tqsl, xplanet) are launched via flatpak-spawn --host;
 #    the app detects the sandbox (/.flatpak-info) and prefixes those commands.

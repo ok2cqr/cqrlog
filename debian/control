@@ -9,9 +9,11 @@ Homepage: https://cqrlog.ok2cqr.com
 
 Package: cqrlog
 Architecture: any
-Depends: ${shlibs:Depends}, ${misc:Depends}, libssl-dev, mariadb-server, mariadb-client, libhamlib4, libhamlib-utils, libmariadb-dev | libmariadbclient-dev, libmariadb-dev-compat | libmariadbclient-dev-compat, libqt6pas6
+Depends: ${shlibs:Depends}, ${misc:Depends}, libssl-dev, libsqlite3-0 (>= 3.44), libhamlib4, libhamlib-utils, libmariadb-dev | libmariadbclient-dev, libmariadb-dev-compat | libmariadbclient-dev-compat, libqt6pas6
+Recommends: mariadb-server, mariadb-client
 Description: Advanced logging program for hamradio operators
- CQRLOG is an advanced ham radio logger based on MySQL embedded database. 
+ CQRLOG is an advanced ham radio logger. Each log is an SQLite file, or a
+ MariaDB/MySQL database for those who keep their logs on a server.
  Provides radio control based on hamlib libraries (currently support of 140+ 
  radio types and models), DX cluster connection, HamQTH/QRZ callbook
  (XML access), a grayliner, internal QSL manager database support and a most

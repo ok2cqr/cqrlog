@@ -88,6 +88,13 @@ procedure CreateSqliteLogFromFile(const FileName, LogName, SharedFrom, ConfigFro
   the name the file keeps in its log list. }
 procedure RenameSqliteLogFile(const OldFile, NewFile, LogName : String);
 
+{ Writes a copy of a log file to DestFile, gzip compressed if Compress.
+  The log may be open and other connections may keep writing: VACUUM INTO
+  copies one consistent snapshot, compacted and without the -wal file, so
+  the copy is a complete log on its own.  An existing DestFile is replaced
+  only after the new copy is complete. }
+procedure BackupSqliteLogFile(const FileName, DestFile : String; Compress : Boolean);
+
 const
   //the shared tables copied into every log file, in the MySQL spelling
   cSharedTables : array[0..5] of String =
@@ -96,7 +103,7 @@ const
 implementation
 
 uses
-  uSqlDialect, uSqliteSchema, uSqliteConnection;
+  zstream, uSqlDialect, uSqliteSchema, uSqliteConnection;
 
 function MySqlLogDbName(Nr : Integer) : String;
 begin
@@ -419,6 +426,62 @@ begin
     ExecList(Con, ['UPDATE log_list SET log_name = ' + QuotedStr(LogName)])
   finally
     CloseLogFile(Con)
+  end
+end;
+
+procedure GzipFile(const Source, Dest : String);
+var
+  Src : TFileStream;
+  Gz : TGZFileStream;
+begin
+  Src := TFileStream.Create(Source, fmOpenRead or fmShareDenyWrite);
+  try
+    Gz := TGZFileStream.Create(Dest, gzOpenWrite);
+    try
+      Gz.CopyFrom(Src, 0)
+    finally
+      Gz.Free
+    end
+  finally
+    Src.Free
+  end
+end;
+
+procedure BackupSqliteLogFile(const FileName, DestFile : String; Compress : Boolean);
+var
+  Con : TCqrSqliteConnection;
+  Snapshot, Part : String;
+begin
+  if not FileExists(FileName) then
+    raise Exception.Create('There is no log file ' + FileName);
+  Snapshot := DestFile + '.snapshot';
+  Part := DestFile + '.part';
+  //VACUUM INTO refuses to write over a file; these are from a backup that
+  //did not finish
+  DeleteFile(Snapshot);
+  DeleteFile(Part);
+  try
+    Con := OpenLogFile(FileName);
+    try
+      Con.ExecDirect('VACUUM INTO ' + QuotedStr(Snapshot))
+    finally
+      CloseLogFile(Con)
+    end;
+    if Compress then
+    begin
+      GzipFile(Snapshot, Part);
+      DeleteFile(Snapshot)
+    end
+    else if not RenameFile(Snapshot, Part) then
+      raise Exception.Create('Can not rename ' + Snapshot + ' to ' + Part);
+    if FileExists(DestFile) and not DeleteFile(DestFile) then
+      raise Exception.Create('Can not replace ' + DestFile);
+    if not RenameFile(Part, DestFile) then
+      raise Exception.Create('Can not rename ' + Part + ' to ' + DestFile)
+  except
+    DeleteFile(Snapshot);
+    DeleteFile(Part);
+    raise
   end
 end;
 

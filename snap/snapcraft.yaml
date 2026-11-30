@@ -7,9 +7,10 @@
 #  * Qt6 itself is NOT rebuilt - the kde-neon-6 extension provides Qt6 at build
 #    AND runtime (the snap analogue of the flatpak's org.kde.Platform 6.10),
 #    plus fonts/themes/XDG and the XWayland wiring the forced-xcb app needs.
-#  * NO MariaDB *server* is bundled. CQRLOG runs in "remote MySQL" mode and
-#    connects to a MariaDB server reachable over the network (--plug network).
-#    Only the client library (libmariadb3) is shipped.
+#  * Logs are SQLite files under $SNAP_USER_DATA (libsqlite3-0 is staged).
+#    NO MariaDB *server* is bundled: who chooses MySQL uses "remote MySQL"
+#    mode against a MariaDB server reachable over the network (--plug
+#    network). Only the client library (libmariadb3) is shipped.
 #  * hamlib (rigctld/rotctld) and xplanet are bundled under $SNAP/usr/bin and
 #    run integrated in-sandbox. The app detects the snap (isSnap, $SNAP) and
 #    keeps that dir on its tool search path (src/dUtils.pas PlatformSearchPath).
@@ -19,12 +20,13 @@ title: CQRLOG
 version: '3.4.0'
 summary: Advanced ham radio logger
 description: |
-  CQRLOG is an advanced ham radio logger based on MariaDB/MySQL database.
-  It offers QSO logging, DXCC tracking, online callbook lookups, LoTW/eQSL,
-  rig control via hamlib, DX cluster, grayline map and much more.
+  CQRLOG is an advanced ham radio logger. It offers QSO logging, DXCC
+  tracking, online callbook lookups, LoTW/eQSL, rig control via hamlib,
+  DX cluster, grayline map and much more.
 
-  This snap runs in "remote MySQL" mode: point CQRLOG at a MariaDB/MySQL
-  server reachable over the network (for example one running on your LAN).
+  Each log is an SQLite file kept in the snap's data. Logs on a MariaDB/MySQL
+  server work too: point CQRLOG at a server reachable over the network (for
+  example one running on your LAN).
 license: GPL-2.0-or-later
 
 base: core24
@@ -160,7 +162,9 @@ parts:
   # ---------------------------------------------------------------------------
   mariadb-client:
     plugin: nil
-    stage-packages: [libmariadb3]
+    # libsqlite3-0 too: the logs are SQLite files, CQRLOG dlopen()s
+    # libsqlite3.so.0 (noble: 3.45, CQRLOG needs 3.44+)
+    stage-packages: [libmariadb3, libsqlite3-0]
     override-prime: |
       craftctl default
       d="$CRAFT_PRIME/usr/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR"

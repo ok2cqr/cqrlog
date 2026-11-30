@@ -853,7 +853,7 @@ implementation
 
 { TfrmNewQSO }
 
-uses dUtils, fChangeLocator, fChangeOperator, dDXCC, dDXCluster, dData, dSqlQsl, dSqlRef, dSqlQso, fMain, fSelectDXCC, fGrayline,
+uses uSqlDialect, dUtils, fChangeLocator, fChangeOperator, dDXCC, dDXCluster, dData, dSqlQsl, dSqlRef, dSqlQso, fMain, fSelectDXCC, fGrayline,
      fTRXControl, fPreferences, fSplash, fDXCluster, fDXCCStat,fQSLMgr, fSendSpot,
      fQSODetails, fWAZITUStat, fDOKStat, fIOTAStat, fGraphStat, fImportProgress, fBandMap,
      fLongNote, fRefCall, fKeyTexts, fCWType, fExportProgress, fPropagation, fCallAttachment,
@@ -7545,6 +7545,16 @@ begin
     ShowModal
   finally
     Free
+  end;
+
+  if (DbBackend = dbSQLite) and (dmData.SqliteFile <> '') then
+  try
+    dmData.BackupSqliteLog(path1, path2, call, cqrini.ReadInteger('Backup', 'BackupType', 0) > 0,
+                           cqrini.ReadBool('Backup', 'Compress', True))
+  except
+    on E : Exception do
+      Application.MessageBox(PChar('Backup of the log file failed:' + LineEnding + E.Message),
+                             'Error ...', mb_ok + mb_IconError)
   end
 end;
 

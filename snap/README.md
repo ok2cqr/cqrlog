@@ -14,6 +14,7 @@ toolchain is built from source, and the app is **snap-aware** (`isSnap` in
 | libQt6Pas | ✅ | built against the `kde-neon-6` extension's Qt6 (Qt6 itself is **not** rebuilt) |
 | hamlib (`rigctld`/`rotctld`) | ✅ | bundled at `$SNAP/usr/bin`, run **integrated** in-sandbox |
 | xplanet | ✅ | bundled, run integrated (grayline map) |
+| SQLite (`libsqlite3-0`) | ✅ | the logs are SQLite files under `~/snap/cqrlog` |
 | MariaDB **client** library | ✅ | `libmariadb3`, aliased to `libmysqlclient.so*` (see note) |
 | MariaDB **server** (`mysqld`) | ❌ | **you run it on the host / LAN** — see below |
 | tqsl (LoTW) | ❌ | **known v1 limitation** — strict confinement can't reach a host tqsl |
@@ -40,9 +41,11 @@ toolchain is built from source, and the app is **snap-aware** (`isSnap` in
   mandatory; the `kde-neon-6` extension provides the XWayland bridge (the snap
   analogue of the flatpak's `--socket=x11`).
 
-## Prerequisite: a MariaDB/MySQL server on the host
+## Optional: a MariaDB/MySQL server on the host
 
-The snap does **not** start its own database server. Run MariaDB on the host (or
+On the first start CQRLOG offers to keep the logs in files on this computer
+(SQLite); that needs nothing else. Only for logs in MySQL:
+the snap does **not** start its own database server. Run MariaDB on the host (or
 anywhere reachable) and point CQRLOG at it in **remote MySQL** mode in the
 connection dialog (do *not* tick "save to local"). The `network` plug means
 `127.0.0.1` is the host loopback, so a local server works.
@@ -70,6 +73,8 @@ Test checklist:
 - Launch: expect the `Using xcb to get around ugly Wayland bugs` line, then the
   window opens (via XWayland on a Wayland session).
 - Settings: `~/snap/cqrlog/current/.config/cqrlog/cqrlog.cfg` gets `*_snap` keys.
+- DB: first start → "a file on this computer"; Log 001 opens, save a QSO,
+  restart and check it is still there.
 - DB: remote mode → host MariaDB on `127.0.0.1`; create a log, save a QSO.
 - Rig: rig control uses the **bundled** `rigctld`.
 - xplanet grayline renders (bundled xplanet).
