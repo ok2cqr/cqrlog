@@ -4957,6 +4957,10 @@ begin
 
       frmNewQSO.Caption := dmUtils.GetNewQSOCaption('New QSO');
       LoadSettings;
+      //as after the start: CloseDatabases closed the recent QSO grid, and
+      //ClearAll reopens it (Preferences -> New QSO -> Show recent QSOs)
+      //for the new log
+      ClearAll;
       ShowFields
     end
   finally
