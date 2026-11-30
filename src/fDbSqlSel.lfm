@@ -6,6 +6,7 @@ object frmDbSqlSel: TfrmDbSqlSel
   Caption = 'Where to keep the logs'
   ClientHeight = 456
   ClientWidth = 501
+  Position = poScreenCenter
   LCLVersion = '4.6.0.0'
   OnClose = FormClose
   OnCreate = FormCreate
