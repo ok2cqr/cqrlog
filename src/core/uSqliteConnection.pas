@@ -113,6 +113,7 @@ type
     procedure FreeFldBuffers(cursor : TSQLCursor); override;
     procedure Execute(cursor : TSQLCursor; atransaction : TSQLTransaction; AParams : TParams); override;
     procedure DoInternalConnect; override;
+    procedure DoInternalDisconnect; override;
     function StartDBTransaction(trans : TSQLHandle; aParams : String) : Boolean; override;
     function Commit(trans : TSQLHandle) : Boolean; override;
     function RollBack(trans : TSQLHandle) : Boolean; override;
@@ -120,9 +121,6 @@ type
     procedure RollBackRetaining(trans : TSQLHandle); override;
   public
     constructor Create(AOwner : TComponent); override;
-    //runs outside sqldb's transactions, for statements a transaction
-    //refuses (VACUUM)
-    procedure ExecDirect(const Sql : String);
     destructor Destroy; override;
     { Runs Sql straight through sqlite3_exec, outside sqldb's transactions --
       for the statements SQLite refuses inside one (ATTACH, journal_mode). }
@@ -274,11 +272,6 @@ begin
 end;
 
 { TCqrSqliteConnection }
-
-procedure TCqrSqliteConnection.ExecDirect(const Sql : String);
-begin
-  execsql(Sql)
-end;
 
 constructor TCqrSqliteConnection.Create(AOwner : TComponent);
 begin
@@ -508,6 +501,23 @@ procedure TCqrSqliteConnection.RollBackRetaining(trans : TSQLHandle);
 begin
   RollBack(trans);
   execsql('BEGIN')
+end;
+
+//sqldb unprepares the statements registered with the connection, then
+//forgets them all (TSQLConnection.DoInternalDisconnect clears the list, and
+//only setting a dataset's DataBase registers it again).  From the second
+//disconnect on -- switching logs a second time -- the datasets' prepared
+//statements stayed and sqlite3_close refused to close ("unfinalized
+//statements"); MySQL closes regardless.  So every dataset of the connection
+//is unprepared here, through sqldb, as the first disconnect does
+procedure TCqrSqliteConnection.DoInternalDisconnect;
+var
+  i : Integer;
+begin
+  for i := 0 to DataSetCount-1 do
+    if DataSets[i] is TCustomSQLQuery then
+      TCustomSQLQuery(DataSets[i]).UnPrepare;
+  inherited DoInternalDisconnect
 end;
 
 procedure TCqrSqliteConnection.DoInternalConnect;

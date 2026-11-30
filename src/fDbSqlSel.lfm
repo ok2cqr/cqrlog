@@ -18,7 +18,7 @@ object frmDbSqlSel: TfrmDbSqlSel
     AnchorSideRight.Side = asrBottom
     Left = 6
     Height = 137
-    Top = 159
+    Top = 180
     Width = 489
     Anchors = [akTop, akLeft, akRight]
     BorderSpacing.Left = 6
@@ -36,10 +36,11 @@ object frmDbSqlSel: TfrmDbSqlSel
       AnchorSideTop.Control = lblUsername
       AnchorSideTop.Side = asrBottom
       AnchorSideRight.Control = edtPassword
-      Left = 0
+      Left = 6
       Height = 21
       Top = 71
       Width = 171
+      BorderSpacing.Left = 6
       BorderSpacing.Right = 12
       TabOrder = 2
       Text = 'cqrlog'
@@ -52,7 +53,7 @@ object frmDbSqlSel: TfrmDbSqlSel
       AnchorSideTop.Side = asrBottom
       AnchorSideRight.Control = gbLocalUser
       AnchorSideRight.Side = asrBottom
-      Left = 183
+      Left = 189
       Height = 21
       Top = 71
       Width = 137
@@ -64,7 +65,7 @@ object frmDbSqlSel: TfrmDbSqlSel
     object lblPass: TLabel
       AnchorSideLeft.Control = edtPassword
       AnchorSideBottom.Control = edtPassword
-      Left = 183
+      Left = 189
       Height = 16
       Top = 55
       Width = 58
@@ -77,10 +78,11 @@ object frmDbSqlSel: TfrmDbSqlSel
       AnchorSideTop.Control = edtIP
       AnchorSideTop.Side = asrBottom
       AnchorSideBottom.Control = edtUserName
-      Left = 0
+      Left = 6
       Height = 16
       Top = 55
       Width = 62
+      BorderSpacing.Left = 6
       BorderSpacing.Top = 10
       Caption = 'Username'
       ParentColor = False
@@ -165,10 +167,10 @@ object frmDbSqlSel: TfrmDbSqlSel
     Height = 18
     Hint = 'Each log is one file in ~/.config/cqrlog/logs.'#10'No database server to install or start.'#10'Logs kept in MySQL can be copied into files later'#10'(File -> Open log -> Utils -> Copy logs to SQLite).'
     Top = 87
-    Width = 251
+    Width = 292
     BorderSpacing.Left = 24
     BorderSpacing.Top = 12
-    Caption = 'a file on this computer (recommended)'
+    Caption = 'a file on this computer (SQLite, recommended)'
     Checked = True
     ParentShowHint = False
     ShowHint = True
@@ -184,7 +186,7 @@ object frmDbSqlSel: TfrmDbSqlSel
     Height = 18
     Hint = 'Log data is saved to ~/.config/cqrlog/database folder. '#10'Access to that data is done by starting a new SQL server thread for that.'#10'Unfortunately using this way to save logs causes most of database '#10'connection problems with CQRLOG.'#10'_______________________________________________'#10'For further information press "Please read"-button'
     Top = 108
-    Width = 251
+    Width = 203
     BorderSpacing.Left = 24
     BorderSpacing.Top = 3
     Caption = 'MySQL in your linux user folder'
@@ -201,7 +203,7 @@ object frmDbSqlSel: TfrmDbSqlSel
     Left = 24
     Height = 18
     Hint = 'Use SQL server already installed to your machine. Both Mysql or MariDB should work.'#10'CQRLOG tries first create SQL user with proper privileges to use the SQL server'#10'and then set proper values to "Database connection" window.'#10'This is done by ~/create_cqr_user.sh scipt that is tried to run with most common'#10'terminals xterm, gnome-terminal or lxterminal.'#10'If that fails you have to run script manually from your command-line console.'#10'_______________________________________________'#10'For further information press "Please read"-button'
-    Top = 108
+    Top = 129
     Width = 180
     BorderSpacing.Top = 3
     Caption = 'local machine''s SQL server'
@@ -218,7 +220,7 @@ object frmDbSqlSel: TfrmDbSqlSel
     Left = 24
     Height = 18
     Hint = 'Use SQL server anywhere. Both Mysql or MariDB should work.'#10'You have to define values to connect SQL server by yourself:'#10'Address, port, user and password required to connect to external SQL server.'#10'SQL user and privileges have to be created by SQL server administrator.'#10'Server can exist in your home network or Internet.'#10'With external networks VPN or SSH tunnel is recommended for security reasons.'#10'_______________________________________________'#10'For further information press "Please read"-button'
-    Top = 129
+    Top = 150
     Width = 201
     BorderSpacing.Top = 3
     Caption = 'external networked SQL server'
@@ -275,7 +277,6 @@ object frmDbSqlSel: TfrmDbSqlSel
       Top = 1
       Width = 249
       Caption = 'Welcome to CQRLOG'
-      Font.Color = clOlive
       Font.Height = 25
       Font.Style = [fsBold, fsItalic]
       ParentColor = False
@@ -288,7 +289,7 @@ object frmDbSqlSel: TfrmDbSqlSel
     AnchorSideRight.Side = asrBottom
     Left = 414
     Height = 64
-    Top = 87
+    Top = 108
     Width = 64
     Picture.Data = {
       1754506F727461626C654E6574776F726B47726170686963E423000089504E47

@@ -47,6 +47,8 @@ type
     procedure ClosedPreparedQueryReleasesSnapshot;
     procedure ClosedQueryWithParamsReleasesSnapshot;
     procedure OpenGridAllowsWriteAfterOtherCommit;
+    procedure SecondReconnectWithPreparedQuery;
+    procedure SecondReconnectWithOpenQuery;
   end;
 
 implementation
@@ -303,6 +305,43 @@ begin
   FT2.Commit;
   AssertEquals(502, Rows);
   AssertEquals('the open dataset still has all its rows', 500, FQ1.RecordCount);
+  FQ1.Close
+end;
+
+//switching logs reconnects every connection to another file; sqldb forgets
+//the datasets' statements at the first disconnect, so the second one found
+//them still prepared and sqlite3_close refused ("unfinalized statements")
+procedure TSqliteTransactionsTest.SecondReconnectWithPreparedQuery;
+var
+  i : Integer;
+begin
+  FQ1.SQL.Text := 'SELECT count(*) FROM t';
+  for i := 1 to 3 do
+  begin
+    FQ1.Prepare;
+    FQ1.Open;
+    FQ1.Close;
+    FCon.Connected := False;
+    FCon.Connected := True
+  end;
+  FQ1.Open;
+  AssertEquals(0, FQ1.Fields[0].AsInteger);
+  FQ1.Close
+end;
+
+procedure TSqliteTransactionsTest.SecondReconnectWithOpenQuery;
+var
+  i : Integer;
+begin
+  FQ1.SQL.Text := 'SELECT n FROM t';
+  for i := 1 to 3 do
+  begin
+    FQ1.Open;
+    FCon.Connected := False;
+    FCon.Connected := True
+  end;
+  FQ1.Open;
+  AssertTrue(FQ1.EOF);
   FQ1.Close
 end;
 

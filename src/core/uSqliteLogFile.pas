@@ -463,7 +463,7 @@ begin
   try
     Con := OpenLogFile(FileName);
     try
-      Con.ExecDirect('VACUUM INTO ' + QuotedStr(Snapshot))
+      Con.ExecNoTransaction('VACUUM INTO ' + QuotedStr(Snapshot))
     finally
       CloseLogFile(Con)
     end;
