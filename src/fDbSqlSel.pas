@@ -465,7 +465,9 @@ begin
   //installation without a login yet) only the MySQL ways are left
   rbSqlite.Visible := Early;
   if Early then
+  begin
     rbSqlite.Checked := True
+  end
   else begin
     rbFolder.AnchorSideTop.Control := lblQuestion;
     rbFolder.BorderSpacing.Top := 12;
@@ -479,6 +481,14 @@ begin
     if not Early then
       rbLocal.Checked := True;
   end;
+  //the focus goes to the checked choice, not to the first one in the tab
+  //order: on Cocoa a focused radio button looks selected as well
+  if rbSqlite.Visible and rbSqlite.Checked then
+    ActiveControl := rbSqlite
+  else if rbFolder.Enabled and rbFolder.Checked then
+    ActiveControl := rbFolder
+  else if rbLocal.Checked then
+    ActiveControl := rbLocal
 end;
 
 
