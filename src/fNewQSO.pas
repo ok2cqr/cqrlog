@@ -4961,7 +4961,10 @@ begin
       //ClearAll reopens it (Preferences -> New QSO -> Show recent QSOs)
       //for the new log
       ClearAll;
-      ShowFields
+      ShowFields;
+      //as after the start: a new log has no settings yet
+      if cqrini.ReadString('Station','Call','') = '' then
+        NewLogSplash
     end
   finally
     Free
