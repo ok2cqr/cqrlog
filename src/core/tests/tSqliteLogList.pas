@@ -60,6 +60,12 @@ type
     procedure BackupReplacesOlderCopy;
     procedure CompressedBackupIsGzip;
     procedure BackupOfMissingFileLeavesNothing;
+    procedure NewLogKeepsItsNumber;
+    procedure LogsListedByNumberNotName;
+    procedure NewLogDoesNotMoveOthers;
+    procedure FilesWithOneNumberRenumbered;
+    procedure FileWithoutNumberGetsNext;
+    procedure OpenLogKeepsSharedNumber;
   end;
 
 implementation
@@ -280,7 +286,7 @@ var
   t : String;
 begin
   BuildOpenLog;
-  CreateSqliteLogFromFile(F('new.cqrlog'), 'new', F('open.cqrlog'), '', 21, 8, []);
+  CreateSqliteLogFromFile(F('new.cqrlog'), 'new', 1, F('open.cqrlog'), '', 21, 8, []);
   for t in cSharedTables do
     AssertEquals(t, '1', Query(F('new.cqrlog'), 'SELECT count(*) FROM ' + t));
   AssertEquals('Czech Republic', Query(F('new.cqrlog'), 'SELECT name FROM dxcc_ref'))
@@ -289,7 +295,7 @@ end;
 procedure TSqliteLogListTest.NewLogHasNoQsos;
 begin
   BuildOpenLog;
-  CreateSqliteLogFromFile(F('new.cqrlog'), 'new', F('open.cqrlog'), '', 21, 8, []);
+  CreateSqliteLogFromFile(F('new.cqrlog'), 'new', 1, F('open.cqrlog'), '', 21, 8, []);
   AssertEquals('0', Query(F('new.cqrlog'), 'SELECT count(*) FROM cqrlog_main'))
 end;
 
@@ -297,7 +303,7 @@ procedure TSqliteLogListTest.FirstLogHasEmptySharedTables;
 var
   t : String;
 begin
-  CreateSqliteLogFromFile(F('first.cqrlog'), 'Log 001', '', '', 21, 8, []);
+  CreateSqliteLogFromFile(F('first.cqrlog'), 'Log 001', 1, '', '', 21, 8, []);
   for t in cSharedTables do
     AssertEquals(t, '0', Query(F('first.cqrlog'), 'SELECT count(*) FROM ' + t));
   AssertEquals('Log 001', Query(F('first.cqrlog'), 'SELECT log_name FROM log_list'));
@@ -307,7 +313,7 @@ end;
 procedure TSqliteLogListTest.NewLogListsItself;
 begin
   BuildOpenLog;
-  CreateSqliteLogFromFile(F('new.cqrlog'), 'Contest 2026', F('open.cqrlog'), '', 21, 8, []);
+  CreateSqliteLogFromFile(F('new.cqrlog'), 'Contest 2026', 1, F('open.cqrlog'), '', 21, 8, []);
   AssertEquals('1', Query(F('new.cqrlog'), 'SELECT count(*) FROM log_list'));
   AssertEquals('Contest 2026', Query(F('new.cqrlog'), 'SELECT log_name FROM log_list WHERE log_nr = 1'))
 end;
@@ -315,7 +321,7 @@ end;
 procedure TSqliteLogListTest.NewLogVersions;
 begin
   BuildOpenLog;
-  CreateSqliteLogFromFile(F('new.cqrlog'), 'new', F('open.cqrlog'), '', 21, 8, []);
+  CreateSqliteLogFromFile(F('new.cqrlog'), 'new', 1, F('open.cqrlog'), '', 21, 8, []);
   AssertEquals('21', Query(F('new.cqrlog'), 'SELECT nr FROM db_version'));
   AssertEquals('8', Query(F('new.cqrlog'), 'SELECT nr FROM ' + cSqliteCommonVersionTable))
 end;
@@ -323,11 +329,11 @@ end;
 procedure TSqliteLogListTest.NewLogConfigEmptyOrCopied;
 begin
   BuildOpenLog;
-  CreateSqliteLogFromFile(F('empty.cqrlog'), 'empty', F('open.cqrlog'), '', 21, 8, []);
+  CreateSqliteLogFromFile(F('empty.cqrlog'), 'empty', 1, F('open.cqrlog'), '', 21, 8, []);
   AssertEquals('1', Query(F('empty.cqrlog'), 'SELECT count(*) FROM cqrlog_config'));
   AssertEquals('', Query(F('empty.cqrlog'), 'SELECT config_file FROM cqrlog_config'));
 
-  CreateSqliteLogFromFile(F('copy.cqrlog'), 'copy', F('open.cqrlog'), F('open.cqrlog'), 21, 8, []);
+  CreateSqliteLogFromFile(F('copy.cqrlog'), 'copy', 1, F('open.cqrlog'), F('open.cqrlog'), 21, 8, []);
   AssertEquals('1', Query(F('copy.cqrlog'), 'SELECT count(*) FROM cqrlog_config'));
   AssertEquals('[Station]'#10'Call=OK2CQR', Query(F('copy.cqrlog'), 'SELECT config_file FROM cqrlog_config'))
 end;
@@ -335,7 +341,7 @@ end;
 procedure TSqliteLogListTest.NewLogSeeded;
 begin
   BuildOpenLog;
-  CreateSqliteLogFromFile(F('new.cqrlog'), 'new', F('open.cqrlog'), '', 21, 8,
+  CreateSqliteLogFromFile(F('new.cqrlog'), 'new', 1, F('open.cqrlog'), '', 21, 8,
     ['INSERT INTO log_changes (id, cmd) VALUES (1, ''ALLDONE'')',
      'INSERT INTO upload_status (logname, id_log_changes) VALUES (''HamQTH'', 1)']);
   AssertEquals('1', Query(F('new.cqrlog'), 'SELECT id_log_changes FROM upload_status'))
@@ -347,7 +353,7 @@ var
 begin
   BuildOpenLog;
   try
-    CreateSqliteLogFromFile(F('new.cqrlog'), 'new', F('open.cqrlog'), '', 21, 8,
+    CreateSqliteLogFromFile(F('new.cqrlog'), 'new', 1, F('open.cqrlog'), '', 21, 8,
                             ['INSERT INTO no_such_table VALUES (1)'])
   except
     Failed := True
@@ -360,7 +366,7 @@ end;
 procedure TSqliteLogListTest.RenameMovesCompanionsAndName;
 begin
   BuildOpenLog;
-  CreateSqliteLogFromFile(F('old.cqrlog'), 'old', F('open.cqrlog'), '', 21, 8, []);
+  CreateSqliteLogFromFile(F('old.cqrlog'), 'old', 1, F('open.cqrlog'), '', 21, 8, []);
   Touch('old.cqrlog-shm');
   RenameSqliteLogFile(F('old.cqrlog'), F('Renamed log.cqrlog'), 'Renamed log');
   AssertFalse(FileExists(F('old.cqrlog')));
@@ -524,6 +530,98 @@ begin
   AssertTrue(Raised);
   AssertFalse(FileExists(F('none.cqrlog')));
   AssertFalse(FileExists(F('backup.cqrlog')))
+end;
+
+procedure TSqliteLogListTest.NewLogKeepsItsNumber;
+begin
+  BuildOpenLog;
+  CreateSqliteLogFromFile(F('new.cqrlog'), 'new', 7, F('open.cqrlog'), '', 21, 8, []);
+  AssertEquals(7, SqliteLogNrOf(F('new.cqrlog')))
+end;
+
+procedure TSqliteLogListTest.LogsListedByNumberNotName;
+var
+  l : TSqliteLogs;
+begin
+  CreateSqliteLogFromFile(F('Zulu.cqrlog'), 'Zulu', 1, '', '', 21, 8, []);
+  CreateSqliteLogFromFile(F('Alpha.cqrlog'), 'Alpha', 2, '', '', 21, 8, []);
+  l := ListSqliteLogs(FDir, '', False);
+  AssertEquals(2, Length(l));
+  AssertEquals('Zulu', SqliteLogNameOf(l[0].FileName));
+  AssertEquals(1, l[0].Nr);
+  AssertEquals('Alpha', SqliteLogNameOf(l[1].FileName));
+  AssertEquals(2, l[1].Nr);
+  AssertEquals(3, NextSqliteLogNr(l))
+end;
+
+//what the New log dialog offers is what the log gets, and nothing moves
+procedure TSqliteLogListTest.NewLogDoesNotMoveOthers;
+var
+  l : TSqliteLogs;
+  Nr : Integer;
+begin
+  CreateSqliteLogFromFile(F('Log 001.cqrlog'), 'Log 001', 1, '', '', 21, 8, []);
+  CreateSqliteLogFromFile(F('test.cqrlog'), 'test', 2, '', '', 21, 8, []);
+  Nr := NextSqliteLogNr(ListSqliteLogs(FDir, '', False));
+  AssertEquals(3, Nr);
+  CreateSqliteLogFromFile(F('neco dalsiho.cqrlog'), 'neco dalsiho', Nr, '', '', 21, 8, []);
+  l := ListSqliteLogs(FDir, '', False);
+  AssertEquals('Log 001', SqliteLogNameOf(l[0].FileName));
+  AssertEquals('test', SqliteLogNameOf(l[1].FileName));
+  AssertEquals('neco dalsiho', SqliteLogNameOf(l[2].FileName));
+  AssertEquals(3, l[2].Nr)
+end;
+
+//files made before the numbers were kept all say 1
+procedure TSqliteLogListTest.FilesWithOneNumberRenumbered;
+var
+  l : TSqliteLogs;
+begin
+  CreateSqliteLogFromFile(F('b.cqrlog'), 'b', 1, '', '', 21, 8, []);
+  CreateSqliteLogFromFile(F('a.cqrlog'), 'a', 1, '', '', 21, 8, []);
+  CreateSqliteLogFromFile(F('c.cqrlog'), 'c', 1, '', '', 21, 8, []);
+  l := ListSqliteLogs(FDir, '', True);
+  AssertEquals('a', SqliteLogNameOf(l[0].FileName));
+  AssertEquals(1, l[0].Nr);
+  AssertEquals(2, l[1].Nr);
+  AssertEquals(3, l[2].Nr);
+  //written into the files: the next listing is the same without renumbering
+  AssertEquals(2, SqliteLogNrOf(F('b.cqrlog')));
+  AssertEquals(3, SqliteLogNrOf(F('c.cqrlog')));
+  l := ListSqliteLogs(FDir, '', False);
+  AssertEquals('b', SqliteLogNameOf(l[1].FileName));
+  AssertEquals('c', SqliteLogNameOf(l[2].FileName))
+end;
+
+procedure TSqliteLogListTest.FileWithoutNumberGetsNext;
+var
+  l : TSqliteLogs;
+begin
+  CreateSqliteLogFromFile(F('a.cqrlog'), 'a', 5, '', '', 21, 8, []);
+  CreateSqliteLogFromFile(F('b.cqrlog'), 'b', 1, '', '', 21, 8, []);
+  Exec(F('b.cqrlog'), ['DELETE FROM log_list']);
+  Touch('junk.cqrlog');
+  l := ListSqliteLogs(FDir, '', True);
+  AssertEquals(3, Length(l));
+  AssertEquals(5, l[0].Nr);
+  AssertEquals('b', SqliteLogNameOf(l[1].FileName));
+  AssertEquals(6, l[1].Nr);
+  AssertEquals(6, SqliteLogNrOf(F('b.cqrlog')));
+  AssertEquals('b', Query(F('b.cqrlog'), 'SELECT log_name FROM log_list'));
+  AssertEquals(7, l[2].Nr)
+end;
+
+procedure TSqliteLogListTest.OpenLogKeepsSharedNumber;
+var
+  l : TSqliteLogs;
+begin
+  CreateSqliteLogFromFile(F('Log 001.cqrlog'), 'Log 001', 1, '', '', 21, 8, []);
+  CreateSqliteLogFromFile(F('dalsi log.cqrlog'), 'dalsi log', 1, '', '', 21, 8, []);
+  l := ListSqliteLogs(FDir, F('Log 001.cqrlog'), True);
+  AssertEquals('Log 001', SqliteLogNameOf(l[0].FileName));
+  AssertEquals(1, l[0].Nr);
+  AssertEquals('dalsi log', SqliteLogNameOf(l[1].FileName));
+  AssertEquals(2, l[1].Nr)
 end;
 
 initialization

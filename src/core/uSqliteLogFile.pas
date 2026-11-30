@@ -74,13 +74,36 @@ function SqliteLogNameOf(const FileName : String) : String;
   may live elsewhere) when it exists and is not one of them. }
 function ListSqliteLogFiles(const Dir, Extra : String) : TStringArray;
 
+type
+  TSqliteLog = record
+    FileName : String;
+    Nr : Integer;
+  end;
+  TSqliteLogs = array of TSqliteLog;
+
+{ The logs of ListSqliteLogFiles by their number.  Each file keeps its
+  number in its log_list (log_nr), as MySQL keeps it in
+  cqrlog_common.log_list, so a new log does not move the others.  A file
+  without a number, or with one another file has, gets the next free
+  number -- written into the file when Renumber, so it stays.  Of files
+  sharing a number Extra (the open log) keeps it, then the first by name. }
+function ListSqliteLogs(const Dir, Extra : String; Renumber : Boolean) : TSqliteLogs;
+
+{ The number a log file keeps; 0 when it has none or can not be read. }
+function SqliteLogNrOf(const FileName : String) : Integer;
+procedure SetSqliteLogNr(const FileName : String; Nr : Integer);
+
+{ The number for a new log: one above the highest. }
+function NextSqliteLogNr(const Logs : TSqliteLogs) : Integer;
+
 { Creates a new, empty log FileName named LogName.  The shared tables are
   copied from the log file SharedFrom (a MySQL log shares them with every
   other log, an SQLite log carries its own copy); SharedFrom '' leaves them
   empty for the program to fill (first log of a new installation).  The
   config comes from the log file ConfigFrom ('' = empty config).  Seed runs last, in the new file.  A
   failure leaves no file behind. }
-procedure CreateSqliteLogFromFile(const FileName, LogName, SharedFrom, ConfigFrom : String;
+procedure CreateSqliteLogFromFile(const FileName, LogName : String; LogNr : Integer;
+                                  const SharedFrom, ConfigFrom : String;
                                   MainVersion, CommonVersion : Integer;
                                   const Seed : TStringArray);
 
@@ -362,7 +385,8 @@ begin
   FreeAndNil(Con)
 end;
 
-procedure CreateSqliteLogFromFile(const FileName, LogName, SharedFrom, ConfigFrom : String;
+procedure CreateSqliteLogFromFile(const FileName, LogName : String; LogNr : Integer;
+                                  const SharedFrom, ConfigFrom : String;
                                   MainVersion, CommonVersion : Integer;
                                   const Seed : TStringArray);
 var
@@ -392,8 +416,8 @@ begin
     end;
 
     ExecList(Dst, SqliteVersionSql(MainVersion, CommonVersion));
-    ExecList(Dst, ['INSERT INTO log_list (log_nr, log_name, auto_open) VALUES (1, ' +
-                   QuotedStr(LogName) + ', 0)']);
+    ExecList(Dst, ['INSERT INTO log_list (log_nr, log_name, auto_open) VALUES (' +
+                   IntToStr(LogNr) + ', ' + QuotedStr(LogName) + ', 0)']);
     ExecList(Dst, Seed);
     CloseLogFile(Dst)
   except
@@ -511,8 +535,9 @@ begin
     AddResult(Result, CopyTable(Src, SrcCommonDb + '.db_version', Dst,
                                 cSqliteCommonVersionTable, OnProgress));
 
-    ExecList(Dst, ['INSERT INTO log_list (log_nr, log_name, auto_open) VALUES (1, ' +
-                   QuotedStr(LogName) + ', 0)']);
+    //the MySQL number goes along; ListSqliteLogs renumbers a clash
+    ExecList(Dst, ['INSERT INTO log_list (log_nr, log_name, auto_open) VALUES (' +
+                   IntToStr(LogNr) + ', ' + QuotedStr(LogName) + ', 0)']);
 
     for t in LogTables(Dst) do
       AddResult(Result, CopyTable(Src, SrcLogDb + '.' + t, Dst, t, OnProgress));
@@ -529,6 +554,109 @@ begin
   end
   finally
     Dst.Free
+  end
+end;
+
+function SqliteLogNrOf(const FileName : String) : Integer;
+var
+  Con : TCqrSqliteConnection;
+begin
+  Result := 0;
+  Con := nil;
+  try
+    Con := OpenLogFile(FileName);
+    Result := StrToIntDef(QueryText(Con, 'SELECT min(log_nr) FROM log_list'), 0)
+  except
+    //not a log, or another CQRLOG holds it locked: listed with a new number
+  end;
+  CloseLogFile(Con)
+end;
+
+procedure SetSqliteLogNr(const FileName : String; Nr : Integer);
+var
+  Con : TCqrSqliteConnection;
+begin
+  Con := OpenLogFile(FileName);
+  try
+    if QueryText(Con, 'SELECT count(*) FROM log_list') = '0' then
+      ExecList(Con, ['INSERT INTO log_list (log_nr, log_name, auto_open) VALUES (' +
+                     IntToStr(Nr) + ', ' + QuotedStr(SqliteLogNameOf(FileName)) + ', 0)'])
+    else
+      ExecList(Con, ['UPDATE log_list SET log_nr = ' + IntToStr(Nr)])
+  finally
+    CloseLogFile(Con)
+  end
+end;
+
+function NextSqliteLogNr(const Logs : TSqliteLogs) : Integer;
+var
+  l : TSqliteLog;
+begin
+  Result := 1;
+  for l in Logs do
+    if l.Nr >= Result then
+      Result := l.Nr + 1
+end;
+
+function ListSqliteLogs(const Dir, Extra : String; Renumber : Boolean) : TSqliteLogs;
+var
+  Files : TStringArray;
+  i, j, Max, First : Integer;
+  Taken : Boolean;
+  t : TSqliteLog;
+begin
+  Files := ListSqliteLogFiles(Dir, Extra);
+  Result := nil;
+  SetLength(Result, Length(Files));
+  Max := 0;
+  First := 0;
+  for i := 0 to High(Files) do
+  begin
+    Result[i].FileName := Files[i];
+    Result[i].Nr := SqliteLogNrOf(Files[i]);
+    if Result[i].Nr > Max then
+      Max := Result[i].Nr;
+    if (Extra <> '') and SameFileName(Files[i], ExpandFileName(Extra)) then
+      First := i
+  end;
+  //of two files with one number the open log (Extra) keeps it, then the
+  //first by name: files from before the numbers were kept all say 1
+  if First > 0 then
+  begin
+    t := Result[First];
+    for i := First downto 1 do
+      Result[i] := Result[i-1];
+    Result[0] := t
+  end;
+  for i := 0 to High(Result) do
+  begin
+    Taken := Result[i].Nr <= 0;
+    for j := 0 to i-1 do
+      if Result[j].Nr = Result[i].Nr then
+        Taken := True;
+    if Taken then
+    begin
+      Inc(Max);
+      Result[i].Nr := Max;
+      if Renumber then
+      try
+        SetSqliteLogNr(Result[i].FileName, Max)
+      except
+        //read only or locked: the number holds for this listing
+      end
+    end
+  end;
+  //by number; a handful of files
+  for i := 1 to High(Result) do
+  begin
+    t := Result[i];
+    j := i - 1;
+    while (j >= 0) and (Result[j].Nr > t.Nr) do
+    begin
+      Result[j+1] := Result[j];
+      Dec(j)
+    end;
+    Result[j+1] := t
   end
 end;
 

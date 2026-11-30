@@ -21,7 +21,7 @@ uses
   dynlibs, lcltype, ExtCtrls, sqlscript, process, mysql51dyn, ssl_openssl_lib,
   mysql55dyn, mysql55conn, CustApp, mysql56dyn, mysql56conn, grids, LazFileUtils,
   mysql57dyn, mysql57conn, uMyFindFile, Graphics, contnrs, uRbnLogCache, uScpIndex,
-  uSqlDialect, uSqliteConnection, BufDataset;
+  uSqlDialect, uSqliteConnection, uSqliteLogFile, BufDataset;
 
 const
   cDB_LIMIT = 500;
@@ -157,7 +157,7 @@ type
     fDBName  : String;
     fSqliteFile : String;
     fSqliteFileFromCmdLine : Boolean; //--sqlite: cqrlog_login.cfg stays as it was
-    fSqliteLogFiles : TStringArray;   //log nr N is fSqliteLogFiles[N-1]
+    fSqliteLogs : TSqliteLogs;        //the log files with their numbers
     fSqliteLogList : TBufDataset;     //what the log grid shows on SQLite
     fUtf8mb4Announced : Boolean; //the utf8mb4 conversion dialog was shown while this log was opened
     fHomeDir : String;
@@ -393,7 +393,7 @@ implementation
 
 uses dUtils, dDXCC, fMain, fWorking, fUpgrade, fImportProgress, fNewQSO, dDXCluster, uMyIni,
      fTRXControl, fRotControl, uVersion, dLogUpload, fDbError, fLogUploadStatus, dMembership, dSqlUserData, dSqlUpload, dSqlQsl, dSqlRef, dSqlStat, dSqlImpExp, dSqlQso, dSqlSchema, uDebugLog,
-     uSqliteLogFile, uDbUtils, fDbSqlSel;
+     uDbUtils, fDbSqlSel;
 
 procedure TdmData.CheckForDatabases;
 var
@@ -407,7 +407,7 @@ begin
   begin
     RefreshSqliteLogList(fSqliteFile);
     //a new installation: the first log, as CreateDatabase(1,'Log 001') below
-    if Length(fSqliteLogFiles) = 0 then
+    if Length(fSqliteLogs) = 0 then
       CreateSqliteLog('Log 001', 0);
     exit
   end;
@@ -704,11 +704,13 @@ begin
 end;
 
 function TdmData.SqliteLogFileOf(nr : Integer) : String;
+var
+  l : TSqliteLog;
 begin
-  if (nr >= 1) and (nr <= Length(fSqliteLogFiles)) then
-    Result := fSqliteLogFiles[nr-1]
-  else
-    Result := ''
+  Result := '';
+  for l in fSqliteLogs do
+    if l.Nr = nr then
+      Exit(l.FileName)
 end;
 
 function TdmData.GetLogList : TDataSet;
@@ -740,18 +742,19 @@ begin
     dsrLogList.DataSet := fSqliteLogList
   end;
 
-  fSqliteLogFiles := ListSqliteLogFiles(SqliteLogDir, fSqliteFile);
+  //a file without its own number gets one now and keeps it
+  fSqliteLogs := ListSqliteLogs(SqliteLogDir, fSqliteFile, True);
   fSqliteLogList.DisableControls;
   try
     fSqliteLogList.First;
     while not fSqliteLogList.IsEmpty do
       fSqliteLogList.Delete;
-    for i := 0 to High(fSqliteLogFiles) do
+    for i := 0 to High(fSqliteLogs) do
     begin
       fSqliteLogList.Append;
-      fSqliteLogList.FieldByName('log_nr').AsInteger  := i + 1;
-      fSqliteLogList.FieldByName('log_name').AsString := SqliteLogNameOf(fSqliteLogFiles[i]);
-      fSqliteLogList.FieldByName('log_file').AsString := fSqliteLogFiles[i];
+      fSqliteLogList.FieldByName('log_nr').AsInteger  := fSqliteLogs[i].Nr;
+      fSqliteLogList.FieldByName('log_name').AsString := SqliteLogNameOf(fSqliteLogs[i].FileName);
+      fSqliteLogList.FieldByName('log_file').AsString := fSqliteLogs[i].FileName;
       fSqliteLogList.Post
     end;
     fSqliteLogList.First;
@@ -761,7 +764,7 @@ begin
     fSqliteLogList.EnableControls
   end;
   if fDebugLevel>=1 then
-    Writeln('SQLite logs in ', SqliteLogDir, ': ', Length(fSqliteLogFiles))
+    Writeln('SQLite logs in ', SqliteLogDir, ': ', Length(fSqliteLogs))
 end;
 
 //SQLite counterpart of USE <log>: every connection moves to the log file.
@@ -855,7 +858,7 @@ begin
     SharedFrom := '';
   if fDebugLevel>=1 then
     Writeln('Creating SQLite log ', Result, ' from ', SharedFrom, ', config from ', ConfigFrom);
-  CreateSqliteLogFromFile(Result, NewName, SharedFrom, ConfigFrom,
+  CreateSqliteLogFromFile(Result, NewName, GetNewLogNumber, SharedFrom, ConfigFrom,
                           cDB_MAIN_VER, cDB_COMN_VER, Seed);
   if SharedFrom = '' then
   begin
@@ -927,7 +930,7 @@ end;
 function TdmData.LogExists(nr : Word) : Boolean;
 begin
   if DbBackend = dbSQLite then
-    Exit((nr >= 1) and (nr <= Length(fSqliteLogFiles)));
+    Exit(SqliteLogFileOf(nr) <> '');
   if trmQ.Active then
     trmQ.Rollback;
   mQ.SQL.Text := dmSqlSchema.SqlLogExists(nr);
@@ -4347,7 +4350,7 @@ var
   i  : Integer = 1;
 begin
   if DbBackend = dbSQLite then
-    Exit(Length(fSqliteLogFiles) + 1);
+    Exit(NextSqliteLogNr(fSqliteLogs));
   Result := 0;
   t := TSQLQuery.Create(nil);
   tr := TSQLTransaction.Create(nil);
