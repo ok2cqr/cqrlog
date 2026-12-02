@@ -83,6 +83,8 @@ type
     // the indexes of cqrlog_main PrepareImport drops and DoAfterImport rebuilds
     function SqlDropIndex(const IdxName : String) : String;
     function SqlCreateIndex(const IdxName, Columns : String) : String;
+    // names of the indexes cqrlog_main has (MySQL only, EnsureForkSafeSchema)
+    function SqlMainIndexNames : String;
 
     // information_schema and repair
     function SqlTableExists(const Db, TableName : String) : String;
@@ -397,6 +399,12 @@ begin
     Result := 'CREATE INDEX IF NOT EXISTS '+uSqlDialect.IndexName('cqrlog_main', IdxName)+' ON cqrlog_main('+Columns+')'
   else
     Result := 'CREATE INDEX '+IdxName+' ON cqrlog_main('+Columns+')'
+end;
+
+function TdmSqlSchema.SqlMainIndexNames : String;
+begin
+  Result := 'select distinct index_name from information_schema.statistics '+
+            'where table_schema = database() and table_name = ''cqrlog_main'''
 end;
 
 { information_schema and repair }

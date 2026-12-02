@@ -261,6 +261,8 @@ begin
   Add(List, Idx('cqrlog_main', 'club_nr4', 'club_nr4'));
   Add(List, Idx('cqrlog_main', 'club_nr5', 'club_nr5'));
   Add(List, Idx('cqrlog_main', 'callsign_qsodate_band', 'callsign,qsodate,band'));
+  Add(List, Idx('cqrlog_main', 'adif_band_mode', 'adif,band,mode'));
+  Add(List, Idx('cqrlog_main', 'contestname', 'contestname'));
 
   Add(List,
     'CREATE TABLE notes (' +

@@ -252,6 +252,8 @@ object dmData: TdmData
       'CREATE INDEX club_nr4 ON cqrlog_main(club_nr4);'
       'CREATE INDEX club_nr5 ON cqrlog_main(club_nr5);'
       'CREATE INDEX callsign_qsodate_band ON cqrlog_main(callsign,qsodate,band);'
+      'CREATE INDEX adif_band_mode ON cqrlog_main(adif,band,mode);'
+      'CREATE INDEX contestname ON cqrlog_main(contestname);'
       ''
       ''
       'CREATE TABLE notes('

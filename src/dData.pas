@@ -1861,8 +1861,13 @@ end;
 
 const
   //the indexes of cqrlog_main that PrepareImport drops for speed and
-  //DoAfterImport rebuilds: name, columns
-  C_MAIN_INDEXES : array[0..7] of array[0..1] of String = (
+  //DoAfterImport rebuilds: name, columns. EnsureForkSafeSchema creates the
+  //missing ones of a MySQL log on every open.
+  //adif_band_mode: "worked on this band/mode" of every DX cluster/RBN spot,
+  //  without it a not yet worked slot of a frequent country reads all of
+  //  its QSOs (~20 ms per spot on a 500k QSO log)
+  //contestname: the statistics of the contest window after every QSO
+  C_MAIN_INDEXES : array[0..9] of array[0..1] of String = (
     ('main_index', 'qsodate DESC,time_on DESC'),
     ('callsign', 'callsign'),
     ('name', 'name'),
@@ -1870,7 +1875,9 @@ const
     ('adif', 'adif'),
     ('idcall', 'idcall'),
     ('band', 'band'),
-    ('callsign_qsodate_band', 'callsign,qsodate,band'));
+    ('callsign_qsodate_band', 'callsign,qsodate,band'),
+    ('adif_band_mode', 'adif,band,mode'),
+    ('contestname', 'contestname'));
 
 procedure TdmData.PrepareImport;
 var
@@ -3211,7 +3218,9 @@ end;
 //An exception leaves the rest for the next start.
 procedure TdmData.EnsureForkSafeSchema;
 var
-  cnt : Integer;
+  cnt      : Integer;
+  i        : Integer;
+  Existing : TStringList;
 begin
   if trQ1.Active then trQ1.Rollback;
   try try
@@ -3228,6 +3237,34 @@ begin
       Q1.SQL.Text := dmSqlSchema.SqlCreateCallDateBandIndex;
       if fDebugLevel>=1 then Writeln(Q1.SQL.Text);
       Q1.ExecSQL
+    end;
+    trQ1.Commit;
+
+    //indexes of cqrlog_main (C_MAIN_INDEXES) added after log version 21 have
+    //no version number, the forks would skip a numbered step. Every missing
+    //one is created, which also repairs a log whose import was killed between
+    //PrepareImport and DoAfterImport. On a large log it can take a while, once.
+    trQ1.StartTransaction;
+    Existing := TStringList.Create;
+    try
+      Existing.CaseSensitive := False;
+      Q1.SQL.Text := dmSqlSchema.SqlMainIndexNames;
+      Q1.Open;
+      while not Q1.EOF do
+      begin
+        Existing.Add(Q1.Fields[0].AsString);
+        Q1.Next
+      end;
+      Q1.Close;
+      for i := Low(C_MAIN_INDEXES) to High(C_MAIN_INDEXES) do
+        if Existing.IndexOf(C_MAIN_INDEXES[i][0]) < 0 then
+        begin
+          Q1.SQL.Text := dmSqlSchema.SqlCreateIndex(C_MAIN_INDEXES[i][0], C_MAIN_INDEXES[i][1]);
+          if fDebugLevel>=1 then Writeln(Q1.SQL.Text);
+          Q1.ExecSQL
+        end
+    finally
+      Existing.Free
     end;
     trQ1.Commit;
 
