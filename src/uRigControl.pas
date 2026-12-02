@@ -256,6 +256,7 @@ const
   ERR_MSG = 'Could not connect to rigctld';
 var
   RetryCount : integer;
+  WaitStep   : integer;
 
 begin
   if fDebugMode then
@@ -318,8 +319,13 @@ begin
               RigctldConnect.Connect(fRigCtldHost,fRigCtldPort);
             end;
         inc(RetryCount);
-        sleep(1000);
-        Application.ProcessMessages;
+        //OnConnect usually comes at once; do not wait the whole second for it
+        WaitStep := 0;
+        repeat
+          sleep(100);
+          Application.ProcessMessages;
+          inc(WaitStep)
+        until ConnectionDone or (WaitStep >= 10)
       end;
      until (ConnectionDone or (Retrycount > 10)) ;
 
@@ -981,6 +987,7 @@ begin
     if rigProcess.Running then
     begin
       if DebugMode then Writeln('1a');
+      //Terminate kills rigctld and waits for it to exit, so the port is free
       rigProcess.Terminate(excode)
     end
   end;

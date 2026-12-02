@@ -350,10 +350,10 @@ begin
     if rotProcess.Running then
     begin
       if DebugMode then Writeln('RotProcess terminating');
+      //Terminate kills rotctld and waits for it to exit, so the port is free
       rotProcess.Terminate(excode)
     end
   end;
-  sleep(500);
   if DebugMode then Writeln(2);
   tmrRotPoll.Enabled := False;
   if DebugMode then Writeln(3);

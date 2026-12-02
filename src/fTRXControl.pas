@@ -1067,10 +1067,9 @@ var
 begin
   tmrRadio.Enabled := False;
 
+  //TRigControl.Destroy waits until its rigctld exits, so a new one can bind the port
   if Assigned(radio) then FreeAndNil(radio);
 
-  Application.ProcessMessages;
-  Sleep(500);
   Application.ProcessMessages;
 
   if not TryStrToInt(cqrini.ReadString('TRX' + RigInUse, dmUtils.PlatformKey('model'), ''), id) then

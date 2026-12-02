@@ -2454,6 +2454,7 @@ object frmDBConnect: TfrmDBConnect
   end
   object tmrAutoConnect: TTimer
     Enabled = False
+    Interval = 100
     OnTimer = tmrAutoConnectTimer
     left = 112
     top = 400

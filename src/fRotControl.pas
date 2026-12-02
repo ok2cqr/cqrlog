@@ -355,12 +355,12 @@ var
   port   : Integer;
   poll   : Integer;
 begin
+  //TRotControl.Destroy waits until its rotctld exits, so a new one can bind the port
   if Assigned(rotor) then
   begin
     FreeAndNil(rotor);
   end;
   Application.ProcessMessages;
-  Sleep(500);
 
   tmrRotor.Enabled := False;
 

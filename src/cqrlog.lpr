@@ -73,7 +73,6 @@ begin
   application.ProcessMessages;
   Splash.Update;
   application.ProcessMessages;
-  Sleep(500);
   Application.CreateForm(TfrmNewQSO, frmNewQSO);
   Application.CreateForm(TdmSqlUserData, dmSqlUserData);
   Application.CreateForm(TdmSqlUpload, dmSqlUpload);
@@ -114,7 +113,6 @@ begin
 
   Splash.Update;
   application.ProcessMessages;
-  sleep(800);
   Splash.close;
   Splash.Release;
   Application.Run;
