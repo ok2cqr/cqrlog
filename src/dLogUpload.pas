@@ -68,6 +68,8 @@ type
     procedure MarkAsUpDeleted(id_log_upload : Integer);
     procedure DisableOnlineLogSupport;
     procedure EnableOnlineLogSupport(RemoveOldChanges : Boolean = True);
+    function  PauseOnlineLog(const IgnoreKey : String) : Boolean;
+    procedure ResumeOnlineLog(Paused : Boolean);
   end;
 
 var
@@ -139,8 +141,8 @@ begin
   try
     HTTP.ProxyHost := cqrini.ReadString('Program','Proxy','');
     HTTP.ProxyPort := cqrini.ReadString('Program','Port','');
-    HTTP.UserName  := cqrini.ReadString('Program','User','');
-    HTTP.Password  := cqrini.ReadString('Program','Passwd','');
+    HTTP.ProxyUser  := cqrini.ReadString('Program','User','');
+    HTTP.ProxyPass  := cqrini.ReadString('Program','Passwd','');
 
     for i:=0 to data.Count-1 do
     begin
@@ -611,9 +613,10 @@ begin
   begin
     Response := copy(Output,ErrPos+7,Pos('</error>',Output)-ErrPos-7);
 
-    if (LowerCase(msg)='unknown user') then
+    msg := LowerCase(Trim(Response));
+    if (msg='unknown user') then
       Result := 403
-    else if (LowerCase(msg)='unable to find qso') then
+    else if (msg='unable to find qso') then
       Result := 404
     else
       Result := 500
@@ -908,13 +911,25 @@ begin
                                 ErrorCode := 1;
                             end;
                           end
+                    else begin
+                      //502/503/429 from ClubLog or a proxy: nothing was stored,
+                      //so keep the QSO in the queue
+                      Result    := 'HTTP '+IntToStr(ResultCode)+' unexpected response';
+                      ErrorCode := 1
+                    end
                   end //case
                 end;
     upHrdLog  : begin
+                  if (ResultCode<>200) then
+                  begin
+                    Result    := 'HTTP '+IntToStr(ResultCode)+' unexpected response';
+                    ErrorCode := 1
+                  end
+                  else
                   case ParseHrdLogOutput(Response,Result) of
                     200 : Result := 'OK';
                     400 : ErrorCode := 2;
-                    403 : ErrorCode := 2;
+                    403 : ErrorCode := 1; //unknown user: skipping would mark every QSO uploaded
                     500 : ErrorCode := 1;
                     404 : ErrorCode := 2
                   end //case
@@ -985,6 +1000,22 @@ begin
     else
       trQ2.Commit
   end
+end;
+
+//Stops the triggers while changes that must not be uploaded are written, when
+//the [OnlineLog] IgnoreKey option is on. ResumeOnlineLog must not clear
+//upload_status/log_changes: QSOs still waiting in the queue would be lost.
+function TdmLogUpload.PauseOnlineLog(const IgnoreKey : String) : Boolean;
+begin
+  Result := cqrini.ReadBool('OnlineLog',IgnoreKey,False) and LogUploadEnabled;
+  if Result then
+    DisableOnlineLogSupport
+end;
+
+procedure TdmLogUpload.ResumeOnlineLog(Paused : Boolean);
+begin
+  if Paused then
+    EnableOnlineLogSupport(False)
 end;
 
 function TdmLogUpload.LogUploadEnabled : Boolean;

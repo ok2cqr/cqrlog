@@ -163,6 +163,7 @@ var
   l    : TStringList;
   suc  : Boolean = False;
   date : String = '';
+  Paused : Boolean;
   url  : String = '';
   ids  : TStringList;
   i    : Integer;
@@ -189,8 +190,8 @@ begin
   try
     http.ProxyHost := cqrini.ReadString('Program','Proxy','');
     http.ProxyPort := cqrini.ReadString('Program','Port','');
-    http.UserName  := cqrini.ReadString('Program','User','');
-    http.Password  := cqrini.ReadString('Program','Passwd','');
+    http.ProxyUser  := cqrini.ReadString('Program','User','');
+    http.ProxyPass  := cqrini.ReadString('Program','Passwd','');
 
     m.LoadFromFile(FileName);
     http.Sock.OnStatus := @SockCallBack;
@@ -227,19 +228,24 @@ begin
     end;
     if suc then
     begin
-      ClearPendingUpload;
       date := FormatDateTime('yyyy-mm-dd',now);
+      //mark all or nothing, and forget the signed file only then: a database
+      //error in the middle used to leave part of them "not sent" with the
+      //file gone, so they were signed again and rejected as duplicates
+      Paused := dmLogUpload.PauseOnlineLog('IgnoreLoTWeQSL');
       try
-        if cqrini.ReadBool('OnlineLog','IgnoreLoTWeQSL',False) and dmLogUpload.LogUploadEnabled then
-          dmLogUpload.DisableOnlineLogSupport;
-
-        for i := 0 to ids.Count - 1 do
-          dmSqlQsl.MarkLotwSent(date, ids[i]);
+        try
+          for i := 0 to ids.Count - 1 do
+            dmSqlQsl.MarkLotwSent(date, ids[i]);
+          dmSqlQsl.CommitBatch
+        except
+          dmSqlQsl.RollbackBatch;
+          raise
+        end
       finally
-        dmSqlQsl.CommitBatch;
-        if cqrini.ReadBool('OnlineLog','IgnoreLoTWeQSL',False) and dmLogUpload.LogUploadEnabled then
-          dmLogUpload.EnableOnlineLogSupport(False)
-      end
+        dmLogUpload.ResumeOnlineLog(Paused)
+      end;
+      ClearPendingUpload
     end
     else begin
       mStat.Lines.Add('The signed file was kept, press Upload to send it again.');
@@ -522,10 +528,10 @@ begin
   {$i-}
   Rewrite(f);
   {$i+}
-  Result := IOResult;
-  If IOresult<>0 then
+  Result := IOResult; //reading IOResult clears it
+  If Result<>0 then
   begin
-    Application.MessageBox(PChar('Error opening file : ' + IntToStr(IOResult)),'Error ...',mb_ok + mb_IconError);
+    Application.MessageBox(PChar('Error opening file : ' + IntToStr(Result)),'Error ...',mb_ok + mb_IconError);
     exit
   end;
 

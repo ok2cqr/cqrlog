@@ -2122,6 +2122,7 @@ procedure TfrmMain.acQSL_RExecute(Sender: TObject);
 var
   idx : integer = 0;
   i: integer = 0;
+  Paused : Boolean;
 
   procedure MarkRec;
   begin
@@ -2130,35 +2131,34 @@ var
   end;
 
 begin
-  if cqrini.ReadBool('OnlineLog','IgnoreQSL',False) then
-     dmLogUpload.DisableOnlineLogSupport;
-
+  Paused := dmLogUpload.PauseOnlineLog('IgnoreQSL');
   try
-    if dbgrdMain.SelectedRows.Count < 2 then
-    begin
-      MarkRec
-    end
-    else
-    begin
-      for i := 0 to dbgrdMain.SelectedRows.Count - 1 do
+    try
+      if dbgrdMain.SelectedRows.Count < 2 then
       begin
-        dbgrdMain.DataSource.DataSet.GotoBookmark(
-          Pointer(dbgrdMain.SelectedRows.Items[i]));
         MarkRec
       end
-    end;
-    dmSqlQsl.CommitBatch
-  except
-    dmSqlQsl.RollbackBatch;
-    raise
+      else
+      begin
+        for i := 0 to dbgrdMain.SelectedRows.Count - 1 do
+        begin
+          dbgrdMain.DataSource.DataSet.GotoBookmark(
+            Pointer(dbgrdMain.SelectedRows.Items[i]));
+          MarkRec
+        end
+      end;
+      dmSqlQsl.CommitBatch
+    except
+      dmSqlQsl.RollbackBatch;
+      raise
+    end
+  finally
+    dmLogUpload.ResumeOnlineLog(Paused)
   end;
   dmData.qCQRLOG.Close;
   dmData.RefreshMainDatabase(idx);
   dbgrdMain.SelectedRows.Clear;
-  RefreshQSODXCCCount;
-
-  if cqrini.ReadBool('OnlineLog','IgnoreQSL',False) then
-   dmLogUpload.EnableOnlineLogSupport;
+  RefreshQSODXCCCount
 end;
 
 procedure TfrmMain.acQSL_SExecute(Sender: TObject);
@@ -2166,7 +2166,8 @@ var
   tmp: string;
 begin
   tmp := dmData.qCQRLOG.FieldByName('qsl_s').AsString;
-  if Pos('S', tmp) > 0 then
+  //the "to send" prefix only: Pos('S') > 0 turned OQRS into QRS
+  if (tmp <> '') and (tmp[1] = 'S') then
     tmp := copy(tmp, 2, Length(tmp) - 1)
   else
     tmp := 'B';
@@ -2493,6 +2494,7 @@ var
   qslvia: string = '';
   i:      integer = 0;
   qsl:    string = '';
+  Paused: Boolean;
 
   procedure MarkRec;
   begin
@@ -2506,7 +2508,8 @@ var
         qsl := 'SMB'
     end
     else begin
-      if ((symbol = 'B') and (symbol[1] = 'S')) then
+      //was symbol[1], which is never 'S' when symbol is 'B'
+      if ((symbol = 'B') and (qsls[1] = 'S')) then
         qsl := copy(qsls, 2, Length(qsls) - 1);
       if ((symbol = 'B') and (qslvia <> '')) then
         qsl := 'MB'
@@ -2516,34 +2519,33 @@ var
   end;
 
 begin
-   if cqrini.ReadBool('OnlineLog','IgnoreQSL',False) then
-     dmLogUpload.DisableOnlineLogSupport;
-
+  Paused := dmLogUpload.PauseOnlineLog('IgnoreQSL');
   try
-    if dbgrdMain.SelectedRows.Count = 0 then
-    begin
-      MarkRec
-    end
-    else begin
-      for i := 0 to dbgrdMain.SelectedRows.Count - 1 do
+    try
+      if dbgrdMain.SelectedRows.Count = 0 then
       begin
-        dbgrdMain.DataSource.DataSet.GotoBookmark(
-          Pointer(dbgrdMain.SelectedRows.Items[i]));
         MarkRec
       end
-    end;
-    dmSqlQsl.CommitBatch
-  except
-    dmSqlQsl.RollbackBatch;
-    raise
+      else begin
+        for i := 0 to dbgrdMain.SelectedRows.Count - 1 do
+        begin
+          dbgrdMain.DataSource.DataSet.GotoBookmark(
+            Pointer(dbgrdMain.SelectedRows.Items[i]));
+          MarkRec
+        end
+      end;
+      dmSqlQsl.CommitBatch
+    except
+      dmSqlQsl.RollbackBatch;
+      raise
+    end
+  finally
+    dmLogUpload.ResumeOnlineLog(Paused)
   end;
 
   dmData.qCQRLOG.Close;
   dbgrdMain.SelectedRows.Clear;
-  dmData.RefreshMainDatabase(idx);
-
-   if cqrini.ReadBool('OnlineLog','IgnoreQSL',False) then
-     dmLogUpload.EnableOnlineLogSupport;
+  dmData.RefreshMainDatabase(idx)
 end;
 
 procedure TfrmMain.ChechkSelRecords;

@@ -69,6 +69,7 @@ var
   FirstBand  : String = '';
   FirstMode  : String = '';
   QSLNeeded  : String = '';
+  Paused     : Boolean;
 begin
   tmp := UpperCase(dmData.qCQRLOG.SQL.Text);
   if not dmData.IsFilter then
@@ -77,14 +78,14 @@ begin
     exit
   end;
 
-  if cqrini.ReadBool('OnlineLog','IgnoreQSL',False) then
-     dmLogUpload.DisableOnlineLogSupport;
-
+  //the exit used to come after the triggers were dropped and left them off
   if Pos('WHERE',tmp) = 0 then exit;
   tmp := copy(tmp,Pos('WHERE',tmp)+5,Length(tmp) - Pos('WHERE',tmp));
   if pos('ORDER',tmp) > 0 then
     tmp := copy(tmp,1,Pos('ORDER',tmp)-1);
   filter := tmp;
+  Paused := dmLogUpload.PauseOnlineLog('IgnoreQSL');
+  try
   dmData.qCQRLOG.First;
   while not dmData.qCQRLOG.EOF do
   begin
@@ -182,11 +183,11 @@ begin
       end
     end;
     dmData.qCQRLOG.Next
+  end
+  finally
+    dmLogUpload.ResumeOnlineLog(Paused)
   end;
-  lblProg.Caption := 'Complete!';
-
-  if cqrini.ReadBool('OnlineLog','IgnoreQSL',False) then
-     dmLogUpload.EnableOnlineLogSupport;
+  lblProg.Caption := 'Complete!'
 end;
 
 procedure TfrmMarkQSL.cmbTypeChange(Sender: TObject);
