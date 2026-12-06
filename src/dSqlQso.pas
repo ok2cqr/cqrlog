@@ -105,6 +105,7 @@ type
 
     // group edit, edit details
     procedure SetQsoFields(const SetList : String; const Id : Integer);
+    procedure SetAllQsoFields(const SetList : String);
 
     // Every Open...Rows above lends the same cursor; give it back before
     // the next row pass.
@@ -196,6 +197,7 @@ type
     // group edit, edit details, callbook update
     function SqlQsoForDxccCheck(const Id : Integer) : String;
     function SqlSetQsoFields(const SetList : String; const Id : Integer) : String;
+    function SqlSetAllQsoFields(const SetList : String) : String;
     function SqlLastNameForCall(const Call : String) : String;
     function SqlUpdateQsoFromCallbook(const StnName, Qth, QslVia, County, Award, State, Remarks, Iota, Waz, Itu : String; const Id : Integer) : String;
   end;
@@ -464,6 +466,11 @@ end;
 procedure TdmSqlQso.SetQsoFields(const SetList : String; const Id : Integer);
 begin
   ExecAlone(SqlSetQsoFields(SetList, Id))
+end;
+
+procedure TdmSqlQso.SetAllQsoFields(const SetList : String);
+begin
+  ExecAlone(SqlSetAllQsoFields(SetList))
 end;
 
 { main grid paging }
@@ -962,6 +969,12 @@ begin
             IntToStr(Id)
 end;
 
+// group edit of the whole log; the grid holds only one page of it
+function TdmSqlQso.SqlSetAllQsoFields(const SetList : String) : String;
+begin
+  Result := 'update cqrlog_main set '+SetList
+end;
+
 function TdmSqlQso.SqlLastNameForCall(const Call : String) : String;
 begin
   Result := 'select max(id_cqrlog_main),callsign,name from cqrlog_main where name <> '+QuotedStr('')+
@@ -969,13 +982,26 @@ begin
 end;
 
 function TdmSqlQso.SqlUpdateQsoFromCallbook(const StnName, Qth, QslVia, County, Award, State, Remarks, Iota, Waz, Itu : String; const Id : Integer) : String;
+
+  //waz and itu are INT columns; '' failed in MariaDB's strict mode and was
+  //stored as text by SQLite. No zone is NULL, as SaveQSO stores it
+  function Zone(const Value : String) : String;
+  var
+    n : Integer;
+  begin
+    if TryStrToInt(Trim(Value), n) and (n > 0) then
+      Result := IntToStr(n)
+    else
+      Result := 'NULL'
+  end;
+
 begin
   Result := 'update cqrlog_main set name=' + QuotedStr(
             StnName) + ',qth=' + QuotedStr(Qth) + ',qsl_via=' +
             QuotedStr(QslVia) + ',county=' + QuotedStr(County) +
             ',award=' + QuotedStr(Award) + ',state =' +
             QuotedStr(State) + ',remarks=' + QuotedStr(Remarks) +
-            ',iota='+QuotedStr(Iota)+',waz='+QuotedStr(Waz)+',itu='+QuotedStr(Itu)+
+            ',iota='+QuotedStr(Iota)+',waz='+Zone(Waz)+',itu='+Zone(Itu)+
             ' where id_cqrlog_main = ' + IntToStr(Id)
 end;
 

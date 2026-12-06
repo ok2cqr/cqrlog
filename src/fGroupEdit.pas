@@ -146,7 +146,7 @@ begin
        WhereTo := 'to filtered qsos'
       else
        WhereTo := 'to whole log';
-  lblInfo.Caption := 'Apply will afftect '+WhereTo;
+  lblInfo.Caption := 'Apply will affect '+WhereTo;
   pnlGrpEdt.Repaint;
   lblInfo.Repaint;
 end;
@@ -589,6 +589,10 @@ begin
 
   end;
   if sql = '' then exit;
+  if (not Selected) and (not dmData.IsFilter) and
+     (Application.MessageBox('Do you really want to change ALL QSOs in the log?',
+       'Question ...',mb_YesNo+mb_IconQuestion+mb_DefButton2) in [idNo, idCancel]) then
+    exit;
   try
     if Selected then
     begin
@@ -601,6 +605,16 @@ begin
       end;
       for i:=0 to Length(aid)-1 do
         ChangeQSO(aid[i])
+    end
+    else if not dmData.IsFilter then
+    begin
+      //without a filter the grid holds only the last cDB_LIMIT QSOs
+      pnlGrpEdt.Color:=clYellow;
+      lblInfo.Font.Color:=clBlack;
+      lblInfo.Caption := 'Working ....';
+      pnlGrpEdt.Repaint;
+      lblInfo.Repaint;
+      dmSqlQso.SetAllQsoFields(sql)
     end
     else begin
       dmData.qCQRLOG.DisableControls;
