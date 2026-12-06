@@ -44,6 +44,9 @@ type
     procedure RegexpNullIsNull;
     procedure RegexpBadPatternIsSqlError;
     procedure CallAlertQuery;
+    procedure RoundToIntegerOrdersByFreq;
+    procedure LastCharCodeIsCode;
+    procedure MySqlTextOfNewFunctions;
   end;
 
 implementation
@@ -191,6 +194,29 @@ begin
   AssertEquals('0', Value('SELECT count(*) FROM t WHERE ' + QuotedStr('W1AW') + ' regexp callsign'))
 end;
 
+procedure TSqliteDialectSqlTest.RoundToIntegerOrdersByFreq;
+begin
+  Exec('CREATE TABLE f (freq NUMERIC(10,4), call TEXT)');
+  Exec('INSERT INTO f VALUES (14.025, ''A''), (3.7, ''B''), (7.5, ''C''), (144.3, ''D'')');
+  AssertEquals('4', Value('SELECT ' + RoundToIntegerFor(dbSQLite, '3.7')));
+  AssertEquals('8', Value('SELECT ' + RoundToIntegerFor(dbSQLite, '7.5')));
+  AssertEquals('B', Value('SELECT call FROM f ORDER BY ' + RoundToIntegerFor(dbSQLite, 'freq') + ' LIMIT 1'));
+  AssertEquals('D', Value('SELECT call FROM f ORDER BY ' + RoundToIntegerFor(dbSQLite, 'freq') + ' DESC LIMIT 1'))
+end;
+
+procedure TSqliteDialectSqlTest.LastCharCodeIsCode;
+begin
+  Exec('INSERT INTO t (callsign) VALUES (''OK2CQR'')');
+  AssertEquals(IntToStr(Ord('R')), Value('SELECT ' + LastCharCodeFor(dbSQLite, 'callsign') + ' FROM t'))
+end;
+
+procedure TSqliteDialectSqlTest.MySqlTextOfNewFunctions;
+begin
+  AssertEquals('convert(freq,signed)', RoundToIntegerFor(dbMySQL, 'freq'));
+  AssertEquals('ASCII(MID(callsign,LENGTH(callsign),1))', LastCharCodeFor(dbMySQL, 'callsign'))
+end;
+
 initialization
   RegisterTest(TSqliteDialectSqlTest);
+
 end.

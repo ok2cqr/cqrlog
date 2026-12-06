@@ -523,11 +523,15 @@ begin
           if StateAdif > 0 then
             Adif := StateAdif
         end;
-        //instrumentation: this index has never been bounds-checked
+        //outside the array when dxcc_ref is empty or older than the cty files
         if (Adif < 0) or (Adif > High(FRef)) then
+        begin
           DbgLog('DXCC','ADIF outside DXCCRefArray: adif='+IntToStr(Adif)+
                 ' high='+IntToStr(High(FRef))+' call='+Call);
-        Pfx    := FRef[Adif].pref;
+          Pfx := ''
+        end
+        else
+          Pfx := FRef[Adif].pref;
         Result := Adif
       end
       else begin
@@ -571,11 +575,15 @@ begin
           if StateAdif > 0 then
             Adif := StateAdif
         end;
-        //instrumentation: this index has never been bounds-checked
+        //outside the array when dxcc_ref is empty or older than the cty files
         if (Adif < 0) or (Adif > High(FRef)) then
+        begin
           DbgLog('DXCC','ADIF outside DXCCRefArray: adif='+IntToStr(Adif)+
                 ' high='+IntToStr(High(FRef))+' call='+Call);
-        Pfx    := FRef[Adif].pref;
+          Pfx := ''
+        end
+        else
+          Pfx := FRef[Adif].pref;
         Result := Adif
       end
       else begin
@@ -682,7 +690,10 @@ function TDxccService.PfxFromAdif(Adif : Word) : String;
 begin
   EnterCriticalsection(FLock);
   try
-    Result := FRef[Adif].pref
+    if Adif <= High(FRef) then
+      Result := FRef[Adif].pref
+    else
+      Result := ''
   finally
     LeaveCriticalsection(FLock)
   end
@@ -692,7 +703,10 @@ function TDxccService.CountryFromAdif(Adif : Word) : String;
 begin
   EnterCriticalsection(FLock);
   try
-    Result := FRef[Adif].name
+    if Adif <= High(FRef) then
+      Result := FRef[Adif].name
+    else
+      Result := ''
   finally
     LeaveCriticalsection(FLock)
   end

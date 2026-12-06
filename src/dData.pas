@@ -21,7 +21,7 @@ uses
   dynlibs, lcltype, ExtCtrls, sqlscript, process, mysql51dyn, ssl_openssl_lib,
   mysql55dyn, mysql55conn, CustApp, mysql56dyn, mysql56conn, grids, LazFileUtils,
   mysql57dyn, mysql57conn, uMyFindFile, Graphics, contnrs, uRbnLogCache, uScpIndex,
-  uSqlDialect, uSqliteConnection, uSqliteLogFile, BufDataset;
+  uSqlDialect, uSqliteConnection, uSqliteLogFile, uSqliteSchema, BufDataset;
 
 const
   cDB_LIMIT = 500;
@@ -300,6 +300,7 @@ type
     function  SqliteLogFileOf(nr : Integer) : String;
     procedure RefreshSqliteLogList(const Select : String);
     function  CreateSqliteLog(const NewName : String; CopyConfigFrom : Integer) : String;
+    function  LogUploadSeedSql : TStringArray;
     procedure RenameSqliteLog(nr : Integer; const NewName : String);
     procedure DeleteSqliteLog(nr : Integer);
     function  LogExists(nr : Word) : Boolean;
@@ -824,17 +825,29 @@ begin
   end
 end;
 
+//the rows a new or cleared log starts its upload queue with: nothing to
+//upload for any online log (PrepareEmptyLogUploadStatusTables on MySQL)
+function TdmData.LogUploadSeedSql : TStringArray;
+const
+  C_LOGS : array[0..3] of String = (C_HAMQTH, C_CLUBLOG, C_HRDLOG, C_UDPLOG);
+var
+  i : Integer;
+begin
+  Result := nil;
+  SetLength(Result, Length(C_LOGS) + 1);
+  Result[0] := dmSqlUpload.SqlSeedLogChangesDone;
+  for i := 0 to High(C_LOGS) do
+    Result[i+1] := dmSqlUpload.SqlSeedUploadStatus(C_LOGS[i])
+end;
+
 //A new log file next to the others. The shared tables (bands, DX clusters,
 //DXCC, ...) come from the open log, so the new log starts with what this one
 //has, as a new MySQL log does with cqrlog_common. Returns the file.
 function TdmData.CreateSqliteLog(const NewName : String; CopyConfigFrom : Integer) : String;
-const
-  C_LOGS : array[0..3] of String = (C_HAMQTH, C_CLUBLOG, C_HRDLOG, C_UDPLOG);
 var
   Seed : TStringArray;
   ConfigFrom : String = '';
   SharedFrom : String;
-  i : Integer;
 begin
   Result := SqliteLogFileFor(SqliteLogDir, NewName);
   ForceDirectories(SqliteLogDir);
@@ -847,11 +860,7 @@ begin
       SaveConfigFile
   end;
 
-  Seed := nil;
-  SetLength(Seed, Length(C_LOGS) + 1);
-  Seed[0] := dmSqlUpload.SqlSeedLogChangesDone;
-  for i := 0 to High(C_LOGS) do
-    Seed[i+1] := dmSqlUpload.SqlSeedUploadStatus(C_LOGS[i]);
+  Seed := LogUploadSeedSql;
 
   //no log open (a new installation): nothing to take the shared tables from
   if (fSqliteFile <> '') and FileExists(fSqliteFile) then
@@ -2642,6 +2651,12 @@ var
   lTr : TSQLTransaction;
 begin
   Q.Close;
+  //an SQLite log is its own file: no USE, the file is cleared directly
+  if DbBackend = dbSQLite then
+  begin
+    ClearSqliteLogFile(SqliteLogFileOf(nr), LogUploadSeedSql);
+    exit
+  end;
   lQ  := TSQLQuery.Create(nil);
   lTr := TSQLTransaction.Create(nil);
   try
@@ -3422,11 +3437,28 @@ end;
 procedure TdmData.CreateQSLTmpTable;
 var
   i : Integer;
+  s : String;
 begin
   Q.Close;
   if trQ.Active then
     trQ.Rollback;
   trQ.StartTransaction;
+  //scQSLExport is MySQL (AUTO_INCREMENT); SQLite has its own spelling
+  if DbBackend = dbSQLite then
+  begin
+    try
+      for s in SqliteQslExportSql do
+      begin
+        Q.SQL.Text := s;
+        if fDebugLevel>=1 then Writeln(Q.SQL.Text);
+        Q.ExecSQL
+      end;
+      trQ.Commit
+    finally
+      if trQ.Active then trQ.Rollback
+    end;
+    exit
+  end;
   try try
      Q.SQL.Text := '';
     for i:=0 to scQSLExport.Script.Count-1 do

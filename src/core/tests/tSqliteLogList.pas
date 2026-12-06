@@ -51,6 +51,7 @@ type
     procedure NewLogConfigEmptyOrCopied;
     procedure NewLogSeeded;
     procedure FailedNewLogLeavesNoFile;
+    procedure ClearEmptiesLogKeepsShared;
     procedure RenameMovesCompanionsAndName;
     procedure RenameRefusesExistingFile;
     procedure DeleteTakesCompanions;
@@ -361,6 +362,25 @@ begin
   AssertTrue(Failed);
   AssertFalse(FileExists(F('new.cqrlog')));
   AssertFalse(FileExists(F('new.cqrlog-wal')))
+end;
+
+procedure TSqliteLogListTest.ClearEmptiesLogKeepsShared;
+var
+  t : String;
+begin
+  BuildOpenLog;
+  Exec(F('open.cqrlog'), ['INSERT INTO notes (callsign, longremarks) VALUES (''OK1RR'', ''x'')']);
+  ClearSqliteLogFile(F('open.cqrlog'),
+    ['INSERT INTO log_changes (id, cmd) VALUES (1, ''ALLDONE'')',
+     'INSERT INTO upload_status (logname, id_log_changes) VALUES (''HamQTH'', 1)']);
+  AssertEquals('0', Query(F('open.cqrlog'), 'SELECT count(*) FROM cqrlog_main'));
+  AssertEquals('0', Query(F('open.cqrlog'), 'SELECT count(*) FROM notes'));
+  AssertEquals('', Query(F('open.cqrlog'), 'SELECT config_file FROM cqrlog_config'));
+  AssertEquals('1', Query(F('open.cqrlog'), 'SELECT count(*) FROM cqrlog_config'));
+  AssertEquals('1', Query(F('open.cqrlog'), 'SELECT id_log_changes FROM upload_status'));
+  AssertEquals('1', Query(F('open.cqrlog'), 'SELECT count(*) FROM log_changes'));
+  for t in cSharedTables do
+    AssertEquals(t, '1', Query(F('open.cqrlog'), 'SELECT count(*) FROM ' + t))
 end;
 
 procedure TSqliteLogListTest.RenameMovesCompanionsAndName;

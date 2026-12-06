@@ -612,7 +612,7 @@ end;
 
 function TdmSqlQso.SqlContestSuffixEnds(const ContestName, Band : String) : String;
 begin
-  Result := 'SELECT ASCII(MID(callsign,LENGTH(callsign),1)) AS SuffixEnd FROM cqrlog_main WHERE contestname='+
+  Result := 'SELECT '+LastCharCode('callsign')+' AS SuffixEnd FROM cqrlog_main WHERE contestname='+
             QuotedStr(ContestName)+' AND band='+QuotedStr(Band)+' AND mode='+QuotedStr('CW')
 end;
 

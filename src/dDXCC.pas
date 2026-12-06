@@ -269,7 +269,12 @@ begin
   rows := dmSqlRef.OpenDxccRefForParserRows;
   try
     rows.Last;
-    SetLength(Ref,StrToInt(rows.FieldByName('adif').AsString)+1);
+    //empty after a cancelled first DXCC import: the log still has to open,
+    //the countries come once the DXCC tables are imported again
+    if rows.IsEmpty then
+      SetLength(Ref,1)
+    else
+      SetLength(Ref,StrToInt(rows.FieldByName('adif').AsString)+1);
     SetLength(Del,0);
     Ref[0].adif := 0;
     Ref[0].pref := '';

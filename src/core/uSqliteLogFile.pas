@@ -107,6 +107,12 @@ procedure CreateSqliteLogFromFile(const FileName, LogName : String; LogNr : Inte
                                   MainVersion, CommonVersion : Integer;
                                   const Seed : TStringArray);
 
+{ Empties the log FileName as "Clear log" does on MySQL: the QSOs, notes,
+  profiles, club and zip code tables, the config (one empty row stays) and
+  the upload queue.  The shared tables, the versions and the log's name and
+  number stay.  Seed runs last, in the same transaction. }
+procedure ClearSqliteLogFile(const FileName : String; const Seed : TStringArray);
+
 { Renames a closed log file, its -wal and -shm companions with it, and
   the name the file keeps in its log list. }
 procedure RenameSqliteLogFile(const OldFile, NewFile, LogName : String);
@@ -429,6 +435,40 @@ begin
   finally
     Src.Free;
     Dst.Free
+  end
+end;
+
+procedure ClearSqliteLogFile(const FileName : String; const Seed : TStringArray);
+const
+  //the tables TdmData.TruncateTables empties in a MySQL log
+  cLogTables : array[0..16] of String = (
+    'club1', 'club2', 'club3', 'club4', 'club5', 'cqrlog_config', 'cqrlog_main',
+    'upload_status', 'log_changes', 'dxcc_id', 'long_note', 'notes', 'profiles',
+    'version', 'zipcode1', 'zipcode2', 'zipcode3');
+var
+  Con : TCqrSqliteConnection;
+  List : TStringArray;
+  t : String;
+  i : Integer;
+begin
+  if not FileExists(FileName) then
+    raise Exception.Create('Log file ' + FileName + ' does not exist');
+  List := nil;
+  for t in cLogTables do
+  begin
+    SetLength(List, Length(List) + 1);
+    List[High(List)] := TruncateTableFor(dbSQLite, t)
+  end;
+  //#527: importing a config right after clearing needs the row
+  SetLength(List, Length(List) + 1 + Length(Seed));
+  List[Length(cLogTables)] := 'INSERT INTO cqrlog_config (config_file) VALUES ('''')';
+  for i := 0 to High(Seed) do
+    List[Length(cLogTables) + 1 + i] := Seed[i];
+  Con := OpenLogFile(FileName);
+  try
+    ExecList(Con, List)
+  finally
+    CloseLogFile(Con)
   end
 end;
 

@@ -76,6 +76,16 @@ function MinutesSinceUtcFor(Backend : TDbBackend; const Expr : String) : String;
 function WriteLimitOne : String;
 function WriteLimitOneFor(Backend : TDbBackend) : String;
 
+{ Expr (a number) rounded to a whole number, for ORDER BY -- MySQL
+  convert(Expr,signed). }
+function RoundToInteger(const Expr : String) : String;
+function RoundToIntegerFor(Backend : TDbBackend; const Expr : String) : String;
+
+{ The character code of the last character of the text Expr -- MySQL
+  ASCII(MID(Expr,LENGTH(Expr),1)); SQLite has neither ASCII nor MID. }
+function LastCharCode(const Expr : String) : String;
+function LastCharCodeFor(Backend : TDbBackend; const Expr : String) : String;
+
 implementation
 
 uses
@@ -178,6 +188,33 @@ end;
 function WriteLimitOne : String;
 begin
   Result := WriteLimitOneFor(DbBackend)
+end;
+
+function RoundToIntegerFor(Backend : TDbBackend; const Expr : String) : String;
+begin
+  case Backend of
+    dbMySQL  : Result := 'convert(' + Expr + ',signed)';
+    //round() returns a real; MySQL rounds half away from zero, so does round()
+    dbSQLite : Result := 'cast(round(' + Expr + ') as integer)'
+  end
+end;
+
+function RoundToInteger(const Expr : String) : String;
+begin
+  Result := RoundToIntegerFor(DbBackend, Expr)
+end;
+
+function LastCharCodeFor(Backend : TDbBackend; const Expr : String) : String;
+begin
+  case Backend of
+    dbMySQL  : Result := 'ASCII(MID(' + Expr + ',LENGTH(' + Expr + '),1))';
+    dbSQLite : Result := 'unicode(substr(' + Expr + ',-1))'
+  end
+end;
+
+function LastCharCode(const Expr : String) : String;
+begin
+  Result := LastCharCodeFor(DbBackend, Expr)
 end;
 
 end.
