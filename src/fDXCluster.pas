@@ -1684,8 +1684,8 @@ begin
     Synchronize(@frmDXCluster.SynWeb);
     HTTP.ProxyHost := cqrini.ReadString('Program','Proxy','');
     HTTP.ProxyPort := cqrini.ReadString('Program','Port','');
-    HTTP.UserName  := cqrini.ReadString('Program','User','');
-    HTTP.Password  := cqrini.ReadString('Program','Passwd','');
+    HTTP.ProxyUser  := cqrini.ReadString('Program','User','');
+    HTTP.ProxyPass  := cqrini.ReadString('Program','Passwd','');
     if not HTTP.HTTPMethod('GET',C_HAMQTH_API+'spots?limit='+limit) then
     begin
       frmDXCluster.StopAllConnections;

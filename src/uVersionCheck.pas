@@ -80,8 +80,8 @@ begin
     begin
       HTTP.ProxyHost := cqrini.ReadString('Program', 'Proxy', '');
       HTTP.ProxyPort := cqrini.ReadString('Program', 'Port', '');
-      HTTP.UserName  := cqrini.ReadString('Program', 'User', '');
-      HTTP.Password  := cqrini.ReadString('Program', 'Passwd', '')
+      HTTP.ProxyUser  := cqrini.ReadString('Program', 'User', '');
+      HTTP.ProxyPass  := cqrini.ReadString('Program', 'Passwd', '')
     end;
     HTTP.UserAgent := 'CQRLOG/' + cVERSION;   // GitHub answers 403 without one
     HTTP.Headers.Add('Accept: application/vnd.github+json');

@@ -542,8 +542,8 @@ begin
     HTTP.Sock.OnStatus := @SockCallBack;
     HTTP.ProxyHost := cqrini.ReadString('Program','Proxy','');
     HTTP.ProxyPort := cqrini.ReadString('Program','Port','');
-    HTTP.UserName  := cqrini.ReadString('Program','User','');
-    HTTP.Password  := cqrini.ReadString('Program','Passwd','');
+    HTTP.ProxyUser  := cqrini.ReadString('Program','User','');
+    HTTP.ProxyPass  := cqrini.ReadString('Program','Passwd','');
 
     if HTTP.HTTPMethod('GET', C_CTY_DOWNLOAD_URL) then
     begin
@@ -575,8 +575,8 @@ begin
     HTTP.Sock.OnStatus := @SockCallBack;
     HTTP.ProxyHost := cqrini.ReadString('Program','Proxy','');
     HTTP.ProxyPort := cqrini.ReadString('Program','Port','');
-    HTTP.UserName  := cqrini.ReadString('Program','User','');
-    HTTP.Password  := cqrini.ReadString('Program','Passwd','');
+    HTTP.ProxyUser  := cqrini.ReadString('Program','User','');
+    HTTP.ProxyPass  := cqrini.ReadString('Program','Passwd','');
 
     if HTTP.HTTPMethod('GET', 'https://www.df2et.de/cqrlog/doks.tar.gz') then
     begin
@@ -608,8 +608,8 @@ begin
     HTTP.Sock.OnStatus := @SockCallBack;
     HTTP.ProxyHost := cqrini.ReadString('Program','Proxy','');
     HTTP.ProxyPort := cqrini.ReadString('Program','Port','');
-    HTTP.UserName  := cqrini.ReadString('Program','User','');
-    HTTP.Password  := cqrini.ReadString('Program','Passwd','');
+    HTTP.ProxyUser  := cqrini.ReadString('Program','User','');
+    HTTP.ProxyPass  := cqrini.ReadString('Program','Passwd','');
     if HTTP.HTTPMethod('GET', 'https://www.ok2cqr.com/linux/cqrlog/qslmgr/qslmgr.tar.gz') then
     begin
       http.Document.Seek(0,soBeginning);
@@ -867,8 +867,8 @@ begin
     http.Sock.OnStatus := @NetStatus;
     http.ProxyHost := cqrini.ReadString('Program','Proxy','');
     http.ProxyPort := cqrini.ReadString('Program','Port','');
-    http.UserName  := cqrini.ReadString('Program','User','');
-    http.Password  := cqrini.ReadString('Program','Passwd','');
+    http.ProxyUser  := cqrini.ReadString('Program','User','');
+    http.ProxyPass  := cqrini.ReadString('Program','Passwd','');
     http.MimeType  := 'text/xml';
     http.Protocol  := '1.1';
     if http.HTTPMethod('GET', FForm.LoTWUrl) then
@@ -1347,8 +1347,8 @@ begin
     http.Sock.OnStatus := @NetStatus;
     http.ProxyHost := cqrini.ReadString('Program','Proxy','');
     http.ProxyPort := cqrini.ReadString('Program','Port','');
-    http.UserName  := cqrini.ReadString('Program','User','');
-    http.Password  := cqrini.ReadString('Program','Passwd','');
+    http.ProxyUser  := cqrini.ReadString('Program','User','');
+    http.ProxyPass  := cqrini.ReadString('Program','Passwd','');
     http.MimeType  := 'text/xml';
     http.Protocol  := '1.1';
     if not http.HTTPMethod('GET', FForm.eQSLUrl) then
