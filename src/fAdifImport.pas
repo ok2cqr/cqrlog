@@ -155,7 +155,13 @@ type
     FFilteredOutRecNr: integer;
     FFilterByDate: boolean;
     FFilterDateRange: array [0..1] of TDateString;
+    FFreqCache : TStringList;
+    FLastNoteCall : String;
+    FLastNote     : String;
     function ValidateFilter: boolean;
+    function QsoInLog(const QsoDate, TimeOn, Call, Band, Mode : String) : Boolean;
+    function ImportFreqFromBand(const Band, Mode : String) : String;
+    procedure ImportComment(const Call, Note : String);
     procedure WriteWrongADIF(lines : Array of String; error : String);
     function generateAdifTagHash(aaa:String):longint;
     function fillTypeVariableWithTagData(h:longint;var data:string;var D:TnewQSOEntry;adifTag:String):boolean;
@@ -177,11 +183,70 @@ var
 implementation
 {$R *.lfm}
 
-uses dData, dSqlUserData, dSqlImpExp, dUtils, dDXCC, fMain, uMyIni, uVersion, uAdifTag;
+uses dData, dSqlUserData, dSqlImpExp, dSqlRef, dUtils, dDXCC, fMain, uMyIni, uVersion, uAdifTag;
 
 resourcestring
   INVALID_DATE_RANGE_ENTERED = 'Invalid date range is entered';
 
+
+// The import runs in the one transaction tr. Lookups through other data
+// modules start their own transaction on the same connection: on SQLite
+// that fails ("cannot start a transaction within a transaction"), on MySQL
+// it silently commits the import. So these three run on tr.
+
+function TfrmAdifImport.QsoInLog(const QsoDate, TimeOn, Call, Band, Mode : String) : Boolean;
+begin
+  Q2.Close;
+  Q2.SQL.Text := dmSqlImpExp.SqlQsoExists(QsoDate, TimeOn, Call, Band, Mode);
+  Q2.Open;
+  Result := Q2.Fields[0].AsInteger > 0;
+  Q2.Close
+end;
+
+function TfrmAdifImport.ImportFreqFromBand(const Band, Mode : String) : String;
+var
+  Col, Key : String;
+  i : Integer;
+begin
+  Col := dmUtils.BandSegmentColumn(Mode);
+  Key := UpperCase(Band)+'|'+Col;
+  i := FFreqCache.IndexOfName(Key);
+  if i >= 0 then
+    exit(FFreqCache.ValueFromIndex[i]);
+  Result := '';
+  Q3.Close;
+  Q3.SQL.Text := dmSqlRef.SqlBandModeSegment(Col, UpperCase(Band));
+  Q3.Open;
+  if not Q3.EOF then
+    Result := Q3.Fields[0].AsString;
+  Q3.Close;
+  FFreqCache.Values[Key] := Result
+end;
+
+procedure TfrmAdifImport.ImportComment(const Call, Note : String);
+var
+  NoteText : String;
+  NoNote : Boolean;
+begin
+  NoteText := Trim(Note);
+  if NoteText = '' then
+    exit;
+  //CQRLOG's own export repeats the callsign note on every QSO of the call
+  if (Call = FLastNoteCall) and (NoteText = FLastNote) then
+    exit;
+  Q3.Close;
+  Q3.SQL.Text := dmSqlUserData.SqlNoteId(Call);
+  Q3.Open;
+  NoNote := Q3.Fields[0].IsNull;
+  Q3.Close;
+  if NoNote then
+    Q3.SQL.Text := dmSqlUserData.SqlInsertNote(Call, NoteText)
+  else
+    Q3.SQL.Text := dmSqlUserData.SqlUpdateNote(Call, NoteText);
+  Q3.ExecSQL;
+  FLastNoteCall := Call;
+  FLastNote     := NoteText
+end;
 
 function TfrmAdifImport.generateAdifTagHash(aaa:String):longint;
 var z,x:longint;
@@ -257,8 +322,9 @@ function TfrmAdifImport.fillTypeVariableWithTagData(h:longint;var data:string;va
     h_STX_STRING                    :d.STX_STRING:=TrimDataLen(adifTag,data,l_STX_STRING);
     h_CONTEST_ID                    :d.CONTEST_ID:=TrimDataLen(adifTag,data,l_CONTEST_ID);
     h_DARC_DOK                      :d.DARC_DOK:=TrimDataLen(adifTag,data,l_DARC_DOK);
-    h_TIME_OFF                      :d.TIME_OFF:=copy(data,1,4);//can be HHMMSS but cqrlog uses HHMM both
-    h_TIME_ON                       :d.TIME_ON:=copy(data,1,4); //are valid adif forms so no Trim/Err here
+    //HH:MM written by some loggers became 'HH::M'
+    h_TIME_OFF                      :d.TIME_OFF:=copy(StringReplace(Trim(data),':','',[rfReplaceAll]),1,4);//can be HHMMSS but cqrlog uses HHMM both
+    h_TIME_ON                       :d.TIME_ON:=copy(StringReplace(Trim(data),':','',[rfReplaceAll]),1,4); //are valid adif forms
     h_TX_PWR                        :d.TX_PWR:=TrimDataLen(adifTag,data,l_TX_PWR);
     h_APP_CQRLOG_DXCC               :d.APP_CQRLOG_DXCC:=TrimDataLen(adifTag,data,l_APP_CQRLOG_DXCC);
     h_APP_CQRLOG_QSLS               :d.APP_CQRLOG_QSLS:=TrimDataLen(adifTag,data,l_APP_CQRLOG_QSLS);
@@ -304,8 +370,8 @@ var
   profile    : String;
   dxcc_adif  : Integer;
   len        : Integer=0;
-  {$IFDEF DARWIN}
-  RxFreq : Currency = 0; //macOS compiler bug workaround, see Params[40] below
+  {$IF DEFINED(DARWIN) OR DEFINED(CPUAARCH64)} //aarch64 Linux too (Raspberry Pi)
+  RxFreq : Currency = 0; //compiler bug workaround, see Params[40] below
   {$ELSE}
   RxFreq : Double = 0;
   {$ENDIF}
@@ -329,7 +395,7 @@ begin
     d.MODE:=dmUtils.ModeToCqr(d.MODE,d.SUBMODE,LocalDbg);
 
          if (d.FREQ  = '') or (d.FREQ = '0') then
-      d.FREQ := dmUtils.FreqFromBand(d.BAND,d.MODE);
+      d.FREQ := ImportFreqFromBand(d.BAND,d.MODE);
 
     d.QSO_DATE      := dmUtils.ADIFDateToDate(d.QSO_DATE);
     if not IsQsoDateInRange then
@@ -476,10 +542,20 @@ begin
         profile := '0'
     end;
 
+    if Pos(',',d.FREQ) > 0 then
+      d.FREQ[Pos(',',d.FREQ)] := '.';
+    freq := FormatFloat('0.0000;;',StrToFloat(d.FREQ));
+    band := dmUtils.GetBandFromFreq(d.FREQ);
+
     // begin proof if qso allready exist in log
     if Not chkNoCheckOnDuplicates.Checked then
     begin
-      if dmSqlImpExp.ImportedQsoExists(d.QSO_DATE, d.TIME_ON, d.CALL, d.BAND, d.MODE) then
+      //the log stores the band from FREQ; a file without BAND never matched
+      if band <> '' then
+        tmp := band
+      else
+        tmp := d.BAND;
+      if QsoInLog(d.QSO_DATE, d.TIME_ON, d.CALL, tmp, d.MODE) then
       begin
         tmp:= d.QSO_DATE+' '+d.TIME_ON+' '+d.CALL+' '+d.BAND+' '+d.MODE+
               #13'It looks like this QSO is in the log.'#13'Do you really want to import it again?';
@@ -495,11 +571,14 @@ begin
         case Qvalue of
         idNo        :begin
                       btnImport.Enabled := True;
+                      //the skipped QSO's fields leaked into the next record
+                      initializeTypeVariable(d);
                       exit;
                      end;
         idCancel    :begin
                       btnImport.Enabled := True;
                       AbortImport :=true;
+                      initializeTypeVariable(d);
                       exit;
                      end;
         end;
@@ -507,22 +586,19 @@ begin
       end
     end;
 
-    if Pos(',',d.FREQ) > 0 then
-      d.FREQ[Pos(',',d.FREQ)] := '.';
-    freq := FormatFloat('0.0000;;',StrToFloat(d.FREQ));
-    band := dmUtils.GetBandFromFreq(d.FREQ);
-
     dxcc_adif := dmDXCC.id_country(d.CALL,d.STATE,dmUtils.StrToDateFormat(d.QSO_DATE),dxcc,mycont,tmp,id_waz,tmp,id_itu,tmp,tmp);
     if d.CQZ = '' then
       d.CQZ := id_waz;
     if d.ITUZ = '' then
       d.ITUZ := id_itu;
-    if (d.CONT = '') or (d.CONT<>'EU') or (d.CONT<>'AS') or (d.CONT<>'AF') or (d.CONT<>'NA') or (d.CONT<>'SA') or
-       (d.CONT <> 'OC') or (d.CONT<>'AN') then
+    //the old test or-ed "<>" and was always true, so CONT from the file was never kept
+    d.CONT := UpperCase(d.CONT);
+    if (d.CONT<>'EU') and (d.CONT<>'AS') and (d.CONT<>'AF') and (d.CONT<>'NA') and (d.CONT<>'SA') and
+       (d.CONT<>'OC') and (d.CONT<>'AN') then
        d.CONT := mycont;
 
     if d.NOTES <> '' then
-      dmSqlUserData.SaveComment(d.CALL,d.NOTES);
+      ImportComment(d.CALL,d.NOTES);
 
     Q1.SQL.Text := dmSqlImpExp.SqlInsertImportedQso;
     if LocalDbg then Writeln(Q1.SQL.Text);
@@ -531,8 +607,8 @@ begin
     Q1.Params[1].AsString   := d.TIME_ON;
     Q1.Params[2].AsString   := d.TIME_OFF;
     Q1.Params[3].AsString   := d.CALL;
-    {$IFDEF DARWIN}
-    //macOS compiler bug: FPC 3.2.2 for aarch64 with -O2 miscompiles
+    {$IF DEFINED(DARWIN) OR DEFINED(CPUAARCH64)} //aarch64 Linux too (Raspberry Pi)
+    //compiler bug: FPC 3.2.2 for aarch64 with -O2 miscompiles
     //TParam.AsFloat (the Double->Variant conversion silently stores 0),
     //so freq would always be imported as 0; the Currency path avoids it
     Q1.Params[4].AsCurrency := StrToCurr(freq);
@@ -645,8 +721,8 @@ begin
     end;
     Q1.Params[38].AsString := d.PROP_MODE;
     Q1.Params[39].AsString := d.SAT_NAME;
-    {$IFDEF DARWIN}
-    //macOS compiler bug: FPC 3.2.2 for aarch64 with -O2 miscompiles
+    {$IF DEFINED(DARWIN) OR DEFINED(CPUAARCH64)} //aarch64 Linux too (Raspberry Pi)
+    //compiler bug: FPC 3.2.2 for aarch64 with -O2 miscompiles
     //TParam.AsFloat (silently stores 0); the Currency path avoids it
     if TryStrToCurr(d.FREQ_RX, RxFreq) then
       Q1.Params[40].AsCurrency := RxFreq
@@ -694,6 +770,7 @@ var
   hh,m,s,ms : Word;
   ErrText : String = '';
   tmp : String='';
+  ErrMsg : String = '';
 begin
   if lblFileName.Caption='' then exit;
   CutErrText :='';
@@ -712,6 +789,9 @@ begin
   FFilteredOutRecNr := 0;
   if not ValidateFilter then
     exit;
+  FFreqCache := TStringList.Create;
+  FLastNoteCall := '';
+  FLastNote := '';
   try try
     system.assign(textFileIn,lblFileName.Caption);
     system.reset(textFileIn);
@@ -754,12 +834,14 @@ begin
     on E : Exception do
     begin
       err := True;
-      Writeln('Import failed! ',E.Message);
+      ErrMsg := E.Message;
+      if LocalDbg then Writeln('Import failed! ',E.Message);
       tr.Rollback;
       exit
     end
   end
   finally
+    FreeAndNil(FFreqCache);
     closeFile(textFileIn);
     if not err then
       tr.Commit;
@@ -777,9 +859,19 @@ begin
       Repaint;
       dmData.DoAfterImport
     end;
-    sb.Panels[0].Text := 'Done ...';
     Qasked:=false;
-    lblComplete.Visible := True
+    if err then
+    begin
+      //the whole import is rolled back; it used to say "Complete!" anyway
+      sb.Panels[0].Text := 'Import failed, nothing imported';
+      lblCount.Caption := '0';
+      Application.MessageBox(PChar('Import failed at QSO nr. '+IntToStr(RecNR+WrongRecNr+1)+
+        ', nothing was imported.'+LineEnding+LineEnding+ErrMsg),'Error',mb_OK+mb_IconError)
+    end
+    else begin
+      sb.Panels[0].Text := 'Done ...';
+      lblComplete.Visible := True
+    end
   end;
 end;
 
@@ -884,6 +976,7 @@ begin
   Q3.DataBase := dmData.MainCon;
   Q4.DataBase := dmData.MainCon;
   tr.DataBase := dmData.MainCon;
+  Q3.Transaction := tr;
 
   dmData.InsertProfiles(cmbProfiles,False);
   cmbProfiles.Text := dmData.GetDefaultProfileText;

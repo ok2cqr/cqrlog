@@ -277,6 +277,7 @@ type
                        itu,waz,loc,my_loc,band : String; var error : String) : Boolean;
     function  IsFreqOK(freq : String) : boolean;
     function  FreqFromBand(band,mode : String) : String;
+    function  BandSegmentColumn(mode : String) : String;
     function  RemoveSpaces(S : String) : String;
     function  StripHTML(S: string): string;
     function  ExtractQTH( qth : String) : String;
@@ -1247,25 +1248,30 @@ begin
     Result := False;
 end;
 
+//the column of the bands table that holds the start of the mode's segment
+function TdmUtils.BandSegmentColumn(mode : String) : String;
+begin
+  mode := LowerCase(mode);
+  if mode='' then
+     Result:='b_begin'
+   else
+    case mode of
+     'usb','lsb',
+     'fm','am',
+     'ssb'       : Result:='ssb';
+     'cw'        : Result:='cw';
+      else
+       Result:='rtty'  //this covers all modes not phone or cw
+    end
+end;
+
 function TdmUtils.FreqFromBand(band, mode: string): string;
 var
   rows : TDataSet;
 begin
   Result := '';
-  mode := LowerCase(mode);
+  mode := BandSegmentColumn(mode);
   band := UpperCase(band);
-
-  if mode='' then
-     mode:='b_begin'
-   else
-    case mode of
-     'usb','lsb',
-     'fm','am',
-     'ssb'       : mode:='ssb';
-     'cw'        : mode:='cw';
-      else
-       mode:='rtty'  //this covers all modes not phone or cw
-    end;
 
   rows := dmSqlRef.OpenBandModeSegmentRows(mode, band);
   try
@@ -1292,6 +1298,14 @@ begin
   begin
     Result := False;
     error := 'Wrong QSO date: ' + qsodate;
+    exit;
+  end;
+
+  //a record without TIME_ON was stored with time_on ':'
+  if not IsTimeOK(time_on) then
+  begin
+    Result := False;
+    error := 'Wrong QSO time: ' + time_on;
     exit;
   end;
 
@@ -3103,8 +3117,8 @@ begin
       http := THTTPSend.Create;
       http.ProxyHost := cqrini.ReadString('Program', 'Proxy', '');
       http.ProxyPort := cqrini.ReadString('Program', 'Port', '');
-      http.UserName := cqrini.ReadString('Program', 'User', '');
-      http.Password := cqrini.ReadString('Program', 'Passwd', '');
+      http.ProxyUser := cqrini.ReadString('Program', 'User', '');
+      http.ProxyPass := cqrini.ReadString('Program', 'Passwd', '');
       if not http.HTTPMethod('GET', QRZLookupUrl(fQRZSession, GetIDCall(call))) then
       begin
         ErrMsg := '(' + IntToStr(http.ResultCode) + '):' + http.ResultString;
@@ -3184,8 +3198,8 @@ begin
   try
     http.ProxyHost := cqrini.ReadString('Program', 'Proxy', '');
     http.ProxyPort := cqrini.ReadString('Program', 'Port', '');
-    http.UserName := cqrini.ReadString('Program', 'User', '');
-    http.Password := cqrini.ReadString('Program', 'Passwd', '');
+    http.ProxyUser := cqrini.ReadString('Program', 'User', '');
+    http.ProxyPass := cqrini.ReadString('Program', 'Passwd', '');
     if (call = '') then
     begin
       ErrMsg := 'Callsign field empty!';
@@ -4034,8 +4048,8 @@ begin
   try
     http.ProxyHost := cqrini.ReadString('Program', 'Proxy', '');
     http.ProxyPort := cqrini.ReadString('Program', 'Port', '');
-    http.UserName := cqrini.ReadString('Program', 'User', '');
-    http.Password := cqrini.ReadString('Program', 'Passwd', '');
+    http.ProxyUser := cqrini.ReadString('Program', 'User', '');
+    http.ProxyPass := cqrini.ReadString('Program', 'Passwd', '');
     if not http.HTTPMethod('GET', QRZLoginUrl(UserName, cqrini.ReadString('CallBook', 'CbQRZPass', ''),
       'Cqrlog_' + uVersion.cVERSION)) then
       ErrMsg := '(' + IntToStr(http.ResultCode) + '):' + http.ResultString
@@ -4096,8 +4110,8 @@ begin
   try
     http.ProxyHost := cqrini.ReadString('Program', 'Proxy', '');
     http.ProxyPort := cqrini.ReadString('Program', 'Port', '');
-    http.UserName := cqrini.ReadString('Program', 'User', '');
-    http.Password := cqrini.ReadString('Program', 'Passwd', '');
+    http.ProxyUser := cqrini.ReadString('Program', 'User', '');
+    http.ProxyPass := cqrini.ReadString('Program', 'Passwd', '');
     req := 'https://ssl.qrzcq.com/xml?username=' + cqrini.ReadString(
       'CallBook', 'CbQRZCQUser', '') + '&password=' + cqrini.ReadString(
       'CallBook', 'CbQRZCQPass', '') + '&agent=Cqrlog_'+uVersion.cVERSION;
@@ -4143,8 +4157,8 @@ begin
   try
     http.ProxyHost := cqrini.ReadString('Program', 'Proxy', '');
     http.ProxyPort := cqrini.ReadString('Program', 'Port', '');
-    http.UserName := cqrini.ReadString('Program', 'User', '');
-    http.Password := cqrini.ReadString('Program', 'Passwd', '');
+    http.ProxyUser := cqrini.ReadString('Program', 'User', '');
+    http.ProxyPass := cqrini.ReadString('Program', 'Passwd', '');
     if Token <> '' then
       http.Headers.Add('Authorization: Bearer ' + Token);
     if Body <> '' then
@@ -4271,8 +4285,8 @@ begin
   try
     AProcess.Executable  := cqrini.ReadString('Program', PlatformKey('WebBrowser'), MyDefaultBrowser);
     AProcess.Parameters.Add('https://www.hamqth.com/' + GetIDCall(call));
-    if dmData.DebugLevel>=1 then ;
-    Writeln('AProcess.Executable: ',AProcess.Executable,' Parameters: ',AProcess.Parameters.Text);
+    if dmData.DebugLevel>=1 then
+      Writeln('AProcess.Executable: ',AProcess.Executable,' Parameters: ',AProcess.Parameters.Text);
     AProcess.Execute
   finally
     AProcess.Free
@@ -4290,15 +4304,15 @@ begin
       try
           cmd := StringReplace(cmd,'$CALL',frmNewQSO.edtCall.Text,[rfReplaceAll]);
           cmd := StringReplace(cmd,'$BAND',dmUtils.GetBandFromFreq(frmNewQSO.cmbFreq.Text),[rfReplaceAll]);
-          cmd := StringReplace(cmd,'$MODE',frmNewQSO.cmbFreq.Text,[rfReplaceAll]);
-          cmd := StringReplace(cmd,'$FREQ',frmNewQSO.cmbMode.Text,[rfReplaceAll]);
+          cmd := StringReplace(cmd,'$MODE',frmNewQSO.cmbMode.Text,[rfReplaceAll]);
+          cmd := StringReplace(cmd,'$FREQ',frmNewQSO.cmbFreq.Text,[rfReplaceAll]);
           cmd := StringReplace(cmd,'$LOC',frmNewQSO.edtGrid.Text,[rfReplaceAll]);
           if not(frmNewQSO.fEditQSO or frmNewQSO.fViewQSO) then
              cmd := StringReplace(cmd,'$MYLOC',frmNewQSO.CurrentMyLoc,[rfReplaceAll])
             else  cmd := StringReplace(cmd,'$MYLOC',frmNewQSO.EditViewMyLoc,[rfReplaceAll]);
         AProcess.Executable  := cqrini.ReadString('Program', PlatformKey('WebBrowser'), MyDefaultBrowser);
         AProcess.Parameters.Add(cmd);
-        if dmData.DebugLevel>=1 then ;
+        if dmData.DebugLevel>=1 then
         Writeln('AProcess.Executable: ',AProcess.Executable,' Parameters: ',AProcess.Parameters.Text);
         AProcess.Execute
       finally
@@ -4390,7 +4404,7 @@ begin
     2: arg := '-s 2400 ';
     3: arg := '-s 4800 ';
     4: arg := '-s 9600 ';
-    5: arg := '-s 144000 ';
+    5: arg := '-s 14400 ';
     6: arg := '-s 19200 ';
     7: arg := '-s 38400 ';
     8: arg := '-s 57600 ';
@@ -4502,7 +4516,7 @@ begin
     2: arg := '-s 2400 ';
     3: arg := '-s 4800 ';
     4: arg := '-s 9600 ';
-    5: arg := '-s 144000 ';
+    5: arg := '-s 14400 ';
     6: arg := '-s 19200 ';
     7: arg := '-s 38400 ';
     8: arg := '-s 57600 ';
@@ -4964,8 +4978,8 @@ begin
   try
     HTTP.ProxyHost := cqrini.ReadString('Program','Proxy','');
     HTTP.ProxyPort := cqrini.ReadString('Program','Port','');
-    HTTP.UserName  := cqrini.ReadString('Program','User','');
-    HTTP.Password  := cqrini.ReadString('Program','Passwd','');
+    HTTP.ProxyUser  := cqrini.ReadString('Program','User','');
+    HTTP.ProxyPass  := cqrini.ReadString('Program','Passwd','');
     if HTTP.HTTPMethod('GET', Url) then
     begin
       m.LoadFromStream(HTTP.Document);
