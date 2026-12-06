@@ -844,6 +844,9 @@ begin
      exit;
    if DebugMode then
      Writeln('Poll replies missing: ',fPollReplies,', polling again');
+   //no reply for C_POLL_REPLY_TIMEOUT: rigctld died or the network to it is
+   //down. Keeping the last frequency logged QSOs with a stale one
+   fFreq := 0;
    fPollReplies := 0;
    AllowCommand := 1
  end;

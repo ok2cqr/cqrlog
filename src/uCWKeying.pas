@@ -677,12 +677,14 @@ var
             Begin
                 if Wcw<>m then WaitMorse;
                 //check if more m
-                While ((text[i]=m) and (i<=length(text))) do
+                While ((i<=length(text)) and (text[i]=m)) do
                   Begin
                     if m='+' then inc(dSpd) else dec(dSpd);
                     inc(i)
                   end;
-                if (i<length(text)) then dec(i); //there is still text left
+                //there is still text left: step back, the caller's inc(i) moves
+                //onto it ("<" skipped a single last letter, "A+B" never sent B)
+                if (i<=length(text)) then dec(i);
                 SetSpeed(fSpeed+dSpd*5);
                 if fDebugMode then  Writeln(m,' speed with ',dSpd*5);
                 dSpd:=0;

@@ -265,8 +265,9 @@ begin
   FQ.Prepare(SqlDxccRefByPrefix(Pfx));
   try
     FQ.Open;
-    Lat  := FQ.Query.Fields[4].AsString;
-    Long := FQ.Query.Fields[5].AsString
+    //Fields[4]/[5] were utc and lat (id_dxcc_ref is column 0)
+    Lat  := FQ.Query.FieldByName('lat').AsString;
+    Long := FQ.Query.FieldByName('longit').AsString
   finally
     FQ.Release
   end
@@ -753,7 +754,9 @@ end;
 
 function TdmSqlRef.SqlClearClub(const DbNum : String) : String;
 begin
-  Result := TruncateTable('club'+DbNum)
+  //DELETE, not TRUNCATE: on MySQL TRUNCATE commits at once, so a load that
+  //failed half way could not roll back and left a partial member list
+  Result := 'DELETE FROM club'+DbNum
 end;
 
 function TdmSqlRef.SqlInsertClubMembers(const DbNum, Values : String) : String;

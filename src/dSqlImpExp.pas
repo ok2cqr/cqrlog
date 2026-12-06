@@ -455,7 +455,8 @@ end;
 
 function TdmSqlImpExp.SqlClearClubTable(const TableName : String) : String;
 begin
-  Result := TruncateTable(TableName)
+  //DELETE, not TRUNCATE: TRUNCATE commits at once on MySQL (see dSqlRef.SqlClearClub)
+  Result := 'DELETE FROM ' + TableName
 end;
 
 function TdmSqlImpExp.SqlInsertClubMembers(const TableName, Values : String) : String;

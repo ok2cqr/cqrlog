@@ -465,7 +465,7 @@ begin
   Club.BandColor      := cqrini.ReadInteger(Section, 'BandColor', C_CLUB_COLOR_BAND);
   Club.ModeColor      := cqrini.ReadInteger(Section, 'ModeColor', C_CLUB_COLOR_MODE);
   Club.QSLColor       := cqrini.ReadInteger(Section, 'QSLColor', C_CLUB_COLOR_QSL);
-  Club.AlreadyColor   := cqrini.ReadInteger(Section, 'AlreadyColor', C_CLUB_COLOR_QSL);
+  Club.AlreadyColor   := cqrini.ReadInteger(Section, 'AlreadyColor', C_CLUB_COLOR_CFM); //as fClubSettings shows it
   Club.DateFrom       := cqrini.ReadString(Section, 'DateFrom', C_CLUB_DEFAULT_DATE_FROM)
 end;
 

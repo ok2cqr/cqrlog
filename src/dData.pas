@@ -355,6 +355,7 @@ type
     procedure DeleteLogDatabase(nr : Word);
     procedure OpenDatabase(nr : Word);
     procedure OpenDatabaseUse;
+    procedure UseOpenLogAgain;
     procedure CheckSqliteLogVersion;
     procedure SaveConfigFile;
     procedure CloseDatabases;
@@ -553,6 +554,7 @@ begin
 
   PrepareEmptyLogUploadStatusTables(mQ,trmQ);
 
+  UseOpenLogAgain;
   RefreshLogList(nr)
 end;
 
@@ -1003,6 +1005,18 @@ begin
 end;
 
 //MySQL: every connection with a session of its own switches to the log
+//CreateDatabase and TruncateTables switch MainCon to another log with USE;
+//everything unqualified on MainCon (SaveQSO, the grid) would go there
+procedure TdmData.UseOpenLogAgain;
+begin
+  if (DbBackend <> dbMySQL) or (fDBName = '') then
+    exit;
+  MainCon.ExecuteDirect(dmSqlSchema.SqlUseDb(fDBName));
+  //ExecuteDirect leaves its transaction active
+  if Assigned(MainCon.Transaction) and MainCon.Transaction.Active then
+    MainCon.Transaction.Rollback
+end;
+
 procedure TdmData.OpenDatabaseUse;
 begin
   if trQ.Active then
@@ -2685,7 +2699,8 @@ begin
   finally
     lQ.Close;
     FreeAndNil(lQ);
-    FreeAndNil(lTr)
+    FreeAndNil(lTr);
+    UseOpenLogAgain
   end
 end;
 
@@ -3968,6 +3983,10 @@ begin
       end
     end
   except
+    //a dead connection answered "New country", and RbnLogCache kept that for
+    //10 minutes; the RBN thread (the only caller) reconnects on this one
+    on E : ESQLDatabaseError do
+      raise;
     on E : Exception do
       Writeln(E.Message)
   end
@@ -4174,8 +4193,8 @@ begin
     for i:= 1 to grid.RowCount-1 do
     begin
       qFreqMemGrid.Prepare;
-      {$IFDEF DARWIN}
-      //macOS compiler bug: FPC 3.2.2 for aarch64 with -O2 miscompiles
+      {$IF DEFINED(DARWIN) OR DEFINED(CPUAARCH64)} //aarch64 Linux too (Raspberry Pi)
+      //compiler bug: FPC 3.2.2 for aarch64 with -O2 miscompiles
       //TParam.AsFloat (silently stores 0); the Currency path avoids it
       qFreqMemGrid.Params[0].AsCurrency := StrToCurr(grid.Cells[0,i]);
       {$ELSE}
