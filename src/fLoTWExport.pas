@@ -235,8 +235,7 @@ begin
       Paused := dmLogUpload.PauseOnlineLog('IgnoreLoTWeQSL');
       try
         try
-          for i := 0 to ids.Count - 1 do
-            dmSqlQsl.MarkLotwSent(date, ids[i]);
+          dmSqlQsl.MarkLotwSentIds(date, ids.ToStringArray);
           dmSqlQsl.CommitBatch
         except
           dmSqlQsl.RollbackBatch;

@@ -1032,14 +1032,14 @@ end;
 
 function TdmSqlStat.SqlWkdSquaresOnBand(const LogTable, Band, ModeTail : String) : String;
 begin
-  Result := 'select upper(substr(loc,1,4)) as lo from ' + LogTable +
+  Result := 'select distinct upper(substr(loc,1,4)) as lo from ' + LogTable +
             ' where band=' + #39 + Band +
             #39 + 'and loc<>' + #39 + #39 + ModeTail
 end;
 
 function TdmSqlStat.SqlWkdSquares(const LogTable, ModeTail : String) : String;
 begin
-  Result := 'select upper(substr(loc,1,4)) as lo from ' + LogTable +
+  Result := 'select distinct upper(substr(loc,1,4)) as lo from ' + LogTable +
             ' where loc<>' + #39 + #39 + ModeTail
 end;
 

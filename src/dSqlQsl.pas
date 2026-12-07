@@ -74,11 +74,13 @@ type
     // or upload are one batch, MarkAllLotwSent commits on its own
     function  OpenQsosForLotwRows(const All : Boolean; const FilterSql : String) : TDataSet;
     procedure MarkLotwSent(const Date, Id : String);
+    procedure MarkLotwSentIds(const Date : String; const Ids : array of String);
     procedure MarkAllLotwSent(const Date : String);
 
     // eQSL (feQSLUpload), the same shape
     function  OpenQsosForEqslRows(const NotExported : Boolean; const FilterSql : String) : TDataSet;
     procedure MarkEqslSent(const Date, Id : String);
+    procedure MarkEqslSentIds(const Date : String; const Ids : array of String);
     procedure MarkAllEqslSent(const Date : String);
 
     // QSL labels (fExLabelPrint): the staging table is filled as one
@@ -217,11 +219,11 @@ begin
                  else
                    Sql := SqlEarlierQsoByDxcc(FilterWhere, Adif)
   end;
-  FQ.Prepare(Sql);
+  //any one row answers it: max() read every matching QSO of each grid row
+  FQ.Prepare(Sql + ' limit 1');
   try
     FQ.Open;
-    //max(id_cqrlog_main) is NULL, and reads as 0, when there is none
-    Result := FQ.Query.Fields[0].AsInteger <> 0
+    Result := not FQ.Query.EOF
   finally
     FQ.Release
   end
@@ -261,6 +263,50 @@ begin
   ExecInBatch(SqlMarkLotwSent(Date, Id))
 end;
 
+// Comma-separated chunks of the ids for "id_cqrlog_main in (...)": one
+// UPDATE per QSO was 100k round trips on a first upload. Anything that is
+// not a number (the LoTW ids come from a file) is skipped.
+function IdChunks(const Ids : array of String) : TStringArray;
+const
+  CHUNK = 500;
+var
+  i, n : Integer;
+  Part : String;
+begin
+  Result := nil;
+  Part := '';
+  n := 0;
+  for i := 0 to High(Ids) do
+  begin
+    if StrToIntDef(Trim(Ids[i]), -1) < 0 then
+      continue;
+    if Part <> '' then
+      Part := Part + ',';
+    Part := Part + Trim(Ids[i]);
+    inc(n);
+    if n = CHUNK then
+    begin
+      SetLength(Result, Length(Result)+1);
+      Result[High(Result)] := Part;
+      Part := '';
+      n := 0
+    end
+  end;
+  if Part <> '' then
+  begin
+    SetLength(Result, Length(Result)+1);
+    Result[High(Result)] := Part
+  end
+end;
+
+procedure TdmSqlQsl.MarkLotwSentIds(const Date : String; const Ids : array of String);
+var
+  Chunk : String;
+begin
+  for Chunk in IdChunks(Ids) do
+    ExecInBatch(SqlMarkLotwSent(Date, Chunk))
+end;
+
 // The two MarkAll... used to swallow a failure without a word; they still
 // do, apart from the debug log.
 procedure TdmSqlQsl.MarkAllLotwSent(const Date : String);
@@ -288,6 +334,14 @@ end;
 procedure TdmSqlQsl.MarkEqslSent(const Date, Id : String);
 begin
   ExecInBatch(SqlMarkEqslSent(Date, Id))
+end;
+
+procedure TdmSqlQsl.MarkEqslSentIds(const Date : String; const Ids : array of String);
+var
+  Chunk : String;
+begin
+  for Chunk in IdChunks(Ids) do
+    ExecInBatch(SqlMarkEqslSent(Date, Chunk))
 end;
 
 procedure TdmSqlQsl.MarkAllEqslSent(const Date : String);
@@ -336,7 +390,7 @@ end;
 // FilterWhere is the WHERE clause of the grid's own query.
 function TdmSqlQsl.SqlEarlierQsoBase(const FilterWhere : String) : String;
 begin
-  Result := 'select max(id_cqrlog_main) from  cqrlog_main where (not (' + FilterWhere + ') '
+  Result := 'select id_cqrlog_main from  cqrlog_main where (not (' + FilterWhere + ') '
 end;
 
 function TdmSqlQsl.SqlEarlierQsoByDxccBandModeQslQ(const FilterWhere : String; const Adif : Integer; const Mode, Band : String) : String;
@@ -426,7 +480,7 @@ end;
 function TdmSqlQsl.SqlMarkLotwSent(const Date, Id : String) : String;
 begin
   Result := 'update cqrlog_main set lotw_qsls = ' + QuotedStr('Y') +
-            ',lotw_qslsdate = ' + QuotedStr(Date) + ' where id_cqrlog_main = '+ Id +
+            ',lotw_qslsdate = ' + QuotedStr(Date) + ' where id_cqrlog_main in ('+ Id + ')' +
             ' and (lotw_qsls <> ' + QuotedStr('Y') + ' or lotw_qslsdate is null)'
 end;
 
@@ -464,7 +518,7 @@ end;
 function TdmSqlQsl.SqlMarkEqslSent(const Date, Id : String) : String;
 begin
   Result := 'update cqrlog_main set eqsl_qsl_sent = ' + QuotedStr('Y') +
-            ',eqsl_qslsdate = ' + QuotedStr(Date) + ' where id_cqrlog_main = '+ Id +
+            ',eqsl_qslsdate = ' + QuotedStr(Date) + ' where id_cqrlog_main in ('+ Id + ')' +
             ' and (eqsl_qsl_sent <> ' + QuotedStr('Y') + ' or eqsl_qslsdate is null)'
 end;
 

@@ -414,8 +414,7 @@ begin
     begin
       date := FormatDateTime('yyyy-mm-dd',now);
       try
-        for i := 0 to High(FExportedIds) do
-          dmSqlQsl.MarkEqslSent(date, FExportedIds[i])
+        dmSqlQsl.MarkEqslSentIds(date, FExportedIds)
       finally
         dmSqlQsl.CommitBatch;
         lblInfo.Caption := 'Upload complete!'

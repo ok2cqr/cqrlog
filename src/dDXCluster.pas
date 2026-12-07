@@ -41,6 +41,11 @@ type
     procedure QBeforeOpen(DataSet: TDataSet);
   private
     csDX : TRTLCriticalSection;
+    //the bands table (read only), loaded on the first spot under csDX
+    FBandNames : array of String;
+    FBandEdges : array of record BBegin, BEnd, Cw, Ssb : Extended end;
+    FBandsLoaded : Boolean;
+    procedure LoadBands;
 
   public
     //for dData moving dbDXC to another SQLite log file
@@ -141,12 +146,45 @@ Begin
    end;
 end;
 
+//caller holds csDX
+procedure TdmDXCluster.LoadBands;
+var
+  i : Integer;
+begin
+  qBands.Close;
+  qBands.SQL.Text := dmSqlRef.SqlBandsByBegin;
+  if trBands.Active then
+    trBands.RollBack;
+  trBands.StartTransaction;
+  try
+    qBands.Open;
+    SetLength(FBandNames, 0);
+    SetLength(FBandEdges, 0);
+    while not qBands.EOF do
+    begin
+      i := Length(FBandNames);
+      SetLength(FBandNames, i+1);
+      SetLength(FBandEdges, i+1);
+      FBandNames[i] := qBands.FieldByName('band').AsString;
+      FBandEdges[i].BBegin := qBands.FieldByName('b_begin').AsFloat;
+      FBandEdges[i].BEnd   := qBands.FieldByName('b_end').AsFloat;
+      FBandEdges[i].Cw     := qBands.FieldByName('cw').AsFloat;
+      FBandEdges[i].Ssb    := qBands.FieldByName('ssb').AsFloat;
+      qBands.Next
+    end;
+    FBandsLoaded := Length(FBandNames) > 0
+  finally
+    qBands.Close;
+    trBands.Rollback
+  end
+end;
+
 function TdmDXCluster.BandModFromFreq(freq : String;var mode,band : String) : Boolean;
-//this could be converted to use dmUtils(band vs freq array) with small modification to array, OH1KH
 var
   tmp : Extended;
   cw, ssb : Extended;
   n   :String;
+  i, found : Integer;
 begin
   EnterCriticalsection(csDX);
   try
@@ -156,23 +194,22 @@ begin
     if not TryStrToFloat(freq,tmp) then
       exit;
     tmp := tmp/1000;
-    freq := FloatToStr(tmp);
 
-    qBands.Close;
-    qBands.SQL.Text := dmSqlRef.SqlBandByFreq(freq);
-    if dmData.DebugLevel >= 1 then
-      Writeln(qBands.SQL.Text);
-    if trBands.Active then
-      trBands.RollBack;
-    trBands.StartTransaction;
-    qBands.Open;
-    //qBands.Last; //to get proper count
-    //Writeln('qBands.RecorfdCount: ',qBands.RecordCount);
-    if qBands.RecordCount = 0 then
+    //the table used to be queried for every spot; it never changes
+    if not FBandsLoaded then
+      LoadBands;
+    found := -1;
+    for i := 0 to High(FBandNames) do
+      if (FBandEdges[i].BBegin <= tmp) and (FBandEdges[i].BEnd >= tmp) then
+      begin
+        found := i;
+        break
+      end;
+    if found < 0 then
       exit;
-    band := qBands.Fields[1].AsString;
-    cw   := qBands.Fields[4].AsFloat;
-    ssb  := qBands.Fields[6].AsFloat;
+    band := FBandNames[found];
+    cw   := FBandEdges[found].Cw;
+    ssb  := FBandEdges[found].Ssb;
 
     Result := True;
     if (tmp <= cw) then
@@ -503,28 +540,8 @@ begin
 end;
 
 function TdmDXCluster.UseseQSL(call : String) : Boolean;
-var
-  l : Integer;
-  r : Integer;
-  i : Integer;
 begin
-  EnterCriticalsection(csDX);
-  try
-    Result := False;
-    l := 0;
-    r := Length(dmData.eQSLUsers);
-    repeat
-      i := (l+r) div 2;
-      if call < dmData.eQSLUsers[i] then
-        r := i-1
-      else
-        l := i+1;
-    until (call = dmData.eQSLUsers[i]) or (r<l);
-    if call = dmData.eQSLUsers[i] then
-      Result := True
-  finally
-    LeaveCriticalsection(csDX)
-  end
+  Result := dmData.UseseQSL(call)
 end;
 
 function TdmDXCluster.PfxFromADIF(adif : Word) : String;
