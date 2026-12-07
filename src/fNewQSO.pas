@@ -929,7 +929,6 @@ begin
   if  edtCall.Text <> callTOinfo then  //call (and web info) maybe there already ok from pevious status packet
   begin
     edtCall.Text := '';//clean grid like double ESC does
-    Sleep(200); //to be sure edtCallChange has time to run;
     old_ccall := '';
     old_cfreq := '';
     old_cmode := '';
@@ -2874,7 +2873,6 @@ begin
             if not CallFromSpot then
                Begin
                   edtCall.Text := '';//clean grid like double ESC does
-                  Sleep(200); //to be sure edtCallChange has time to run;
                   old_ccall := '';
                   old_cfreq := '';
                   old_cmode := '';
@@ -3048,7 +3046,6 @@ begin
           if  edtCall.Text <> call then  //call (and web info) maybe there already ok from status packet
                            Begin
                              edtCall.Text := '';
-                             Sleep(200); //to be sure edtCallChange has time to run;
                              edtCall.Text := call;
                              c_lock:=False;
                              edtCallExit(nil);    //<--------this will fetch web info
@@ -3588,7 +3585,6 @@ begin
 
   was_call := edtCall.Text;
   edtCall.Text := ''; //calls ClearAll  (except when EDITQSO to be sure that callsign changes do not clear all)
-  Sleep(200); //to be sure edtCallChange has time to run;
 
   if (cqrini.ReadBool('NewQSO','RefreshAfterSave', True) and frmMain.Showing) then
     begin
@@ -4202,8 +4198,11 @@ begin
     else
       CreateAutoBackup()
   end;
-  RunST('stop.sh'); //run "when cqrlog is closing" -script
-  sleep(1000); //give scirpt time to use rigctld if that is needed
+  if FileExists(dmData.HomeDir + 'stop.sh') then
+  begin
+    RunST('stop.sh'); //run "when cqrlog is closing" -script
+    sleep(1000) //give scirpt time to use rigctld if that is needed
+  end;
   if  AnyRemoteOn then DisableRemoteMode;
   CloseAllWindows;
   SaveSettings;

@@ -373,13 +373,18 @@ begin
   else
     n := '2';
 
+  //no rotor configured: no rotctld connection polled every 500 ms, the same
+  //as InitializeRig does for a rig without a model
+  if not TryStrToInt(cqrini.ReadString('ROT'+n,dmUtils.PlatformKey('model'),''),id) then
+  begin
+    Result := False;
+    exit
+  end;
+
   rotor := TRotControl.Create;
   if dmData.DebugLevel>0 then
     rotor.DebugMode := True;
-  if not TryStrToInt(cqrini.ReadString('ROT'+n,dmUtils.PlatformKey('model'),''),id) then
-    rotor.RotId := 1
-  else
-    rotor.RotId := id;
+  rotor.RotId := id;
 
   //broken configuration caused crash because RotCtldPort was empty
   //probably late to change it to Integer, I have no idea if the current

@@ -238,7 +238,6 @@ type
       var ResultCode : Integer; var Response : String) : Boolean;
     procedure ShowHamQTHInBrowser(call : String);
     procedure ShowUsrUrl;
-    procedure SortArray(l,r : Integer);
     procedure OpenInApp(what : String);
     procedure LoadRigsToComboBox(CurrentRigId : String; RigCtlBinaryPath : String; RigComboBox : TComboBox);
     procedure GetSerialPorts(Ports : TStringList);
@@ -251,7 +250,7 @@ type
     procedure UpdateCallBookcnf;
     procedure ClearStatGrid(g:TStringGrid);
     procedure AddBandsToStatGrid(g:TStringGrid);
-    procedure ShowStatistic(ref_adif,old_stat_adif:Word; g:TStringGrid; call:String='');
+    procedure ShowStatistic(ref_adif:Word; var old_stat_adif:Word; g:TStringGrid; call:String='');
     procedure OpenWithDesktop(const Target : String);
     procedure SetupHostProcess(AProcess : TProcess; ParamList : TStrings);
 
@@ -499,11 +498,15 @@ var
   Section, Ident: string;
   i, j, y: integer;
   l: TStringList;
+  WasCached: boolean;
 begin
   if dmData.DBName = '' then
     exit;
   if dmData.DebugLevel >= 1 then
     Writeln('SaveForm: ', aForm.Name);
+  //every write rewrote the whole file without the cache, ~90 per grid
+  WasCached := cqrini.CacheEnabled;
+  cqrini.SetCache(True);
   l := TStringList.Create;
   try
     for i := 0 to aForm.ComponentCount - 1 do
@@ -530,6 +533,7 @@ begin
     end
   finally
     l.Free;
+    cqrini.SetCache(WasCached);
     cqrini.SaveToDisk
   end
 end;
@@ -4364,36 +4368,6 @@ begin
   Result := (now - GetDateTime(0)) * 24; //in hours
 end;
 
-procedure TdmUtils.SortArray(l, r: integer);
-var
-  i, j: integer;
-  x: string;
-  w: string;
-begin
-  i := l;
-  j := r;
-  x := dmData.eQSLUsers[(l + r) div 2];
-  repeat
-    while dmData.eQSLUsers[i] < x do
-      i := i + 1;
-    while x < dmData.eQSLUsers[j] do
-      j := j - 1;
-
-    if i <= j then
-    begin
-      w := dmData.eQSLUsers[i];
-      dmData.eQSLUsers[i] := dmData.eQSLUsers[j];
-      dmData.eQSLUsers[j] := w;
-      i := i + 1;
-      j := j - 1;
-    end
-  until i > j;
-  if l < j then
-    SortArray(l, j);
-  if i < r then
-    SortArray(i, r);
-end;
-
 
 function TdmUtils.GetRadioRigCtldCommandLine(radio: word): string;
 var
@@ -5005,6 +4979,10 @@ begin
     HTTP.ProxyPort := cqrini.ReadString('Program','Port','');
     HTTP.ProxyUser  := cqrini.ReadString('Program','User','');
     HTTP.ProxyPass  := cqrini.ReadString('Program','Passwd','');
+    //called on the GUI thread (version checks, the AMSAT report when a
+    //satellite QSO is saved): not the 90 s Synapse default of a dead server
+    HTTP.Timeout := 15000;
+    HTTP.Sock.ConnectionTimeout := 10000;
     if HTTP.HTTPMethod('GET', Url) then
     begin
       m.LoadFromStream(HTTP.Document);
@@ -5444,7 +5422,7 @@ begin
 end;
 
 
-procedure TdmUtils.ShowStatistic(ref_adif,old_stat_adif:Word; g:TStringGrid; call:String='');
+procedure TdmUtils.ShowStatistic(ref_adif:Word; var old_stat_adif:Word; g:TStringGrid; call:String='');
 var
   i : Integer;
   ShowLoTW : Boolean = False;

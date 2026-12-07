@@ -40,6 +40,7 @@ type
     procedure ReadSectionRaw(const Section: string; Strings: TStrings);
     procedure LoadLocalSectionsList;
     procedure SetCache(c:boolean=false);
+    function  CacheEnabled : Boolean;
 end;
 
 var
@@ -61,6 +62,12 @@ procedure TMyIni.SetCache(c:boolean=false);
 Begin
   ini.CacheUpdates :=c;
   lini.CacheUpdates :=c;
+end;
+
+//so a caller that caches its own writes can leave an outer cache on
+function TMyIni.CacheEnabled : Boolean;
+begin
+  Result := ini.CacheUpdates
 end;
 
 function TMyIni.ReadString(const Section, Ident, Default: string): string;

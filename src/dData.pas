@@ -182,6 +182,8 @@ type
     MySQLProcess : TProcess;
     csPreviousQSO : TRTLCriticalSection;
     csRbnMon      : TRTLCriticalSection;  //qRbnMon: RBN worker and GUI thread
+    csEQSLUsers   : TRTLCriticalSection;  //fEQSLUsers: cluster threads and GUI
+    fEQSLUsers    : TStringList;          //sorted, upper case
     fMySQLVersion : Currency;
     FreqMemCount  : integer;
 
@@ -221,7 +223,6 @@ type
     LogUploadCon : TSQLConnection;
     dbDXC        : TSQLConnection;
 
-    eQSLUsers : Array of ShortString;
     CallArray : Array of String[20];
     IsFilterSQL : String; //String that is created with Filter settings. Isvalid if isfilter is valid, no cleanups.
     IsFilter  : Boolean;
@@ -1317,8 +1318,26 @@ begin
   FindClose(SearchRec)
 end;
 
+//True while Pid is a running mysqld/mariadbd
+function IsMySqlServerPid(const Pid : String) : Boolean;
+var
+  Output : String = '';
+begin
+  Result := False;
+  if StrToIntDef(Pid, 0) <= 0 then
+    exit;
+  {$IFDEF UNIX}
+  if RunCommand('ps', ['-p', Pid, '-o', 'comm='], Output, [poNoConsole]) then
+  begin
+    Output := LowerCase(Output);
+    Result := (Pos('mysqld', Output) > 0) or (Pos('mariadbd', Output) > 0)
+  end
+  {$ENDIF}
+end;
+
 procedure TdmData.KillMySQL(const OnStart : Boolean = True);
 var
+  i         : Integer;
   res       : Byte;
   SearchRec : TSearchRec;
   f         : TextFile;
@@ -1344,7 +1363,12 @@ begin
   end;
   FindClose(SearchRec);
 
-  if pid <> '' then
+  if pid = '' then
+    exit;
+
+  //a pid file left by a crash can name a process that reused the number:
+  //kill only a MySQL/MariaDB server, otherwise just forget the stale file
+  if IsMySqlServerPid(pid) then
   begin
     p := TProcess.Create(nil);
     try
@@ -1353,13 +1377,23 @@ begin
       if (dmData.DebugLevel>=1) or (fDebugLevel>=1) then Writeln('p.Executable: ',p.Executable,' Parameters: ',p.Parameters.Text);
       p.Execute;
       if OnStart then
-        Sleep(3000);
-      DeleteFileUTF8(pidfile);
-      DeleteFileUTF8(fDataDir+'sock')
+      begin
+        //up to the 3 s it always waited, but no longer than the server needs
+        for i := 1 to 30 do
+        begin
+          if not IsMySqlServerPid(pid) then
+            break;
+          Sleep(100)
+        end
+      end
     finally
       p.Free
     end
   end
+  else if fDebugLevel>=1 then
+    Writeln('Stale pid file, process ', pid, ' is not a MySQL server');
+  DeleteFileUTF8(pidfile);
+  DeleteFileUTF8(fDataDir+'sock')
 end;
 
 procedure TdmData.PrepareDirectories;
@@ -1549,6 +1583,7 @@ var
 begin
   InitCriticalSection(csPreviousQSO);
   InitCriticalSection(csRbnMon);
+  InitCriticalSection(csEQSLUsers);
   cqrini       := nil;
   IsSFilter    := False;
   fDLLSSLName  := '';
@@ -1700,6 +1735,8 @@ begin
   MainCon.Connected := False;
   DoneCriticalsection(csPreviousQSO);
   DoneCriticalsection(csRbnMon);
+  FreeAndNil(fEQSLUsers);
+  DoneCriticalsection(csEQSLUsers);
   FreeAndNil(RbnLogCache);
   FreeAndNil(fScpIndex);
   KillMySQL(False)
@@ -2556,49 +2593,46 @@ end;
 
 procedure TdmData.LoadeQSLCalls;
 var
-  i : Integer;
-  f : TextFile;
-  a : String;
+  NewList : TStringList;
+  Old     : TStringList;
+  i       : Integer;
 begin
-  SetLength(eQSLUsers,0);
-  SetLength(eQSLUsers,1000000);
-  if FileExists(fHomeDir+'eqsl.txt') then
-  begin
-    AssignFile(f,fHomeDir+'eqsl.txt');
-    Reset(f);
-    i := 0;
-    while not Eof(f) do
+  NewList := TStringList.Create;
+  try
+    if FileExists(fHomeDir+'eqsl.txt') then
     begin
-      Readln(f,a);
-      eQSLUsers[i] := UpperCase(Trim(a));
-      inc(i)
+      NewList.LoadFromFile(fHomeDir+'eqsl.txt');
+      for i := 0 to NewList.Count-1 do
+        NewList[i] := UpperCase(Trim(NewList[i]))
     end;
-    if fDebugLevel>=1 then Writeln('Loaded ',i,' eQSL users');
-    SetLength(eQSLUsers,i+1);
-    CloseFile(f);
-    dmUtils.SortArray(0,i)
+    NewList.CaseSensitive := True;
+    NewList.Duplicates := dupIgnore;
+    NewList.Sorted := True;
+    if fDebugLevel>=1 then Writeln('Loaded ',NewList.Count,' eQSL users');
+    //cluster threads look calls up while the list is reloaded
+    EnterCriticalsection(csEQSLUsers);
+    try
+      Old := fEQSLUsers;
+      fEQSLUsers := NewList
+    finally
+      LeaveCriticalsection(csEQSLUsers)
+    end;
+    NewList := Old
+  finally
+    NewList.Free
   end
 end;
 
-
 function TdmData.UseseQSL(call : String) : Boolean;
 var
-  l : Integer;
-  r : Integer;
   i : Integer;
 begin
-  Result := False;
-  l := 0;
-  r := Length(eQSLUsers);
-  repeat
-    i := (l+r) div 2;
-    if call < eQSLUsers[i] then
-      r := i-1
-    else
-      l := i+1;
-  until (call = eQSLUsers[i]) or (r<l);
-  if call = eQSLUsers[i] then
-    Result := True
+  EnterCriticalsection(csEQSLUsers);
+  try
+    Result := Assigned(fEQSLUsers) and (call <> '') and fEQSLUsers.Find(call, i)
+  finally
+    LeaveCriticalsection(csEQSLUsers)
+  end
 end;
 procedure TdmData.GetQSODistanceSum(var SumDist:int64; var LongestDist:integer;var MainLocCount:Integer);
 
@@ -2610,6 +2644,7 @@ var
    FilterSql : String;
    rows : TDataSet;
 
+  //one row per my_loc/loc pair, the third field is its QSO count
   procedure HandleRecord;
    Begin
         Myloc := rows.Fields[0].AsString;
@@ -2618,7 +2653,7 @@ var
         if length(loc) = 4 then loc := loc +'LL';
         dmUtils.DistanceFromLocator(dmUtils.CompleteLoc(Myloc),loc,qrb,qrc);
         if StrToIntDef(qrb,0) > LongestDist then  LongestDist := StrToIntDef(qrb,0);
-        SumDist:= SumDist + StrToIntDef(qrb,0);
+        SumDist:= SumDist + int64(StrToIntDef(qrb,0)) * rows.Fields[2].AsInteger;
   end;
 
 begin
@@ -2627,7 +2662,7 @@ begin
   MainLocCount := 0;
 
   if IsFilter then
-    FilterSql := StringReplace(dmData.qCQRLOG.SQL.Text,'*','my_loc,loc',[])
+    FilterSql := dmData.qCQRLOG.SQL.Text
   else
     FilterSql := '';
 

@@ -165,6 +165,8 @@ type
                           Srx, SrxString, ContestName, Dok, Op : String; const Id : Integer) : String;
     function SqlQslAlreadySent(const Adif : Integer; const Mode : String; const WithCall : Boolean; const Call : String) : String;
     function SqlQsoLocators : String;
+    function SqlQsoLocatorPairs(const FilterSql : String) : String;
+    function SqlFilteredQsoCount(const FilterSql : String) : String;
     function SqlSquareCountFiltered(const Where : String) : String;
     function SqlSquareCount : String;
     function SqlQsoCount : String;
@@ -343,12 +345,11 @@ begin
   Result := GetValue(SqlQslAlreadySent(Adif, Mode, WithCall, Call)) <> 0
 end;
 
+// my_loc, loc and how many QSOs have that pair, so the distance of a pair
+// is computed once. FilterSql is the grid's own statement or ''.
 function TdmSqlQso.OpenQsoLocatorsRows(const FilterSql : String) : TDataSet;
 begin
-  if FilterSql = '' then
-    Result := OpenRows(SqlQsoLocators)
-  else
-    Result := OpenRows(FilterSql)
+  Result := OpenRows(SqlQsoLocatorPairs(FilterSql))
 end;
 
 // The squares of the same selection: the WHERE clause of the statement the
@@ -367,22 +368,14 @@ begin
     Result := GetValue(SqlSquareCount)
 end;
 
-// With a filter the count is the rows of the grid's own statement, fetched
-// to the end, as dData always did.
+// With a filter the count is the rows of the grid's own statement, counted
+// by the server instead of fetched to the end.
 function TdmSqlQso.GetQsoCount(const FilterSql : String) : Integer;
 begin
   if FilterSql = '' then
     Result := GetValue(SqlQsoCount)
-  else begin
-    FQ.Prepare(FilterSql);
-    try
-      FQ.Open;
-      FQ.Query.Last;
-      Result := FQ.Query.RecordCount
-    finally
-      FQ.Release
-    end
-  end
+  else
+    Result := GetValue(SqlFilteredQsoCount(FilterSql))
 end;
 
 { WAZ / ITU / IOTA probes }
@@ -573,15 +566,17 @@ end;
 
 function TdmSqlQso.SqlCountOlderByDate(const QsoDate, Time : String; const Limit : Integer) : String;
 begin
-  Result := 'select count(*) from cqrlog_main where (qsodate = '+QuotedStr(QsoDate)+
+  //LIMIT on count(*) itself limits nothing: the whole rest of the log was
+  //counted, in a subquery it stops at Limit rows
+  Result := 'select count(*) from (select id_cqrlog_main from cqrlog_main where (qsodate = '+QuotedStr(QsoDate)+
             'and time_on <= '+QuotedStr(Time)+') or qsodate < '+QuotedStr(QsoDate)+
-            ' order by qsodate DESC, time_on DESC LIMIT '+IntToStr(Limit)
+            ' order by qsodate DESC, time_on DESC LIMIT '+IntToStr(Limit)+') as foo'
 end;
 
 function TdmSqlQso.SqlCountAfterByCall(const Call : String; const Limit : Integer) : String;
 begin
-  Result := 'select count(*) from cqrlog_main where callsign >= '+QuotedStr(Call)+
-            ' order by callsign LIMIT '+IntToStr(Limit)
+  Result := 'select count(*) from (select id_cqrlog_main from cqrlog_main where callsign >= '+QuotedStr(Call)+
+            ' order by callsign LIMIT '+IntToStr(Limit)+') as foo'
 end;
 
 function TdmSqlQso.SqlPageOlderByDate(const QsoDate, Time : String; const Limit : Integer) : String;
@@ -792,6 +787,20 @@ end;
 function TdmSqlQso.SqlQsoLocators : String;
 begin
   Result := 'SELECT my_loc,loc FROM cqrlog_main'
+end;
+
+function TdmSqlQso.SqlQsoLocatorPairs(const FilterSql : String) : String;
+begin
+  if FilterSql = '' then
+    Result := 'SELECT my_loc,loc,COUNT(*) FROM cqrlog_main GROUP BY my_loc,loc'
+  else
+    Result := 'SELECT my_loc,loc,COUNT(*) FROM (' + FilterSql + ') AS filtered_qsos GROUP BY my_loc,loc'
+end;
+
+// FilterSql is a whole SELECT (a filter, search or contest view of the grid).
+function TdmSqlQso.SqlFilteredQsoCount(const FilterSql : String) : String;
+begin
+  Result := 'SELECT COUNT(*) FROM (' + FilterSql + ') AS filtered_qsos'
 end;
 
 // Where is what follows WHERE in the grid's current query.
