@@ -363,6 +363,7 @@ begin
   if DebugMode then Writeln(5);
   FreeAndNil(rotProcess);
   FreeAndNil(RotCommand);
+  FreeAndNil(tmrRotPoll);
   if DebugMode then Writeln(6)
 end;
 

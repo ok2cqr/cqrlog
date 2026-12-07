@@ -1472,12 +1472,26 @@ var
   adi,a   :String;
   Jdata   :TJSONData;
 Begin
-  Jdata:=GetJSON(Buf);
-  adi:= Jdata.FindPath('value').AsString;
-  if pos('<CALL',UpperCase(adi))>0 then    //there should be call-tag
-       Result:= '<ADIF_VER:5>3.1.0<EOH>'+adi+'<EOR>'
-    else
-       Result:= '';
+  Result := '';
+  //a malformed datagram used to raise into the socket handler, and the
+  //parsed tree was never freed (one leak per remote QSO)
+  Jdata := nil;
+  try
+    try
+      Jdata:=GetJSON(Buf);
+      if Assigned(Jdata) and Assigned(Jdata.FindPath('value')) then
+      begin
+        adi:= Jdata.FindPath('value').AsString;
+        if pos('<CALL',UpperCase(adi))>0 then    //there should be call-tag
+          Result:= '<ADIF_VER:5>3.1.0<EOH>'+adi+'<EOR>'
+      end
+    except
+      on E : Exception do
+        if dmData.DebugLevel>=1 then Writeln('JS8Call datagram ignored: ', E.Message)
+    end
+  finally
+    Jdata.Free
+  end
 end;
 
 function TdmUtils.FromN1MMToAdif(buf:string):string;
@@ -1502,11 +1516,13 @@ var
 Begin
  adi:='<ADIF_VER:5>3.1.0<EOH>';
  IsOriginal := false;
+ iDoc := nil;
  AStream := TStringStream.Create(Buf);
  mhz:='';
  Rmhz:='';
   if dmData.DebugLevel>=1 then
                             Writeln('IN->',buf);
+  try
   try
     if Assigned(AStream) then
      begin
@@ -1572,7 +1588,16 @@ Begin
             end
           end; //assigned nodelist
         end; //assigned Astream
+   except
+     //malformed XML used to raise into the socket handler
+     on E : Exception do
+     begin
+       if dmData.DebugLevel>=1 then Writeln('N1MM datagram ignored: ', E.Message);
+       IsOriginal := False
+     end
+   end;
    finally
+     iDoc.Free;  //was never freed: one leak per remote QSO
      AStream.free;
    end;
    adi:=adi+'<EOR>';

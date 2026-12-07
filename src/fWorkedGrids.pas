@@ -430,6 +430,7 @@ end;
 procedure TfrmWorkedGrids.DrawFullMap;
 begin
    BmpTmp := TBitmap.Create;
+   try
    BmpTmp.Width := LocMapBase.Picture.Bitmap.Width;
    BmpTmp.Height := LocMapBase.Picture.Bitmap.Height;
    BmpTmp.Canvas.CopyRect(Rect(0, 0, BmpTmp.Width, BmpTmp.Height), LocMapBase.Picture.Bitmap.Canvas, Rect(0, 0, BmpTmp.Width, BmpTmp.Height));
@@ -437,8 +438,10 @@ begin
    if not ShoWkdOnly.Checked then DrawGridLines(BmpTmp.canvas, FullMap);
    LocMap.Picture.Bitmap.SetSize(TrueSizeW, TrueSizeH); //finally visible streched grid map
    LocMap.Picture.Bitmap.Canvas.StretchDraw(Rect(0, 0, TrueSizeW, TrueSizeH), BmpTmp);
-   BmpTmp.Clear;
-   BmpTmp.Free;
+   finally
+     //UpdateGrids queries the log: a DB error must not leak the bitmap
+     FreeAndNil(BmpTmp)
+   end;
 end;
 
 procedure TfrmWorkedGrids.DrawSubMap;
@@ -460,6 +463,7 @@ begin
       Rect(MouseX*40, MouseY*20, MouseX*40 + 41, MouseY*20 + 21));
 
     BmpTmp := TBitmap.Create; //holds std size stretched bmp with added subgrid base
+    try
     BmpTmp.Width:=401;
     BmpTmp.Height:=201;
     BmpTmp.Canvas.StretchDraw( Rect(0, 0, BmpTmp.Width, BmpTmp.Height), Bmp);
@@ -481,8 +485,9 @@ begin
     DrawGridLines(BmpTmp.Canvas, SubMap);
     ZooMap.Picture.Bitmap.SetSize(TrueSizeW, TrueSizeH); //finally visible streched subgrid map
     ZooMap.Picture.Bitmap.Canvas.StretchDraw(Rect(0, 0, TrueSizeW, TrueSizeH), BmpTmp);
-    BmpTmp.Clear;
-    BmpTmp.Free;
+    finally
+      FreeAndNil(BmpTmp)
+    end;
   end;
 
 end;
@@ -734,7 +739,15 @@ begin
     end;
   end;
 
-  if ((BandSelector.ItemIndex >= 0) and (WsMode.ItemIndex >= 0) and Changes) then UpdateGridData;   //update map(s)
+  //a DB error (LAN server away) used to leave the timer off for good; Changes
+  //stays set, so the next tick tries again
+  try
+    if ((BandSelector.ItemIndex >= 0) and (WsMode.ItemIndex >= 0) and Changes) then UpdateGridData;   //update map(s)
+  except
+    on E : Exception do
+      if LocalDbg or (dmData.DebugLevel >= 1) then
+        Writeln('WkdGrids update failed: ', E.Message)
+  end;
   AutoUpdate.Enabled := True;
 end;
 
@@ -819,6 +832,7 @@ begin
 
     dmData.trW.StartTransaction;
     try
+    try
       for c := 1 to 2 do
       begin
         dmData.W.SQL.Text := SQLCfm[0] + SQLCfm[c]+daylimit;
@@ -863,8 +877,16 @@ begin
       Nrqsos.Caption := BandQsoCount + '/' + FullQsoCount + 'qsos';
       dmData.W.Close;
 
+    except
+      //UpdateGrids switched the timer off above
+      AutoUpdate.Enabled := True;
+      Changes := True;
+      raise
+    end;
     finally
-      dmData.trW.Rollback;
+      dmData.W.Close;
+      if dmData.trW.Active then
+        dmData.trW.Rollback;
     end;
 
     LogSave := 'Wkd_locs_' + dmData.LogName + '_' +

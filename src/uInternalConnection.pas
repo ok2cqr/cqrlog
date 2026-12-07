@@ -104,6 +104,7 @@ var
 
 begin
   Conn := getNewMySQLConnectionObject();
+  try
   Conn.Transaction := TC;
 
   // This connects to the SAME server as the main app. Prefer plaintext;
@@ -132,6 +133,10 @@ begin
   //no log opened yet (File -> Open log at start): the server only
   if _ConnectionInfo.DatabaseName <> '' then
     Conn.ExecuteDirect('use ' + _ConnectionInfo.DatabaseName);
+  except
+    Conn.Free;
+    raise
+  end;
 
   Result := Conn;
 end;
@@ -143,10 +148,15 @@ var
   Conn : TCqrSqliteConnection;
 begin
   Conn := TCqrSqliteConnection.Create(nil);
-  Conn.TraceName    := 'InternalConnection';
-  Conn.Transaction  := TC;
-  Conn.DatabaseName := _ConnectionInfo.DatabaseName;
-  Conn.Connected    := True;
+  try
+    Conn.TraceName    := 'InternalConnection';
+    Conn.Transaction  := TC;
+    Conn.DatabaseName := _ConnectionInfo.DatabaseName;
+    Conn.Connected    := True
+  except
+    Conn.Free;
+    raise
+  end;
   Result := Conn
 end;
 
@@ -154,9 +164,12 @@ destructor TInternalConnection.Destroy;
 begin
   inherited;
 
-  Q.Close;
-  Q2.Close;
-  Connection.Close(True);
+  //also runs when Create failed to connect: Connection is nil then, and an
+  //AV here used to replace the real error
+  if Assigned(Q) then Q.Close;
+  if Assigned(Q2) then Q2.Close;
+  if Assigned(Connection) then
+    Connection.Close(True);
   FreeAndNil(Q);
   FreeAndNil(Q2);
   FreeAndNil(T);

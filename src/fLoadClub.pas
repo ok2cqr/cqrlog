@@ -136,7 +136,7 @@ begin
   if IOResult <> 0 then
   begin
     mLoad.Lines.Add('Can not open source file ' + SourceFile + ' for reading!');
-    CloseFile(sF);
+    //not CloseFile: the file is not open and closing it raised
     exit
   end;
 
@@ -291,7 +291,7 @@ begin
   if IOResult <> 0 then
   begin
     mLoad.Lines.Add('Can not open source file ' + SourceFile + ' for reading!');
-    CloseFile(sF);
+    //not CloseFile: the file is not open and closing it raised
     exit
   end;
   readln(sF,tmp); //head
@@ -315,6 +315,9 @@ begin
       inc(num);
       Readln(sF,tmp);
       data   := dmUtils.Explode(';',tmp);
+      //an empty or broken line (no ";") has no second field
+      if Length(data) < 2 then
+        Continue;
       if values <> '' then
         values := values + ',';
       values := values + '('+QuotedStr(data[0])+','+QuotedStr(data[1])+')';
