@@ -1083,6 +1083,11 @@ type
     procedure SaveBandW(RigNr:integer);
     procedure LoadBandW(RigNr:integer);
     procedure SaveCWif(RigNr:integer);
+    function  NumbersAreValid : Boolean;
+    procedure SnapshotRigSections;
+    procedure RestoreRigSections;
+  private
+    FRigSnapshot : TStringList; //rig, CW and band width sections as the dialog found them
     procedure LoadCWif(RigNr:integer);
     procedure InitRigCmb(SetUsedRig:boolean=false);
     procedure ClearUnUsedRigs;
@@ -1144,7 +1149,12 @@ var
   int  : integer;
   KeyType: TKeyType;
 begin
+  //a number that does not convert used to raise half way through, with half
+  //the settings written and the cache left on
+  if not NumbersAreValid then
+    exit;
   cqrini.SetCache(True);
+  try
   cqrini.WriteString('Station', 'Call', edtCall.Text);
   cqrini.WriteString('Station', 'Name', edtName.Text);
   cqrini.WriteString('Station', 'QTH', edtQTH.Text);
@@ -1720,7 +1730,55 @@ begin
   dmData.LoadClubsSettings;
   dmData.LoadZipSettings;
   dmUtils.UpdateHelpBrowser;
-  cqrini.SetCache(False);
+  finally
+    cqrini.SetCache(False)
+  end
+end;
+
+//every free-text number btnOKClick converts; the first bad one is shown
+function TfrmPreferences.NumbersAreValid : Boolean;
+
+  function Bad(Edit : TWinControl; const Text, What : String; IsInteger : Boolean) : Boolean;
+  var
+    c : Currency;
+    i : Integer;
+    p : TWinControl;
+  begin
+    if IsInteger then
+      Result := not TryStrToInt(Trim(Text), i)
+    else
+      Result := not TryStrToCurr(Trim(Text), c);
+    if Result then
+    begin
+      Application.MessageBox(PChar(What + ': "' + Text + '" is not a valid number'),
+                             'Error ...', mb_OK + mb_IconError);
+      //the page of the preferences that holds the edit, with its list entry
+      p := Edit.Parent;
+      while Assigned(p) and not ((p is TTabSheet) and (TTabSheet(p).PageControl = pgPreferences)) do
+        p := p.Parent;
+      if Assigned(p) then
+      begin
+        pgPreferences.ActivePage := TTabSheet(p);
+        lbPreferences.ItemIndex := pgPreferences.ActivePageIndex
+      end;
+      if Edit.CanFocus then
+        Edit.SetFocus
+    end
+  end;
+
+begin
+  Result := not (
+    Bad(edtOffset, edtOffset.Text, 'Time offset', False) or
+    Bad(edtGrayLineOffset, edtGrayLineOffset.Text, 'Grayline offset', False) or
+    Bad(edtSunOffset, edtSunOffset.Text, 'Sun offset', False) or
+    Bad(edtGCStep, edtGCStep.Caption, 'Grayline GC step', False) or
+    Bad(edtGCPolarDivisor, edtGCPolarDivisor.Caption, 'Grayline polar divisor', True) or
+    Bad(edtGCLineWidth, edtGCLineWidth.Caption, 'Grayline line width', True) or
+    Bad(edtGCBeamWidth, edtGCBeamWidth.Caption, 'Grayline beam width', True) or
+    Bad(edtGCBeamLength, edtGCBeamLength.Caption, 'Grayline beam length', True) or
+    Bad(edtFirst, edtFirst.Text, 'Band map first aging', True) or
+    Bad(edtSecond, edtSecond.Text, 'Band map second aging', True) or
+    Bad(edtDisep, edtDisep.Text, 'Band map disappear', True))
 end;
 
 procedure TfrmPreferences.FormCreate(Sender: TObject);
@@ -1746,8 +1804,74 @@ end;
 
 procedure TfrmPreferences.FormCloseQuery(Sender: TObject; var CanClose: boolean);
 begin
+  if ModalResult <> mrOk then
+    RestoreRigSections;
   dmUtils.SaveWindowPos(self);
   cqrini.WriteInteger('Pref', 'ActPageIdx', pgPreferences.ActivePageIndex);
+  cqrini.SetCache(False);  //writes the file if anything changed
+  cqrini.SaveToDisk;
+  FreeAndNil(FRigSnapshot)
+end;
+
+const
+  cRigSectionPrefixes : array[0..2] of String = ('TRX', 'CW', 'Band');
+  cMaxRigSection = 9;  //edtRigCount allows 6
+
+procedure TfrmPreferences.SnapshotRigSections;
+var
+  p : String;
+  n : Integer;
+  l : TStringList;
+
+  procedure Take(const Section : String);
+  var
+    i : Integer;
+  begin
+    l.Clear;
+    cqrini.ReadSectionRaw(Section, l);
+    for i := 0 to l.Count-1 do
+      FRigSnapshot.Add(Section + #1 + l[i])
+  end;
+
+begin
+  if FRigSnapshot = nil then
+    FRigSnapshot := TStringList.Create;
+  FRigSnapshot.Clear;
+  l := TStringList.Create;
+  try
+    Take('TRX');
+    for p in cRigSectionPrefixes do
+      for n := 1 to cMaxRigSection do
+        Take(p + IntToStr(n))
+  finally
+    l.Free
+  end
+end;
+
+//Cancel: the rig sections as they were when the dialog opened, also those
+//the dialog created or erased (the running rig was never switched to them)
+procedure TfrmPreferences.RestoreRigSections;
+var
+  p, Section, Line : String;
+  n, i, k : Integer;
+begin
+  if FRigSnapshot = nil then
+    exit;
+  cqrini.SectionErase('TRX');
+  for p in cRigSectionPrefixes do
+    for n := 1 to cMaxRigSection do
+      cqrini.SectionErase(p + IntToStr(n));
+  for i := 0 to FRigSnapshot.Count-1 do
+  begin
+    k := Pos(#1, FRigSnapshot[i]);
+    Section := Copy(FRigSnapshot[i], 1, k-1);
+    Line := Copy(FRigSnapshot[i], k+1, Length(FRigSnapshot[i]));
+    k := Pos('=', Line);
+    if k > 0 then
+      cqrini.WriteString(Section, Copy(Line, 1, k-1), Copy(Line, k+1, Length(Line)))
+  end;
+  //InitRigCmb renamed the rigs in the TRX control window while browsing
+  frmTRXControl.cmbRigGetItems(nil)
 end;
 
 procedure TfrmPreferences.chkUseProfilesChange(Sender: TObject);
@@ -2796,6 +2920,11 @@ procedure TfrmPreferences.FormShow(Sender: TObject);
 var
   i: integer;
 begin
+  //browsing the rig pages writes their settings at once (SaveTRX, SaveCWif,
+  //SaveBandW): keep what was there for Cancel, and write the file once at the
+  //end instead of on every key
+  SnapshotRigSections;
+  cqrini.SetCache(True);
   dmUtils.LoadFontSettings(self);
   dmUtils.LoadWindowPos(self);
 
@@ -3569,9 +3698,11 @@ Begin
   cqrini.WriteInteger('CW'+nr, dmUtils.PlatformKey('wk_min'), edtWinMinSpeed.Value);
   cqrini.WriteInteger('CW'+nr, dmUtils.PlatformKey('wk_max'), edtWinMaxSpeed.Value);
   cqrini.WriteString('CW'+nr, dmUtils.PlatformKey('K3NGPort'), edtK3NGPort.Text);
-  cqrini.WriteInteger('CW'+nr, dmUtils.PlatformKey('K3NGSerSpeed'), StrToInt(edtK3NGSerSpeed.Text));
-  cqrini.WriteInteger('CW'+nr, dmUtils.PlatformKey('K3NGSpeed'), StrToInt(edtK3NGSpeed.Text));
-  cqrini.WriteInteger('CW'+nr, dmUtils.PlatformKey('HamLibSpeed'), StrToInt(edtHamLibSpeed.Text));
+  //runs when the CW page is left, not only on OK: a bad value keeps the saved one
+  cqrini.WriteInteger('CW'+nr, dmUtils.PlatformKey('K3NGSerSpeed'),
+    StrToIntDef(Trim(edtK3NGSerSpeed.Text), cqrini.ReadInteger('CW'+nr, dmUtils.PlatformKey('K3NGSerSpeed'), 115200)));
+  cqrini.WriteInteger('CW'+nr, dmUtils.PlatformKey('K3NGSpeed'), edtK3NGSpeed.Value);
+  cqrini.WriteInteger('CW'+nr, dmUtils.PlatformKey('HamLibSpeed'), edtHamLibSpeed.Value);
   cqrini.WriteBool('CW'+nr, dmUtils.PlatformKey('UseHamlibBuffer'), chkUseHLBuffer.checked);
 end;
 
