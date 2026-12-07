@@ -1785,7 +1785,13 @@ begin
       if Assigned(frmMain) and frmMain.Visible then
         frmMain.acCancelFilter.Execute
     end;
-    PingConnection(BandMapCon,'BandMapCon');
+    //the band map thread runs CallExistsInLog on it under csPreviousQSO
+    EnterCriticalsection(csPreviousQSO);
+    try
+      PingConnection(BandMapCon,'BandMapCon')
+    finally
+      LeaveCriticalsection(csPreviousQSO)
+    end;
     PingRbnMon;
     dmDXCluster.PingDatabase
     //LogUploadCon on purpose not: TUploadThread uses dmLogUpload.Q without a

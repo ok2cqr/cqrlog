@@ -182,7 +182,8 @@ begin
         mode := 'SSB'
       else
         Begin
-          n:=IntToStr(frmTRXControl.cmbRig.ItemIndex);
+          //called from the cluster threads: no widget access, the ini holds the same number
+          n:=IntToStr(cqrini.ReadInteger('TRX', dmUtils.PlatformKey('RigInUse'), 1));
           mode :=  cqrini.ReadString('Band'+n, 'Datamode', 'RTTY')
         end;
     end;
