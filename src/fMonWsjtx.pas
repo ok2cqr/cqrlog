@@ -216,6 +216,8 @@ var
 
   FCC_Address :String;
   UState : TStringList;
+  //FreqFromBand of the last band/mode: the same for every decode of a period
+  FreqBandKey, FreqBandValue : String;
   URState : TStringList; // runtime found calls=states expecting them occur many times. faster to find.
   //crit : TRTLCriticalSection;
 
@@ -226,7 +228,7 @@ implementation
 
 { TfrmMonWsjtx }
 
-uses fNewQSO, dData, dUtils, dDXCC, fWorkedGrids, uMyIni, dDXCluster,fProgress;
+uses fNewQSO, dData, dUtils, dDXCC, fWorkedGrids, uMyIni, dDXCluster,fProgress, uCallKeyList;
 
 procedure TfrmMonWsjtx.RunVA(Afile: string);
 const
@@ -790,6 +792,7 @@ begin
                 end;
               if LocalDbg then Writeln('loading...');
               UState.LoadFromFile(StateFile);
+              SortByCallKey(UState); //for FindByCallKey in UsCallState
               if LocalDbg then writeln(UState.Count);
              end
            else // no file: inform and ask if load it.uncheck USStete and return
@@ -2174,7 +2177,12 @@ begin
 
    if (not chkMap.Checked) then
     begin
-     freq := dmUtils.FreqFromBand(CurBand, CurMode);
+     if FreqBandKey <> CurBand + '|' + CurMode then
+     begin
+       FreqBandValue := dmUtils.FreqFromBand(CurBand, CurMode);
+       FreqBandKey := CurBand + '|' + CurMode
+     end;
+     freq := FreqBandValue;
      msgRes := StringReplace(dmDXCC.DXCCInfo(dxcc_number_adif, freq, CurMode, i),'!','',[rfReplaceAll]);    //wkd info
 
      if LocalDbg then
@@ -2215,7 +2223,7 @@ begin
       end
      else
       Begin
-        us:= UState.IndexOfName(msgCall); // seek from fcc data
+        us:= FindByCallKey(UState, msgCall); // seek from fcc data
         if us >= 0 then
          begin
          Stat := UState.ValueFromIndex[us];
