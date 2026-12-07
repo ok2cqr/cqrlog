@@ -18,7 +18,8 @@ interface
 uses
   Classes, SysUtils, LResources, Forms, Controls, Graphics, Dialogs, inifiles,
   ExtCtrls, ComCtrls, StdCtrls, Buttons, httpsend, uColorMemo,
-  db, lcltype, Menus, ActnList, Spin, Grids, dynlibs, lNetComponents, lnet;
+  db, lcltype, Menus, ActnList, Spin, Grids, dynlibs, lNetComponents, lnet,
+  uRbnLineFramer;
 
 type
   { TfrmDXCluster }
@@ -131,6 +132,9 @@ type
     //and StopAllConnections. The watchdog reconnects while it is set
     FTelWanted : Boolean;
     FTelLastRx : TDateTime;     //last byte from the cluster
+    FTelFramer : TRbnLineFramer; //whole lines out of the telnet reads
+    FUserSent  : Boolean;       //login answered on this connection
+    FPassSent  : Boolean;       //password answered on this connection
     tmrTelWatchdog : TTimer;
     csDXCPref  : TRTLCriticalSection;
     ReloadDXCPref : Boolean;
@@ -193,6 +197,9 @@ type
     function  GetHistCmd:string;
     function  FontStylesToString(Styles: TFontStyles): string;
     function  StringToFontStyles(const Styles: string): TFontStyles;
+  private
+    procedure HandleTelnetLine(tmp : String);
+    procedure AnswerLoginPrompt(const tmp : String);
   public
     ConWeb    : Boolean;
     ConTelnet : Boolean;
@@ -350,7 +357,8 @@ begin
   if dmData.DebugLevel>=1 then Writeln('Closing DXCluster window');
   TelThread.Terminate;
   WebSpots.Free;
-  TelSpots.Free
+  TelSpots.Free;
+  FreeAndNil(FTelFramer)
 end;
 
 procedure TfrmDXCluster.FormActivate(Sender: TObject);
@@ -489,6 +497,7 @@ begin
   ConOnShow := False;
   FirstWebGet := True;
   lTelnet := TLTelnetClientComponent.Create(nil);
+  FTelFramer := TRbnLineFramer.Create;
   ReloadDXCPref := True;
   tabFkeys.TabVisible:=false;
 
@@ -833,6 +842,9 @@ procedure TfrmDXCluster.lConnect(aSocket: TLSocket);
 begin
   DbgLog('DXC','telnet socket connected');
   FTelLastRx := Now;
+  FTelFramer.Reset;
+  FUserSent := False;
+  FPassSent := False;
   btnTelConnect.Caption := 'Disconnect';
   ConTelnet := True;
 end;
@@ -883,182 +895,213 @@ begin
   ConTelnet := False;
 end;
 
+//The cluster's text arrives in pieces cut anywhere; a spot used to be split
+//in two when it straddled two reads, and an `exit` while parsing a skimmer
+//line dropped the rest of the read.
 procedure TfrmDXCluster.lReceive(aSocket: TLSocket);
-const
-  CR = #13;
-  LF = #10;
 var
-  sStart, sStop, SkimCallStartPos, SkimCallStopPos, SkimParserAnchor: Integer;
-  stmp, tmp, Chline, Skimline, SkimCall, SkimFreq, SkimMode, prefix: String;
-  itmp, itmp2, QSLState, SkimCTYid : Integer;
   buffer : String;
-  f, etmp : Double;
-  cmds    :TStringlist;
-  K       :integer;
+  line   : String;
 begin
   if lTelnet.GetMessage(buffer) = 0 then
     exit;
   FTelLastRx := Now;
-  sStart := 1;
-  sStop := Pos(CR, Buffer);
-  if sStop = 0 then
-    sStop := Length(Buffer) + 1;
-  while sStart <= Length(Buffer) do
+  //CR LF, CR NUL and a bare CR all end a line (the framer splits at LF and
+  //skips the empty line a CR and LF in two reads leave)
+  buffer := StringReplace(buffer, #13#10, #10, [rfReplaceAll]);
+  buffer := StringReplace(buffer, #13#0, #10, [rfReplaceAll]);
+  buffer := StringReplace(buffer, #13, #10, [rfReplaceAll]);
+  FTelFramer.Feed(buffer);
+  while FTelFramer.NextLine(line) do
+    HandleTelnetLine(Trim(line));
+  //prompts come without a line end: login and password are answered from
+  //the tail; the cluster prompt ("OK2CQR de OK0DXI 6-Dec-2026 1200Z >")
+  //is a line of its own, or the next spot would be glued to it
+  line := Trim(FTelFramer.Pending);
+  if line <> '' then
   begin
-    tmp  := Copy(Buffer, sStart, sStop - sStart);
-    tmp  := trim(tmp);
-    if dmData.DebugLevel >=1 then Writeln(tmp);
-
-    if Pos(UpperCase(telUser) + ' DE', UpperCase(tmp)) > 0 then
-      Begin
-        ChLine := tmp;
-        if dmData.DebugLevel>=1 then Writeln('pos: ', pos('>',Chline) ,' len:', length(Chline));
-        if pos('>',Chline) < length(Chline) then //if not dxcluster prompt
-         Begin //remove "mycall de" add local timestamp from PC
-           itmp := length(telUser)+4; //4 = ' DE '
-           ChLine := FormatDateTime('hh:nn',Now)+'_'+copy(Chline,itmp+1,length(Chline)-itmp);
-           if dmData.DebugLevel>=1 then Writeln('Chat :',ChLine);
-           EnterCriticalsection(frmDXCluster.csTelnet);
-           if dmData.DebugLevel>=1 then Writeln('Enter critical section On Receive Chat');
-           try
-            Chats.Add(Chline);
-           finally
-            LeaveCriticalsection(csTelnet);
-            if dmData.DebugLevel>=1 then Writeln('Leave critical section On Receive Chat')
-           end
-         end
-        else
-        Begin
-          Chline := '';
-          if dmData.DebugLevel>=1 then Writeln('Chat : line is cluster prompt!');
-          //send start command at first prompt
-          if not SentStartCmd and (cqrini.ReadString('DXCluster', dmUtils.PlatformKey('StartCmd'), '') <> '') then
-            begin
-               cmds := Tstringlist.create;
-                try
-                 Assert(Assigned(cmds)) ;
-                 cmds.Clear;
-                 cmds.StrictDelimiter := true;
-                 cmds.Delimiter := ';';
-                 cmds.DelimitedText := cqrini.ReadString('DXCluster', dmUtils.PlatformKey('StartCmd'), '') ;
-                 for K:=0 to cmds.Count-1 do
-                  Begin
-                   SendCommand(trim(cmds[K]));
-                   if dmData.DebugLevel>=1 then  writeln('Sent DXCluster connect start command:',trim(cmds[K]));
-                   sleep(100);
-                  end;
-                finally
-                  FreeAndNil(cmds);
-                end;
-               SentStartCmd := true;
-            end;
-        end;
-      end;
-    if  (mnuSkimAllowFreq.Checked) then
-      Begin
-      if Pos('TO ALL DE SKIMMER',UpperCase(tmp)) > 0 then
-        Begin //Handle Double Click in CwSkimmer via Telnet Commands
-          Skimline := tmp;
-          SkimCallStartPos := Pos('"',Skimline) + 1;
-          SkimCallStopPos := Pos('"',copy(Skimline,SkimCallStartPos,Length(Skimline)-SkimCallStartPos));
-          SkimCall := copy(Skimline,SkimCallStartPos,SkimCallStopPos - 1);
-          SkimFreq := copy(Skimline,Pos('at ',Skimline) + 3,Length(Skimline)-Pos('at ',Skimline));
-          if NOT TryStrToFloat(SkimFreq,etmp) then
-             exit;
-          if (not dmData.BandModFromFreq(SkimFreq,SkimMode,stmp)) or (SkimMode='') then
-             exit;
-          if dmData.DebugLevel>=1 then WriteLn('Call: ' + SkimCall + ', Freq: ' + SkimFreq + ', Mode: ' + SkimMode);
-          frmNewQSO.NewQSOFromSpot(SkimCall,SkimFreq,SkimMode);
-        end;
-    end;
-    itmp := Pos('DX DE',UpperCase(tmp));
-    if (itmp > 0) or (TryStrToFloat(copy(tmp,1,Pos(' ',tmp)-1),f) and (UpperCase(tmp[1])<>'E'))  then
-    {
-    Chk of tmp[1]<>'E' needed:
-    sh/he E6
-    E6 Niue-E6: 16 degs - dist: 9440 mi, 15192 km Reciprocal heading: 352 degs
-    OH1KH de OH1RCF  1-Apr-2023 1000Z dxspider >
-
-    E[number] at beginning of line passes tryStrToFLoat as scientific number expression
-    and we want to catch only numbers of frequencies in 12345.6 format.
-    They appear if "sh/dx" command is issued
-
-    sh/dx 1
-      28074.0 JA6GXP       1-Apr-2023 1033Z FT8 -22dB from PM52 814Hz     <F4UJU>
-    OH1KH de OH1RCF  1-Apr-2023 1033Z dxspider >
-    }
+    if (telUser <> '') and (line[Length(line)] = '>') and
+       (Pos(UpperCase(telUser) + ' DE', UpperCase(line)) > 0) then
     begin
-      EnterCriticalsection(frmDXCluster.csTelnet);
-      if dmData.DebugLevel>=1 then Writeln('Enter critical section On Receive');
-      try
-        Spots.Add(tmp);
-        if Chline <> '' then Chats.Add(Chline);
-      finally
-        LeaveCriticalsection(csTelnet);
-        if dmData.DebugLevel>=1 then Writeln('Leave critical section On Receive')
-      end;
-      if  (mnuSkimQSLCheck.Checked) then
-      Begin
-        if (Pos('-#:',UpperCase(tmp)) > 0) then
-        Begin //Handle Spot from Skimmer
-          Skimline := tmp;
-          SkimParserAnchor := Pos('-#:',UpperCase(Skimline));
-          SkimCall := copy(Skimline,SkimParserAnchor + 15 , 16);
-          SkimCall := copy(SkimCall,0, Pos(' ',SkimCall) - 1);
-          SkimFreq := copy(Skimline,SkimParserAnchor + 6, 7);
-          if NOT TryStrToFloat(SkimFreq,etmp) then
-             exit;
-          if (not dmData.BandModFromFreq(SkimFreq,SkimMode,stmp)) or (SkimMode='') then
-             exit;
-          if dmData.DebugLevel>=1 then Writeln('CAll: ' + SkimCall + ' Freq: ' + SkimFreq);
-          SkimCTYid := dmDXCluster.id_country(SkimCall,now,stmp,stmp,stmp,stmp,stmp,stmp,stmp);
-          dmDXCluster.DXCCInfo(SkimCTYid,FloatToStr(etmp/1000),SkimMode,QSLState);
-          if dmData.DebugLevel>=1 then Writeln('QSLState: ' + FloatToStr(QSLState));
-          case QSLState of
-            0:
-              begin
-                lTelnet.SendMessage('SKIMMER/STATUS ' + SkimCall + ' ' + SkimFreq + ' DUPE' + #13 + #10);
-                if dmData.DebugLevel>=1 then Writeln('DUPE');
-              end;
-            1:
-              begin
-                lTelnet.SendMessage('SKIMMER/STATUS ' + SkimCall + ' ' + SkimFreq + ' NEWCTY' + #13 + #10);
-                if dmData.DebugLevel>=1 then Writeln('NEWCTY');
-              end;
-            2:
-              begin
-                lTelnet.SendMessage('SKIMMER/STATUS ' + SkimCall + ' ' + SkimFreq + ' BNDCTY' + #13 + #10);
-                if dmData.DebugLevel>=1 then Writeln('BNDCTY');
-              end;
-            4:
-              begin
-                lTelnet.SendMessage('SKIMMER/STATUS ' + SkimCall + ' ' + SkimFreq + ' NOTCFM' + #13 + #10);
-                if dmData.DebugLevel>=1 then Writeln('NOTCFM');
-              end;
-            else
-          end;
-        end;
-      end;
+      FTelFramer.Reset;
+      HandleTelnetLine(line)
     end
-    else begin
-      if (Pos('LOGIN',UpperCase(tmp)) > 0) and (telUser <> '') then
-        lTelnet.SendMessage(telUser+#13+#10);
-      if (Pos('please enter your call',LowerCase(tmp)) > 0) and (telUser <> '') then
-        lTelnet.SendMessage(telUser+#13+#10);
-      if (Pos('PASSWORD',UpperCase(tmp)) > 0) and (telPass <> '') then
-        lTelnet.SendMessage(telPass+#13+#10);
-      TelSpots.AddLine(tmp,clWindowText,clWindow,0)
-    end;
-    sStart := sStop + 1;
-    if sStart > Length(Buffer) then
-      Break;
-    if Buffer[sStart] = LF then
-      sStart := sStart + 1;
-    sStop := sStart;
-    while (Buffer[sStop] <> CR) and (sStop <= Length(Buffer)) do
-      sStop := sStop + 1
+    else
+      AnswerLoginPrompt(line)
   end;
   lTelnet.CallAction
+end;
+
+//Login and password are sent once per connection, while logging in: any line
+//with "password" in it (a spot comment, an announcement) used to get the
+//password sent back.
+procedure TfrmDXCluster.AnswerLoginPrompt(const tmp : String);
+begin
+  if (telUser = '') then
+    exit;
+  if not FUserSent and ((Pos('LOGIN',UpperCase(tmp)) > 0) or
+                        (Pos('please enter your call',LowerCase(tmp)) > 0)) then
+  begin
+    lTelnet.SendMessage(telUser+#13+#10);
+    FUserSent := True
+  end
+  else if FUserSent and not FPassSent and (telPass <> '') and
+          (Pos('PASSWORD',UpperCase(tmp)) > 0) then
+  begin
+    lTelnet.SendMessage(telPass+#13+#10);
+    FPassSent := True
+  end
+end;
+
+procedure TfrmDXCluster.HandleTelnetLine(tmp : String);
+var
+  SkimCallStartPos, SkimCallStopPos, SkimParserAnchor: Integer;
+  stmp, Chline, Skimline, SkimCall, SkimFreq, SkimMode : String;
+  itmp, QSLState, SkimCTYid : Integer;
+  f, etmp : Double;
+  cmds    :TStringlist;
+  K       :integer;
+begin
+  if tmp = '' then
+    exit;
+  Chline := '';
+  if dmData.DebugLevel >=1 then Writeln(tmp);
+
+  if Pos(UpperCase(telUser) + ' DE', UpperCase(tmp)) > 0 then
+    Begin
+      ChLine := tmp;
+      if dmData.DebugLevel>=1 then Writeln('pos: ', pos('>',Chline) ,' len:', length(Chline));
+      if pos('>',Chline) < length(Chline) then //if not dxcluster prompt
+       Begin //remove "mycall de" add local timestamp from PC
+         itmp := length(telUser)+4; //4 = ' DE '
+         ChLine := FormatDateTime('hh:nn',Now)+'_'+copy(Chline,itmp+1,length(Chline)-itmp);
+         if dmData.DebugLevel>=1 then Writeln('Chat :',ChLine);
+         EnterCriticalsection(frmDXCluster.csTelnet);
+         if dmData.DebugLevel>=1 then Writeln('Enter critical section On Receive Chat');
+         try
+          Chats.Add(Chline);
+         finally
+          LeaveCriticalsection(csTelnet);
+          if dmData.DebugLevel>=1 then Writeln('Leave critical section On Receive Chat')
+         end
+       end
+      else
+      Begin
+        Chline := '';
+        if dmData.DebugLevel>=1 then Writeln('Chat : line is cluster prompt!');
+        //send start command at first prompt
+        if not SentStartCmd and (cqrini.ReadString('DXCluster', dmUtils.PlatformKey('StartCmd'), '') <> '') then
+          begin
+             cmds := Tstringlist.create;
+              try
+               Assert(Assigned(cmds)) ;
+               cmds.Clear;
+               cmds.StrictDelimiter := true;
+               cmds.Delimiter := ';';
+               cmds.DelimitedText := cqrini.ReadString('DXCluster', dmUtils.PlatformKey('StartCmd'), '') ;
+               for K:=0 to cmds.Count-1 do
+                Begin
+                 SendCommand(trim(cmds[K]));
+                 if dmData.DebugLevel>=1 then  writeln('Sent DXCluster connect start command:',trim(cmds[K]));
+                 sleep(100);
+                end;
+              finally
+                FreeAndNil(cmds);
+              end;
+             SentStartCmd := true;
+          end;
+      end;
+    end;
+  if  (mnuSkimAllowFreq.Checked) then
+    Begin
+    if Pos('TO ALL DE SKIMMER',UpperCase(tmp)) > 0 then
+      Begin //Handle Double Click in CwSkimmer via Telnet Commands
+        Skimline := tmp;
+        SkimCallStartPos := Pos('"',Skimline) + 1;
+        SkimCallStopPos := Pos('"',copy(Skimline,SkimCallStartPos,Length(Skimline)-SkimCallStartPos));
+        SkimCall := copy(Skimline,SkimCallStartPos,SkimCallStopPos - 1);
+        SkimFreq := copy(Skimline,Pos('at ',Skimline) + 3,Length(Skimline)-Pos('at ',Skimline));
+        if NOT TryStrToFloat(SkimFreq,etmp) then
+           exit;
+        if (not dmData.BandModFromFreq(SkimFreq,SkimMode,stmp)) or (SkimMode='') then
+           exit;
+        if dmData.DebugLevel>=1 then WriteLn('Call: ' + SkimCall + ', Freq: ' + SkimFreq + ', Mode: ' + SkimMode);
+        frmNewQSO.NewQSOFromSpot(SkimCall,SkimFreq,SkimMode);
+      end;
+  end;
+  itmp := Pos('DX DE',UpperCase(tmp));
+  if (itmp > 0) or (TryStrToFloat(copy(tmp,1,Pos(' ',tmp)-1),f) and (UpperCase(tmp[1])<>'E'))  then
+  {
+  Chk of tmp[1]<>'E' needed:
+  sh/he E6
+  E6 Niue-E6: 16 degs - dist: 9440 mi, 15192 km Reciprocal heading: 352 degs
+  OH1KH de OH1RCF  1-Apr-2023 1000Z dxspider >
+
+  E[number] at beginning of line passes tryStrToFLoat as scientific number expression
+  and we want to catch only numbers of frequencies in 12345.6 format.
+  They appear if "sh/dx" command is issued
+
+  sh/dx 1
+    28074.0 JA6GXP       1-Apr-2023 1033Z FT8 -22dB from PM52 814Hz     <F4UJU>
+  OH1KH de OH1RCF  1-Apr-2023 1033Z dxspider >
+  }
+  begin
+    EnterCriticalsection(frmDXCluster.csTelnet);
+    if dmData.DebugLevel>=1 then Writeln('Enter critical section On Receive');
+    try
+      Spots.Add(tmp);
+      if Chline <> '' then Chats.Add(Chline);
+    finally
+      LeaveCriticalsection(csTelnet);
+      if dmData.DebugLevel>=1 then Writeln('Leave critical section On Receive')
+    end;
+    if  (mnuSkimQSLCheck.Checked) then
+    Begin
+      if (Pos('-#:',UpperCase(tmp)) > 0) then
+      Begin //Handle Spot from Skimmer
+        Skimline := tmp;
+        SkimParserAnchor := Pos('-#:',UpperCase(Skimline));
+        SkimCall := copy(Skimline,SkimParserAnchor + 15 , 16);
+        SkimCall := copy(SkimCall,0, Pos(' ',SkimCall) - 1);
+        SkimFreq := copy(Skimline,SkimParserAnchor + 6, 7);
+        if NOT TryStrToFloat(SkimFreq,etmp) then
+           exit;
+        if (not dmData.BandModFromFreq(SkimFreq,SkimMode,stmp)) or (SkimMode='') then
+           exit;
+        if dmData.DebugLevel>=1 then Writeln('CAll: ' + SkimCall + ' Freq: ' + SkimFreq);
+        SkimCTYid := dmDXCluster.id_country(SkimCall,now,stmp,stmp,stmp,stmp,stmp,stmp,stmp);
+        dmDXCluster.DXCCInfo(SkimCTYid,FloatToStr(etmp/1000),SkimMode,QSLState);
+        if dmData.DebugLevel>=1 then Writeln('QSLState: ' + FloatToStr(QSLState));
+        case QSLState of
+          0:
+            begin
+              lTelnet.SendMessage('SKIMMER/STATUS ' + SkimCall + ' ' + SkimFreq + ' DUPE' + #13 + #10);
+              if dmData.DebugLevel>=1 then Writeln('DUPE');
+            end;
+          1:
+            begin
+              lTelnet.SendMessage('SKIMMER/STATUS ' + SkimCall + ' ' + SkimFreq + ' NEWCTY' + #13 + #10);
+              if dmData.DebugLevel>=1 then Writeln('NEWCTY');
+            end;
+          2:
+            begin
+              lTelnet.SendMessage('SKIMMER/STATUS ' + SkimCall + ' ' + SkimFreq + ' BNDCTY' + #13 + #10);
+              if dmData.DebugLevel>=1 then Writeln('BNDCTY');
+            end;
+          4:
+            begin
+              lTelnet.SendMessage('SKIMMER/STATUS ' + SkimCall + ' ' + SkimFreq + ' NOTCFM' + #13 + #10);
+              if dmData.DebugLevel>=1 then Writeln('NOTCFM');
+            end;
+          else
+        end;
+      end;
+    end;
+  end
+  else begin
+    AnswerLoginPrompt(tmp);
+    TelSpots.AddLine(tmp,clWindowText,clWindow,0)
+  end
 end;
 
 procedure TfrmDXCluster.SendCommand(cmd : String);
@@ -1351,7 +1394,8 @@ begin
 
   if not cfgDATA  then
   begin
-    if (mode=cqrini.ReadString('Band'+IntToStr(frmTRXControl.cmbRig.ItemIndex), 'Datamode', 'RTTY')) then
+    //runs in TTelThread: no widget access, the ini holds the rig number cmbRig shows
+    if (mode=cqrini.ReadString('Band'+IntToStr(cqrini.ReadInteger('TRX', dmUtils.PlatformKey('RigInUse'), 1)), 'Datamode', 'RTTY')) then
       Result := false
   end;
 

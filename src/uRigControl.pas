@@ -32,6 +32,7 @@ type TRigControl = class
     fFreqPending : Boolean; //get_freq reply started, its RPRT not received yet
     fFreqOkTick  : QWord;   //GetTickCount64 of the last frequency read from the rig
     fPollReplies : Integer; //RPRTs the last poll still waits for
+    fRxBuf       : String;  //the start of a reply line the next read completes
     fPollSentTick: QWord;   //GetTickCount64 of the last poll
     fRigPoll     : Word;
     fRigCtldPort : Word;
@@ -549,22 +550,49 @@ begin
 end;
 
 procedure TRigControl.OnReceivedRigctldConnect(aSocket: TLSocket);
+const
+  //a line never gets this long; more without a line end is garbage
+  C_MAX_PARTIAL = 65536;
 var
   msg : String;
   a,b : TExplodeArray;
   i   : Integer;
+  p   : Integer;
   f   : Double;
   Hit : boolean;
+
+  //word n of the line, '' when the line is shorter ("RPRT" alone, "MODE:")
+  function W(n : Integer) : String;
+  begin
+    if n < Length(b) then
+      Result := b[n]
+    else
+      Result := ''
+  end;
+
 begin
   msg:='';
   while ( aSocket.GetMessage(msg) > 0 ) do
   begin
+    //TCP may split a reply anywhere (dump_caps is several kB): only whole
+    //lines are handled, the rest waits for the next read
+    fRxBuf := fRxBuf + msg;
+    p := LastDelimiter(#10, fRxBuf);
+    if p = 0 then
+    begin
+      if Length(fRxBuf) > C_MAX_PARTIAL then
+        fRxBuf := '';
+      Continue
+    end;
+    msg := Copy(fRxBuf, 1, p);
+    Delete(fRxBuf, 1, p);
+    msg := StringReplace(msg, #13, '', [rfReplaceAll]);
     msg := StringReplace(upcase(trim(msg)),#$09,' ',[rfReplaceAll]); //note the char case upper for now on! Remove TABs
 
     if DebugMode then
          Writeln('Msg from rig:',StringReplace(msg,LineEnding,'|',[rfReplaceAll]));
 
-    a := Explode(LineEnding,msg);
+    a := Explode(#10,msg);
     for i:=0 to Length(a)-1 do     //this handles received message line by line
     begin
       Hit:=false;
@@ -581,7 +609,7 @@ begin
        Begin
          fFreqPending := false;
          fFreqOkTick := GetTickCount64;
-         if TryStrToFloat(b[1],f) then
+         if TryStrToFloat(W(1),f) then
            Begin
              fFReq := f;
            end
@@ -591,15 +619,18 @@ begin
           AllowCommand:=1; //check pending commands
        end;
 
-      if ( (b[0]='TX') and (b[1]='MODE:') ) then   //WFview false rigctld emulating says "TX MODE:"
+      if ( (b[0]='TX') and (W(1)='MODE:') ) then   //WFview false rigctld emulating says "TX MODE:"
         Begin
-          b[0]:=b[1];
-          b[1]:=b[2];
+          b[0]:=W(1);
+          if Length(b) > 2 then
+            b[1]:=b[2]
+          else
+            b[1]:='';
         end;
 
       if (b[0]='MODE:') then
        Begin
-         fMode.raw  := b[1];
+         fMode.raw  := W(1);
          fMode.mode :=  fMode.raw;
          if (fMode.mode = 'USB') or (fMode.mode = 'LSB') then
            fMode.mode := 'SSB';
@@ -614,8 +645,7 @@ begin
       //Hamlib dummy has also "None" could it be in some real rigs too?
       if (b[0]='VFO:') then
        Begin
-         b:= Explode(' ', a[i]);
-         case b[1] of
+         case W(1) of
            'VFOA',
            'MAIN',
            'MAINA',
@@ -636,7 +666,7 @@ begin
        if b[0]='CHKVFO:' then //Hamlib 4.3
         Begin
          ParmVfoChkd:=true;
-         if b[1]='1' then
+         if W(1)='1' then
                         ParmHasVfo := 1;
          if DebugMode then Writeln('"--vfo" checked:',ParmHasVfo);
          if ParmHasVfo > 0 then VfoStr:=' currVFO';  //note set leading one space to string!
@@ -647,7 +677,7 @@ begin
        if b[0]='CHKVFO' then //Hamlib 3.1
         Begin
          ParmVfoChkd:=true;
-         if b[1]='1' then
+         if W(1)='1' then
                         ParmHasVfo := 2;
          if DebugMode then Writeln('"--vfo" checked:',ParmHasVfo);
          if ParmHasVfo > 0 then VfoStr:=' currVFO';  //note set leading one space to string!
@@ -663,22 +693,22 @@ begin
 
        if pos('CAN SET POWER STAT:',a[i])>0 then
        Begin
-         fPower:= b[4]='Y';
+         fPower:= W(4)='Y';
        end;
 
       if pos('CAN GET VFO:',a[i])>0 then
        Begin
-         fGetVfo:= b[3]='Y';
+         fGetVfo:= W(3)='Y';
        end;
 
       if pos('CAN SEND MORSE:',a[i])>0 then
        Begin
-         fMorse:= b[3]='Y';
+         fMorse:= W(3)='Y';
        end;
 
        if pos('CAN SEND VOICE:',a[i])>0 then
        Begin
-         fVoice:= b[3]='Y';
+         fVoice:= W(3)='Y';
          RigCommand.Clear;
          Hit:=true;
          if ((fRigId<10) and fPowerON and fPower) then
@@ -724,12 +754,12 @@ begin
          //get_freq failed (rig switched off: -20, or timed out: -5), do not keep the last frequency;
          //only when there was none for a few polls, so a single lost reply does not blank it.
          //Time, not a count: with a switched off rig one timeout can take seconds (KX3: 5x 1 s)
-         if fFreqPending and (b[1]<>'0') and
+         if fFreqPending and (W(1)<>'0') and
             (GetTickCount64 - fFreqOkTick >= C_FREQ_HOLD_POLLS * fRigPoll) then
            fFreq := 0;
          fFreqPending := false;
          if DebugMode then
-         case b[1] of
+         case W(1) of
                         '-1': Writeln('Invalid parameter');
                         '-2': Writeln('Invalid configuration (serial,..)');
                         '-3': Writeln('Memory shortage');
@@ -919,6 +949,7 @@ Begin
                    Writeln('Connected to rigctld');
     ConnectionDone:=true;
     fPollReplies:=0;
+    fRxBuf:='';
     ParmHasVfo:=0;   //default: "--vfo" is not used as start parameter
     AllowCommand:=10;  //start with chk_vfo
     RigCommand.Clear;
@@ -1003,6 +1034,7 @@ begin
   if DebugMode then Writeln(5);
   FreeAndNil(rigProcess);
   FreeAndNil(RigCommand);
+  FreeAndNil(tmrRigPoll);
   if DebugMode then Writeln('6'+LineEnding+'Done!')
 end;
 
