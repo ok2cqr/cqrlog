@@ -785,7 +785,9 @@ var
   Dfreq : Double;
 
 begin
-  Dfreq := 0;
+  //no radio when rigctld could not be started or reached
+  if not Assigned(radio) then
+    exit;
   Dfreq := radio.GetFreqkHz;
   if Dfreq > 0 then
   begin
@@ -1549,7 +1551,7 @@ end;
 
 procedure TfrmTRXControl.ClearRIT;
 begin
-  if (lblFreq.Caption = empty_freq) then
+  if (lblFreq.Caption = empty_freq) or not Assigned(radio) then
     exit;
   radio.ClearRit;
   radio.ClearXit;   //this clears Xit too

@@ -3040,7 +3040,7 @@ begin
            if ParNum = 2 then  // time offset  (not used in cqrlog)
            begin
              ParNum := int32Buf(index);
-             if dmData.DebugLevel>=1 then Writeln('offset :', int32Buf(index))
+             if dmData.DebugLevel>=1 then Writeln('offset :', ParNum) //int32Buf would read on
            end;
           //--------------------------------------------CALL--------
           call:= trim(StrBuf(index)); //to be sure...
@@ -6146,7 +6146,7 @@ begin
             end;
             key := #0
           end;
-    #96 : begin  // CTRL+w
+    #96 : begin  // ` (the ~ key): send spot; CTRL+W is the action's shortcut
             acSendSpot.Execute;
             Key := #0
           end;
@@ -7326,6 +7326,7 @@ var
   ModRst,
   HMLoc :String;
   f    : Currency;
+  rx   : Currency;
   freq : String;
 begin
   HelloMsg:='';
@@ -7333,8 +7334,9 @@ begin
   begin
     if TryStrToCurr(cmbFreq.Text,f) then
     begin
-      if (cqrini.ReadBool('DXCluster','SpotRX',False)) then
-        f := StrToCurr(edtRXFreq.Text);
+      //"Spot RX" without an RX frequency (no split) spots the TX one
+      if (cqrini.ReadBool('DXCluster','SpotRX',False)) and TryStrToCurr(edtRXFreq.Text,rx) and (rx > 0) then
+        f := rx;
       f := f*1000;
       call:=  edtCall.Text;
       rst_s := edtHisRST.Text;
@@ -7354,7 +7356,7 @@ begin
     try
       call := rows.Fields[0].AsString;
       freq := FloatToStrF(rows.Fields[1].AsCurrency*1000,ffFixed,8,1);
-      if (cqrini.ReadBool('DXCluster','SpotRX',False)) then
+      if (cqrini.ReadBool('DXCluster','SpotRX',False)) and (rows.Fields[2].AsCurrency > 0) then
         freq := FloatToStrF(rows.Fields[2].AsCurrency*1000,ffFixed,8,1)
     finally
       dmSqlQso.CloseRows

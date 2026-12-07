@@ -125,7 +125,7 @@ begin
    VK_F1 .. VK_F10,
    33,
    34              : frmNewQSO.FormKeyDown(Sender,Key,Shift);
-   VK_ESCAPE       : frmNewQSO.CWint.StopSending;
+   VK_ESCAPE       : if Assigned(frmNewQSO.CWint) then frmNewQSO.CWint.StopSending;
    end;
 end;
 

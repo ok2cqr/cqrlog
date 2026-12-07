@@ -187,7 +187,8 @@ end;
 
 procedure TfrmRotControl.btnShortPClick(Sender: TObject);
 begin
-   if fNewQSO.Azimuth<>'' then
+   //no rotor when rotctld could not be started or reached
+   if Assigned(rotor) and (fNewQSO.Azimuth<>'') then
       rotor.SetAzimuth(fNewQSO.Azimuth)
 end;
 procedure TfrmRotControl.btnLongPClick(Sender: TObject);
@@ -196,7 +197,7 @@ var
     SAz : Double = 0 ;
     LAz : Double = 0 ;
 begin
-   if fNewQSO.Azimuth<>'' then
+   if Assigned(rotor) and (fNewQSO.Azimuth<>'') then
    begin
      SAz := StrToFloat(fNewQSO.Azimuth);
      if SAz >180 then
@@ -209,6 +210,7 @@ begin
 end;
 procedure TfrmRotControl.btnLeftClick(Sender: TObject);
 begin
+   if not Assigned(rotor) then exit;
    rotor.StopRot;
    tmrStopRot.Enabled:=False;
    sleep(100);
@@ -225,6 +227,7 @@ end;
 
 procedure TfrmRotControl.btnRightClick(Sender: TObject);
 begin
+   if not Assigned(rotor) then exit;
    rotor.StopRot;
    tmrStopRot.Enabled:=False;
    sleep(100);
@@ -246,7 +249,8 @@ begin
   btnStop.Repaint;
 
   tmrStopRot.Enabled:=False;
-  rotor.StopRot;
+  if Assigned(rotor) then
+    rotor.StopRot;
   btnLeft.Font.Color:=clDefault;
   btnLeft.Font.Style:=btnLeft.Font.Style-[fsBold];
   btnLeft.Repaint;
@@ -285,7 +289,7 @@ begin
    if Key = VK_Return then
    Begin
     MouseWheelUsed:=false;
-    if edtAzimuth.Text<>'' then
+    if Assigned(rotor) and (edtAzimuth.Text<>'') then
       rotor.SetAzimuth(edtAzimuth.Text);
     edtAzimuth.Visible:=False;
    end;

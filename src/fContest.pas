@@ -1122,7 +1122,7 @@ begin
     stxlen := length(stx);
     if chkNRInc.Checked then //inc of number requested
     begin
-      lZero := stx[1] = '0'; //do we have leading zero(es)
+      lZero := (stx <> '') and (stx[1] = '0'); //do we have leading zero(es)
       if dmData.DebugLevel >= 1 then
         Writeln('Need inc number:', stx, ' Has leading zero:', lZero, ' len:', stxlen);
       if TryStrToInt(stx, stxint) then
