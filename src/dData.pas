@@ -1401,6 +1401,14 @@ begin
   //creting directory in $HOME/.config
   chdir(ExtractFilePath(ParamStr(0)));
 
+  fShareDir := ExpandFileNameUTF8('..'+PathDelim+'share'+PathDelim+'cqrlog'+
+               PathDelim);
+  //a build started from the source tree (src/cqrlog, or the app bundle in src
+  //whose executable resolves to it) has the data in the repository root
+  if (not DirectoryExistsUTF8(fShareDir)) and
+     DirectoryExistsUTF8(ExpandFileNameUTF8('..'+PathDelim+'images')) then
+    fShareDir := IncludeTrailingPathDelimiter(ExpandFileNameUTF8('..'));
+
   if not DirectoryExistsUTF8(fHomeDir) then
     CreateDirUTF8(fHomeDir);
 
@@ -1410,23 +1418,17 @@ begin
   if not DirectoryExistsUTF8(fHomeDir+'members') then
     CreateDirUTF8(fHomeDir+'members');
   fMembersDir := fHomeDir+'members'+PathDelim;
-  fGlobalMembersDir := ExpandFileNameUTF8('..'+PathDelim+'share'+PathDelim+'cqrlog'+
-                       PathDelim+'members'+PathDelim);
+  fGlobalMembersDir := fShareDir+'members'+PathDelim;
 
   if DirectoryExistsUTF8(fHomeDir+'zipcodes') then
     fZipCodeDir := fHomeDir+'zipcodes'+PathDelim
   else
-    fZipCodeDir := ExpandFileNameUTF8('..'+PathDelim+'share'+PathDelim+'cqrlog')+
-                   PathDelim+'zipcodes'+PathDelim;
+    fZipCodeDir := fShareDir+'zipcodes'+PathDelim;
 
   if not DirectoryExistsUTF8(fHomeDir+'images') then
     CreateDirUTF8(fHomeDir+'images');
 
-  fHelpDir := ExpandFileNameUTF8('..'+PathDelim+'share'+PathDelim+'cqrlog'+
-              PathDelim+'help'+PathDelim);
-
-  fShareDir := ExpandFileNameUTF8('..'+PathDelim+'share'+PathDelim+'cqrlog'+
-               PathDelim);
+  fHelpDir := fShareDir+'help'+PathDelim;
 
   if not DirectoryExistsUTF8(fHomeDir + 'lotw') then
     CreateDirUTF8(fHomeDir + 'lotw');
@@ -1450,7 +1452,7 @@ procedure TdmData.PrepareCtyData;
 var
   s,d : String;
 begin
-  s := ExpandFileNameUTF8('..'+PathDelim+'share'+PathDelim+'cqrlog'+PathDelim+'ctyfiles'+PathDelim);
+  s := fShareDir+'ctyfiles'+PathDelim;
   d := fHomeDir+'ctyfiles'+PathDelim;
 
   if not FileExistsUTF8(fHomeDir+'ctyfiles'+PathDelim+'AreaOK1RR.tbl') then
@@ -1523,7 +1525,7 @@ procedure TdmData.PrepareXplanetDir;
 var
   s,d : String;
 begin
-  s := ExpandFileNameUTF8('..'+PathDelim+'share'+PathDelim+'cqrlog'+PathDelim+'xplanet'+PathDelim);
+  s := fShareDir+'xplanet'+PathDelim;
   d := fHomeDir+'xplanet'+PathDelim;
   if not FileExistsUTF8(d+'geoconfig') then
     CopyFile(s+'geoconfig',d+'geoconfig')
@@ -1533,7 +1535,7 @@ procedure TdmData.PrepareVoice_keyerDir;
 var
   s,d : String;
 begin
-  s := ExpandFileNameUTF8('..'+PathDelim+'share'+PathDelim+'cqrlog'+PathDelim+'voice_keyer'+PathDelim);
+  s := fShareDir+'voice_keyer'+PathDelim;
   d := fHomeDir+'voice_keyer'+PathDelim;
   if not FileExistsUTF8(d+'voice_keyer.sh') then
     CopyFile(s+'voice_keyer.sh',d+'voice_keyer.sh')
