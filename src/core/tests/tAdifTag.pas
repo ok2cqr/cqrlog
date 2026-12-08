@@ -26,6 +26,8 @@ type
   private
     //all tags of S as TAG=data, one per line
     function Tags(const S : String) : String;
+    //all tags of S through TAdifReader as TAG=data|
+    function ReadAll(const S : String) : String;
   published
     procedure OneTag;
     procedure TagNamesAreTrimmed;
@@ -41,6 +43,16 @@ type
     procedure NoTag;
     procedure IntlCountsCharacters;
     procedure PlainTagCountsBytes;
+    procedure LessThanInValue;
+    procedure PlainTagCountingCharacters;
+    procedure PlainTagCountingBytes;
+    procedure ReaderMultiLineValue;
+    procedure ReaderRecordWithoutEor;
+    procedure ReaderPositionAfterRecord;
+    procedure Utf8Validity;
+    procedure TruncateKeepsCharacters;
+    procedure StrayLessThanSigns;
+    procedure ManyStrayLessThanSignsAreFast;
   end;
 
 implementation
@@ -107,11 +119,93 @@ begin
                Tags('<CALL:6>OK2CQR comment here <BAND:3>20M'))
 end;
 
-//a length too long for the data must not swallow the next tag
+//a length too long for the data must not swallow the next tag; the value
+//ends where that tag starts (it used to keep the 'OK2CQR <BA' it swallowed)
 procedure TAdifTagTest.LengthLongerThanData;
 begin
-  AssertEquals('CALL=OK2CQR <BA' + LineEnding + 'BAND=20M' + LineEnding,
+  AssertEquals('CALL=OK2CQR' + LineEnding + 'BAND=20M' + LineEnding,
                Tags('<CALL:10>OK2CQR <BAND:3>20M'))
+end;
+
+//a '<' in a value is not the next tag (the CALL after it was lost)
+procedure TAdifTagTest.LessThanInValue;
+begin
+  AssertEquals('COMMENT=5W < 10W' + LineEnding + 'CALL=OK2CQR' + LineEnding,
+               Tags('<COMMENT:8>5W < 10W<CALL:6>OK2CQR'))
+end;
+
+//a UTF-8 file whose lengths count characters (Němec: 5 characters, 6 bytes)
+procedure TAdifTagTest.PlainTagCountingCharacters;
+begin
+  AssertEquals('NAME=Němec' + LineEnding + 'CALL=OK1RR' + LineEnding,
+               Tags('<NAME:5>Němec<CALL:5>OK1RR'))
+end;
+
+//the same with the length in bytes, as ADIF says
+procedure TAdifTagTest.PlainTagCountingBytes;
+begin
+  AssertEquals('NAME=Němec' + LineEnding + 'CALL=OK1RR' + LineEnding,
+               Tags('<NAME:6>Němec <CALL:5>OK1RR'))
+end;
+
+function TAdifTagTest.ReadAll(const S : String) : String;
+var
+  R : TAdifReader;
+  Tag, Data : String;
+begin
+  Result := '';
+  R := TAdifReader.Create(S);
+  try
+    while R.Next(Tag, Data) do
+      Result := Result + Tag + '=' + Data + '|'
+  finally
+    R.Free
+  end
+end;
+
+procedure TAdifTagTest.ReaderMultiLineValue;
+begin
+  AssertEquals('NOTES=line one'#10'line two|CALL=OK2CQR|EOR=|',
+               ReadAll('<NOTES:17>line one'#10'line two'#10'<CALL:6>OK2CQR<EOR>'))
+end;
+
+procedure TAdifTagTest.ReaderRecordWithoutEor;
+begin
+  AssertEquals('EOH=|CALL=OK2CQR|EOR=|CALL=OH1KH|',
+               ReadAll('header text'#13#10'<EOH>'#13#10'<CALL:6>OK2CQR<EOR>'#13#10'<CALL:5>OH1KH'#13#10))
+end;
+
+procedure TAdifTagTest.ReaderPositionAfterRecord;
+var
+  R : TAdifReader;
+  Tag, Data : String;
+begin
+  R := TAdifReader.Create('<CALL:6>OK2CQR <EOR> <CALL:5>OH1KH');
+  try
+    R.Next(Tag, Data);
+    R.Next(Tag, Data);
+    AssertEquals('EOR', Tag);
+    AssertEquals('<CALL:6>OK2CQR <EOR>', Copy(R.Text, 1, R.Position-1))
+  finally
+    R.Free
+  end
+end;
+
+procedure TAdifTagTest.Utf8Validity;
+begin
+  AssertTrue(IsValidUtf8('OK2CQR Němec'));
+  AssertFalse('CP1250 ě', IsValidUtf8('N'#$EC'mec'));
+  AssertFalse('cut sequence', IsValidUtf8('N'#$C4));
+  AssertEquals('OK', StripUtf8Bom(#$EF#$BB#$BF'OK'));
+  AssertEquals('OK', StripUtf8Bom('OK'))
+end;
+
+procedure TAdifTagTest.TruncateKeepsCharacters;
+begin
+  AssertEquals('Něm', Utf8Truncate('Němec', 3));
+  AssertEquals('Němec', Utf8Truncate('Němec', 10));
+  AssertEquals('', Utf8Truncate('Němec', 0));
+  AssertEquals(5, Utf8CharCount('Němec'))
 end;
 
 procedure TAdifTagTest.ZeroLength;
@@ -147,6 +241,28 @@ end;
 procedure TAdifTagTest.PlainTagCountsBytes;
 begin
   AssertEquals('NAME=Něm' + LineEnding, Tags('<NAME:4>Němec'))
+end;
+
+procedure TAdifTagTest.StrayLessThanSigns;
+begin
+  AssertEquals('CALL=OK2CQR|', ReadAll('A < B < C <CALL:6>OK2CQR'));
+  AssertEquals('', ReadAll('header <unfinished'))
+end;
+
+//each stray '<' used to copy the rest of the file
+procedure TAdifTagTest.ManyStrayLessThanSignsAreFast;
+var
+  S : String;
+  i : Integer;
+  Started : QWord;
+begin
+  S := '';
+  for i := 1 to 20000 do
+    S := S + 'x < y ';
+  S := S + '<CALL:6>OK2CQR';
+  Started := GetTickCount64;
+  AssertEquals('CALL=OK2CQR|', ReadAll(S));
+  AssertTrue('took too long', GetTickCount64 - Started < 2000)
 end;
 
 initialization
