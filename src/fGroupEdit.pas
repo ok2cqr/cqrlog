@@ -53,7 +53,7 @@ implementation
 {$R *.lfm}
 
 { TfrmGroupEdit }
-uses dUtils, dData, dDXCC, fMain,dSatellite, dSqlQso;
+uses dUtils, dData, dDXCC, fMain,dSatellite, dSqlQso, db;
 
 procedure TfrmGroupEdit.cmbFieldChange(Sender: TObject);
 begin
@@ -162,7 +162,15 @@ var
 
 
 //------------------------------------------------------------------------------------------------------
+  //A new callsign can be another DXCC: adif, zones and continent follow it
+  //as the DXCC rebuild sets them, unless the DXCC of the QSO was set by hand.
+  //This branch was dead, the DXCC stayed the old call's.
   procedure ChangeQSO(idx : LongInt);
+  var
+    QsoDate : TDateTime;
+    OldAdif, ManualDxcc, NewAdif : Integer;
+    pfx, cont, country, waz, itu, tmp : String;
+    DxccSql : String = '';
   begin
     if update_dxcc then
     begin
@@ -172,20 +180,36 @@ var
       dmData.Q.SQL.Text := dmSqlQso.SqlQsoForDxccCheck(idx);
       if dmData.DebugLevel >=1 then Writeln(dmData.Q.SQL.Text);
       dmData.trQ.StartTransaction;
-      dmData.Q.Open();
-
-      dmData.Q.Close();
-      dmData.trQ.Rollback;
-      dmData.trQ.StartTransaction;
-{      if new_pfx <> pfx then
-        dmData.Q.SQL.Text := 'update cqrlog_main set '+sql+',dxcc_ref='+ QuotedStr(new_pfx)+
-                             ' where id_cqrlog_main='+IntToStr(idx)
-      else
-        dmData.Q.SQL.Text := 'update cqrlog_main set '+sql+' where id_cqrlog_main='+IntToStr(idx);
- }
-      if dmData.DebugLevel>=1 then Writeln(dmData.Q.SQL.Text);
-      dmData.Q.ExecSQL;
-      dmData.trQ.Commit
+      try
+        dmData.Q.Open();
+        if dmData.Q.EOF then
+          exit;
+        if dmData.Q.Fields[0].DataType in [ftDate, ftDateTime] then
+          QsoDate := dmData.Q.Fields[0].AsDateTime
+        else
+          QsoDate := dmUtils.StrToDateFormat(dmData.Q.Fields[0].AsString);
+        OldAdif    := dmData.Q.Fields[1].AsInteger;
+        ManualDxcc := dmData.Q.Fields[2].AsInteger
+      finally
+        dmData.Q.Close();
+        dmData.trQ.Rollback
+      end;
+      if ManualDxcc <= 0 then
+      begin
+        waz := ''; itu := ''; cont := '';
+        NewAdif := dmDXCC.id_country(UpperCase(cmbValue.Text), QsoDate, pfx, cont, country, waz, tmp, itu, tmp, tmp);
+        if NewAdif <> OldAdif then
+        begin
+          cont := copy(cont,1,2);
+          dmUtils.ModifyWAZITU(waz,itu);
+          if (NewAdif = 0) or (StrToIntDef(waz,-1) < 0) or (StrToIntDef(itu,-1) < 0) then
+            DxccSql := ',adif='+IntToStr(NewAdif)+',waz=null,itu=null,cont='+QuotedStr(cont)
+          else
+            DxccSql := ',adif='+IntToStr(NewAdif)+',waz='+IntToStr(StrToInt(waz))+
+                       ',itu='+IntToStr(StrToInt(itu))+',cont='+QuotedStr(cont)
+        end
+      end;
+      dmSqlQso.SetQsoFields(sql + DxccSql, idx)
     end
     else
       dmSqlQso.SetQsoFields(sql, idx);
@@ -247,7 +271,9 @@ begin
      3 : begin
            if cmbValue.Text <> '' then
            begin
-             sql := 'callsign='+QuotedStr(UpperCase(cmbValue.text))
+             sql := 'callsign='+QuotedStr(UpperCase(cmbValue.text))+
+                    ',idcall='+QuotedStr(dmUtils.GetIDCall(UpperCase(cmbValue.text)));
+             update_dxcc := True
            end
          end;
      4 : begin
@@ -602,6 +628,29 @@ begin
         dmData.qCQRLOG.GotoBookmark(Pointer(frmMain.dbgrdMain.SelectedRows.Items[i]));
         aid[i] := dmData.qCQRLOG.FieldByName('id_cqrlog_main').AsInteger;
         Writeln('id: ',dmData.qCQRLOG.FieldByName('id_cqrlog_main').AsInteger)
+      end;
+      for i:=0 to Length(aid)-1 do
+        ChangeQSO(aid[i])
+    end
+    else if (not dmData.IsFilter) and update_dxcc then
+    begin
+      //the DXCC depends on each QSO's date: one by one, ids read first
+      dmData.Q.Close;
+      if dmData.trQ.Active then
+        dmData.trQ.RollBack;
+      dmData.Q.SQL.Text := dmSqlQso.SqlAllQsoIds;
+      dmData.trQ.StartTransaction;
+      try
+        dmData.Q.Open;
+        while not dmData.Q.EOF do
+        begin
+          SetLength(aid, Length(aid)+1);
+          aid[High(aid)] := dmData.Q.Fields[0].AsInteger;
+          dmData.Q.Next
+        end
+      finally
+        dmData.Q.Close;
+        dmData.trQ.Rollback
       end;
       for i:=0 to Length(aid)-1 do
         ChangeQSO(aid[i])

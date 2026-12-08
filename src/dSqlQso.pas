@@ -198,6 +198,7 @@ type
 
     // group edit, edit details, callbook update
     function SqlQsoForDxccCheck(const Id : Integer) : String;
+    function SqlAllQsoIds : String;
     function SqlSetQsoFields(const SetList : String; const Id : Integer) : String;
     function SqlSetAllQsoFields(const SetList : String) : String;
     function SqlLastNameForCall(const Call : String) : String;
@@ -963,10 +964,17 @@ end;
 
 { group edit, edit details, callbook update }
 
+// What group edit needs to recompute the DXCC after a callsign change; a
+// QSO with qso_dxcc > 0 has its DXCC set by hand and keeps it.
 function TdmSqlQso.SqlQsoForDxccCheck(const Id : Integer) : String;
 begin
-  Result := 'select qsodate,freq,mode,qsl_r,lotw_qslr,dxcc_ref from '+
+  Result := 'select qsodate,adif,qso_dxcc from '+
             'cqrlog_main where id_cqrlog_main = ' + IntToStr(Id)
+end;
+
+function TdmSqlQso.SqlAllQsoIds : String;
+begin
+  Result := 'select id_cqrlog_main from cqrlog_main'
 end;
 
 // SetList is the "col = value, .." list the window composes (group edit,
