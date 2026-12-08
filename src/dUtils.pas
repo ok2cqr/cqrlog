@@ -4820,13 +4820,13 @@ begin
   SetLength(aColumns, COLUMN_COUNT);
 
   aColumns[0].FieldName := 'QSODATE';
-  aColumns[0].Visible   := cqrini.ReadBool('Columns','qsodate',True);
+  aColumns[0].Visible   := cqrini.ReadBool('Columns','Date',True);  //the key Preferences writes
 
   aColumns[1].FieldName := 'TIME_ON';
   aColumns[1].Visible   := cqrini.ReadBool('Columns','time_on',True);
 
   aColumns[2].FieldName := 'TIME_OFF';
-  aColumns[2].Visible   := cqrini.ReadBool('Columns','time_off',True);
+  aColumns[2].Visible   := cqrini.ReadBool('Columns','time_off',False);  //hidden by default, as in Preferences
 
   aColumns[3].FieldName := 'CALLSIGN';
   aColumns[3].Visible   := cqrini.ReadBool('Columns','CallSign',True);
