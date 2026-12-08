@@ -992,8 +992,9 @@ function TdmUtils.ADIFDateToDate(date: string): string;
 var
   d, m, y: string;
 begin
-  if (date = '') then
-    Result := ''
+  //a short value read past its end; IsDateOK rejects it as it is
+  if Length(date) < 8 then
+    Result := date
   else
   begin
     y := Date[1] + Date[2] + Date[3] + Date[4];

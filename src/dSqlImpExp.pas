@@ -128,6 +128,7 @@ type
 
     // ADIF import
     function SqlQsoExists(const QsoDate, TimeOn, Call, Band, Mode : String) : String;
+    function SqlQsoKeys : String;
     function SqlInsertImportedQso : String;
 
     // export
@@ -477,6 +478,13 @@ begin
   Result := 'SELECT COUNT(*) FROM cqrlog_main WHERE qsodate = ' + QuotedStr(QsoDate) +
             ' AND time_on = ' + QuotedStr(TimeOn) + ' AND callsign = '+QuotedStr(Call)+
             ' AND band = ' + QuotedStr(Band) + ' AND mode = '+QuotedStr(Mode)
+end;
+
+// The columns SqlQsoExists compares, of every QSO: the ADIF import loads them
+// once instead of one query per imported QSO.
+function TdmSqlImpExp.SqlQsoKeys : String;
+begin
+  Result := 'SELECT qsodate, time_on, callsign, band, mode FROM cqrlog_main'
 end;
 
 function TdmSqlImpExp.SqlInsertImportedQso : String;

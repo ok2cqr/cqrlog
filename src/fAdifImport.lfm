@@ -367,6 +367,41 @@ object frmAdifImport: TfrmAdifImport
       AutoSize = False
       TabOrder = 1
     end
+    object lblEncoding: TLabel
+      AnchorSideLeft.Control = cmbEncoding
+      AnchorSideTop.Control = lblRemaks
+      Left = 181
+      Height = 15
+      Top = 177
+      Width = 85
+      Caption = 'File encoding:'
+      ParentColor = False
+    end
+    object cmbEncoding: TComboBox
+      AnchorSideLeft.Control = edtRemarks
+      AnchorSideLeft.Side = asrBottom
+      AnchorSideTop.Control = edtRemarks
+      AnchorSideTop.Side = asrCenter
+      Left = 181
+      Height = 33
+      Top = 192
+      Width = 200
+      BorderSpacing.Left = 32
+      Constraints.MinWidth = 200
+      ItemHeight = 0
+      ItemIndex = 0
+      Items.Strings = (
+        'Auto (UTF-8 or Windows-1250)'
+        'UTF-8'
+        'Windows-1250'
+        'Windows-1252'
+        'ISO-8859-2'
+        'ISO-8859-1'
+      )
+      Style = csDropDownList
+      TabOrder = 9
+      Text = 'Auto (UTF-8 or Windows-1250)'
+    end
     object btnClose: TButton
       AnchorSideTop.Control = btnImport
       AnchorSideTop.Side = asrBottom
