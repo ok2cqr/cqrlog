@@ -233,7 +233,7 @@ procedure UseInstalledSqliteLibrary;
 var
   h : TLibHandle;
 {$ENDIF}
-{$IFDEF DARWIN}
+{$IF DEFINED(DARWIN) or DEFINED(WINDOWS)}
 var
   Bundled : String;
 {$ENDIF}
@@ -256,6 +256,13 @@ begin
   //than cMinSqliteVersion on some macOS versions
   Bundled := ExtractFilePath(ParamStr(0)) + '../Frameworks/libsqlite3.0.dylib';
   if (SQLiteDefaultLibrary = 'libsqlite3.dylib') and FileExists(Bundled) then
+    SQLiteDefaultLibrary := Bundled
+  {$ENDIF}
+  {$IFDEF WINDOWS}
+  //the installer puts sqlite3.dll next to cqrlog.exe; the full path keeps a
+  //different copy found on PATH (an older one) from loading instead
+  Bundled := ExtractFilePath(ParamStr(0)) + 'sqlite3.dll';
+  if (SQLiteDefaultLibrary = 'sqlite3.dll') and FileExists(Bundled) then
     SQLiteDefaultLibrary := Bundled
   {$ENDIF}
 end;

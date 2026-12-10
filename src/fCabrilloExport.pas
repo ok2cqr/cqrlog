@@ -172,18 +172,25 @@ begin
     prg := cqrini.ReadString('ExtView', dmUtils.PlatformKey('txt'), '');
     if prg<>'' then
       dmUtils.RunProgram(prg, [f])
-     else ShowMessage('No external text viewer defined!'+#10+'See: prefrences/External viewers');
+     else //no viewer set: the application the system opens text files with
+       dmUtils.OpenWithDesktop(f);
   finally
    //done
   end;
 
 end;
 
+//QSOs left out of the export, with the reason
+function CabrilloRejectLog : String;
+begin
+  Result := IncludeTrailingPathDelimiter(GetTempDir(False)) + 'CabrilloReject.log'
+end;
+
 procedure TfrmCabrilloExport.lblCabErrorClick(Sender: TObject);
 begin
   if  lblCabError.Font.Color = clRed then
     Begin
-      ViewFile('/tmp/CabrilloReject.log');
+      ViewFile(CabrilloRejectLog);
     end;
 end;
 
@@ -540,7 +547,7 @@ begin
   category_band := '';
   category_mode := '';
   try try
-    AssignFile(r,'/tmp/CabrilloReject.log');
+    AssignFile(r,CabrilloRejectLog);
     Rewrite(r);
     dmData.qCQRLOG.Last;
     pbCabExport.Max := dmData.qCQRLOG.RecordCount;
@@ -778,7 +785,7 @@ begin
   lblCabError.Visible := True;
   if ((pbCabExport.Max - i) > 0) then
   begin
-    lblCabError.Caption := IntToStr(pbCabExport.Max - i)+' of '+IntToStr(pbCabExport.Max)+' qsos were ignored! Please check: /tmp/CabrilloReject.log';
+    lblCabError.Caption := IntToStr(pbCabExport.Max - i)+' of '+IntToStr(pbCabExport.Max)+' qsos were ignored! Please check: '+CabrilloRejectLog;
     lblCabError.Font.Color := clRed;
   end
   else

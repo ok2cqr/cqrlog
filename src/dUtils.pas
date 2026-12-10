@@ -3540,10 +3540,70 @@ begin
     OpenDocument(Target)
 end;
 
+{$IFDEF WINDOWS}
+//where the Windows installers of the tools put them; the newest hamlib
+//(C:\Program Files\hamlib-w64-4.6.2\bin) when there are more
+function WindowsToolPath(const ToolName : String) : String;
+var
+  Exe : String;
+  ProgramDirs : array[0..1] of String;
+  Found : TStringList;
+  sr : TSearchRec;
+  i : Integer;
+begin
+  Exe := ToolName + '.exe';
+  Result := ExtractFilePath(ParamStr(0)) + Exe;
+  if FileExists(Result) then
+    exit;
+  ProgramDirs[0] := GetEnvironmentVariable('ProgramFiles');
+  ProgramDirs[1] := GetEnvironmentVariable('ProgramFiles(x86)');
+  Found := TStringList.Create;
+  try
+    for i := 0 to High(ProgramDirs) do
+    begin
+      if ProgramDirs[i] = '' then
+        continue;
+      if (ToolName = 'rigctld') or (ToolName = 'rotctld') or (ToolName = 'rigctl') then
+      begin
+        if FindFirst(IncludeTrailingPathDelimiter(ProgramDirs[i]) + 'hamlib*', faDirectory, sr) = 0 then
+        begin
+          repeat
+            if ((sr.Attr and faDirectory) <> 0) and
+               FileExists(IncludeTrailingPathDelimiter(ProgramDirs[i]) + sr.Name + '\bin\' + Exe) then
+              Found.Add(IncludeTrailingPathDelimiter(ProgramDirs[i]) + sr.Name + '\bin\' + Exe)
+          until FindNext(sr) <> 0;
+          FindClose(sr)
+        end
+      end
+      else if ToolName = 'tqsl' then
+      begin
+        if FileExists(IncludeTrailingPathDelimiter(ProgramDirs[i]) + 'TrustedQSL\tqsl.exe') then
+          Found.Add(IncludeTrailingPathDelimiter(ProgramDirs[i]) + 'TrustedQSL\tqsl.exe')
+      end
+      else if FileExists(IncludeTrailingPathDelimiter(ProgramDirs[i]) + ToolName + '\' + Exe) then
+        Found.Add(IncludeTrailingPathDelimiter(ProgramDirs[i]) + ToolName + '\' + Exe)
+    end;
+    if Found.Count > 0 then
+    begin
+      Found.Sort;
+      exit(Found[Found.Count-1])
+    end
+  finally
+    Found.Free
+  end;
+  Result := FindDefaultExecutablePath(Exe);
+  if Result = '' then
+    Result := Exe
+end;
+{$ENDIF}
+
 function TdmUtils.DefaultToolPath(const ToolName, LinuxDefault: string): string;
 var
   BundlePath: String;
 begin
+  {$IFDEF WINDOWS}
+  Result := WindowsToolPath(ToolName)
+  {$ELSE}
   //Prefer a helper binary shipped next to the running cqrlog executable. This
   //covers every self-contained layout the same way: macOS .app/Contents/MacOS,
   //Linux AppImage usr/bin, Flatpak /app/bin and snap $SNAP/usr/bin - rigctld/
@@ -3569,6 +3629,7 @@ begin
   Result := FindExecutable(ToolName);
   if Result = '' then
     Result := LinuxDefault;
+  {$ENDIF}
 end;
 
 function TdmUtils.DefaultRotCtldPath: string;
@@ -3579,7 +3640,8 @@ begin
   //from the effective rigctld path (saved value or its own default) and just
   //swap the binary name, so rotctld follows rigctld (app bundle / system / homebrew).
   rigCtldPath := cqrini.ReadString('TRX', PlatformKey('RigCtldPath'), DefaultToolPath('rigctld', '/usr/bin/rigctld'));
-  Result := ExtractFilePath(rigCtldPath) + 'rotctld';
+  //rotctld.exe next to rigctld.exe on Windows
+  Result := ExtractFilePath(rigCtldPath) + 'rotctld' + ExtractFileExt(rigCtldPath);
 end;
 
 class function TdmUtils.InFlatpak : Boolean;

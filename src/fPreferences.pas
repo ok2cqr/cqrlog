@@ -2779,11 +2779,13 @@ function TfrmPreferences.SeekExecFile(MyFile,MyExeFor:string): String;
 Begin
      Result :='';
      Label17.Caption:='NOTE: You have to give full path for program file names!';
-     {$IFDEF DARWIN}
+     {$IFDEF WINDOWS}
+     odFindBrowser.InitialDir:=GetEnvironmentVariable('ProgramFiles');
+     {$ELSE}{$IFDEF DARWIN}
      odFindBrowser.InitialDir:='/usr/local/bin';
      {$ELSE}
      odFindBrowser.InitialDir:='/usr/bin';
-     {$ENDIF}
+     {$ENDIF}{$ENDIF}
      odFindBrowser.FileName:=MyFile;
      odFindBrowser.Title:=MyExeFor;
      if odFindBrowser.Execute then
@@ -2873,11 +2875,13 @@ end;
 
 procedure TfrmPreferences.edtWebBrowserClick(Sender: TObject);
 Begin
-  {$IFDEF DARWIN}
+  {$IFDEF WINDOWS}
+  odFindBrowser.InitialDir:=GetEnvironmentVariable('ProgramFiles');
+  {$ELSE}{$IFDEF DARWIN}
   odFindBrowser.InitialDir:='/usr/local/bin';
   {$ELSE}
   odFindBrowser.InitialDir:='/usr/bin';
-  {$ENDIF}
+  {$ENDIF}{$ENDIF}
   if odFindBrowser.Execute then
         edtWebBrowser.Text := odFindBrowser.Filename;
 end;
