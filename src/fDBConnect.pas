@@ -93,7 +93,7 @@ var
 implementation
 {$R *.lfm}
 
-uses dData, dUtils, fNewLog, fDbSqlSel, dSqlSchema, uSqlDialect, fCopyToSqlite;
+uses dData, dUtils, fNewLog, {$IFNDEF WINDOWS}fDbSqlSel,{$ENDIF} dSqlSchema, uSqlDialect, fCopyToSqlite;
 
 { TfrmDBConnect }
 
@@ -690,7 +690,8 @@ var
 begin
   tmrAutoConnect.Enabled := False;
 
-  //the first-run question is about MySQL
+  //the first-run question is about MySQL (none on Windows: SQLite only)
+  {$IFNDEF WINDOWS}
   if AskForDB and (DbBackend = dbMySQL) then
   begin
     //a new installation answered it already, before the connections were
@@ -733,6 +734,7 @@ begin
       FreeAndNil(frmDbSqlSel);
 
   end;
+  {$ENDIF}
   if (not OpenFromMenu) and Connect then
                                         btnConnect.Click;
   if btnOpenLog.Enabled then

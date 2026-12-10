@@ -396,7 +396,7 @@ implementation
 
 uses dUtils, dDXCC, fMain, fWorking, fUpgrade, fImportProgress, fNewQSO, dDXCluster, uMyIni,
      fTRXControl, fRotControl, uVersion, dLogUpload, fDbError, fLogUploadStatus, dMembership, dSqlUserData, dSqlUpload, dSqlQsl, dSqlRef, dSqlStat, dSqlImpExp, dSqlQso, dSqlSchema, uDebugLog,
-     uDbUtils, fDbSqlSel{$IFDEF UNIX}, BaseUnix{$ENDIF};
+     uDbUtils{$IFNDEF WINDOWS}, fDbSqlSel{$ENDIF}{$IFDEF UNIX}, BaseUnix{$ENDIF};
 
 procedure TdmData.CheckForDatabases;
 var
@@ -4564,11 +4564,22 @@ begin
     ForceDirectories(GetAppConfigDir(False));
     ini := TIniFile.Create(GetAppConfigDir(False)+'cqrlog_login.cfg');
     try
+      {$IFDEF WINDOWS}
+      //SQLite only: the MySQL first run needs bash, sudo and a terminal
+      DbBackend := dbSQLite;
+      if not ini.ValueExists('Login','Backend') then
+      begin
+        ini.WriteString('Login','Backend',BackendToConfig(dbSQLite));
+        //the first log opens by itself, as after the first-run dialog
+        ini.WriteBool('Login','SqliteAutoOpen',True)
+      end;
+      {$ELSE}
       //neither a backend nor a MySQL login: a new installation
       if not (ini.ValueExists('Login','Backend') or ini.ValueExists('Login','SaveToLocal')) then
         AskForBackend(ini)
       else
         DbBackend := BackendFromConfig(ini.ReadString('Login','Backend',''));
+      {$ENDIF}
       if DbBackend = dbSQLite then
         fSqliteFile := ini.ReadString('Login','SqliteFile','')
     finally
@@ -4585,6 +4596,9 @@ end;
 //this time and asks again next time.
 procedure TdmData.AskForBackend(ini : TIniFile);
 begin
+  {$IFDEF WINDOWS}
+  DbBackend := dbSQLite
+  {$ELSE}
   Application.CreateForm(TfrmDbSqlSel, frmDbSqlSel);
   frmDbSqlSel.Early := True;
   frmDbSqlSel.ShowModal;
@@ -4603,6 +4617,7 @@ begin
     DbBackend := dbMySQL;
     ini.WriteString('Login','Backend',BackendToConfig(dbMySQL))
   end
+  {$ENDIF}
 end;
 
 //one place that decides which connection class the backend uses; the SQLite
