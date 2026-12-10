@@ -19,9 +19,9 @@ program coretests;
 uses
   {$IFDEF UNIX}cthreads,{$ENDIF}
   Classes, SysUtils, consoletestrunner,
-  uScpIndex, uWinKeyerProtocol, uCWDevice, uCWWinKeyer, uCWMacros, uBandPlan, uLocator, uHamQTHApi, uQRZApi, uSunPosition, uAdifTag, uSqlDialect, uSqliteSchema, uSqliteConnection, uDbCopy, uSqliteLogFile, uCallKeyList,
+  uScpIndex, uWinKeyerProtocol, uCWDevice, uCWWinKeyer, uCWMacros, uBandPlan, uLocator, uHamQTHApi, uQRZApi, uSunPosition, uAdifTag, uSqlDialect, uSqliteSchema, uSqliteConnection, uDbCopy, uSqliteLogFile, uCallKeyList, uCommandLine,
   tScpLookup, tWinKeyerProtocol, tCWMacroExpansion, tBandLookup, tLocatorMath, tHamQTHApi, tQRZApi, tSunPosition,
-  tAdifTag, tSqlDialect, tSqliteSchema, tSqliteLogFile, tSqliteTransactions, tSqliteDialectSql, tSqliteLogList, tCallKeyList;
+  tAdifTag, tSqlDialect, tSqliteSchema, tSqliteLogFile, tSqliteTransactions, tSqliteDialectSql, tSqliteLogList, tCallKeyList, tCommandLine;
 
 type
   TCoreTestRunner = class(TTestRunner)
