@@ -49,7 +49,7 @@ implementation
 {$R *.lfm}
 
 { TfrmExportProgress }
-uses dUtils, dData, dSqlUserData, dSqlImpExp, uMyIni, dDXCC, uVersion, dSatellite;
+uses dUtils, dData, dSqlUserData, dSqlImpExp, uMyIni, dDXCC, uVersion, dSatellite, uTarGz;
 
 procedure TfrmExportProgress.FormCreate(Sender: TObject);
 begin
@@ -587,10 +587,8 @@ begin   //TfrmExportProgress
 
       if cqrini.ReadBool('Backup','Compress',True) then
       begin
-        chdir(dir);
-        dmUtils.ExecuteCommand('tar -cvzf ' + ChangeFileExt(FileName,'.tar.gz') + ' ' +
-                               FileName);
         tmp := ChangeFileExt(FileName,'.tar.gz');
+        WriteTarGz(Dir + tmp, Dir + FileName);
 
         CopyFile(Dir + tmp,FirstBackupPath+tmp);
 
