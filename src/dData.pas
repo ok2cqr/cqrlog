@@ -396,7 +396,7 @@ implementation
 
 uses dUtils, dDXCC, fMain, fWorking, fUpgrade, fImportProgress, fNewQSO, dDXCluster, uMyIni,
      fTRXControl, fRotControl, uVersion, dLogUpload, fDbError, fLogUploadStatus, dMembership, dSqlUserData, dSqlUpload, dSqlQsl, dSqlRef, dSqlStat, dSqlImpExp, dSqlQso, dSqlSchema, uDebugLog,
-     uDbUtils, fDbSqlSel;
+     uDbUtils, fDbSqlSel{$IFDEF UNIX}, BaseUnix{$ENDIF};
 
 procedure TdmData.CheckForDatabases;
 var
@@ -1572,6 +1572,36 @@ begin
  end; }
 end;
 
+//one line about the system for the debug output
+function OperatingSystemInfo : String;
+{$IFDEF UNIX}
+var
+  f : TextFile;
+  u : UtsName;
+{$ENDIF}
+begin
+  {$IFDEF WINDOWS}
+  Result := Trim(Format('Windows %d.%d build %d %s',
+                        [Win32MajorVersion, Win32MinorVersion, Win32BuildNumber, Win32CSDVersion]))
+  {$ELSE}
+  Result := '';
+  if FileExists('/proc/version') then
+  try
+    AssignFile(f, '/proc/version');
+    Reset(f);
+    try
+      ReadLn(f, Result)
+    finally
+      CloseFile(f)
+    end
+  except
+    Result := ''
+  end;
+  if (Result = '') and (fpUname(u) = 0) then
+    Result := u.Sysname + ' ' + u.Release + ' ' + u.Version + ' ' + u.Machine
+  {$ENDIF}
+end;
+
 procedure TdmData.DataModuleCreate(Sender: TObject);
 var
   lib    : String;
@@ -1579,8 +1609,6 @@ var
   c      : TConnectionName;
   MySQLVer : String;
   param    : String;
-  AProcess: TProcess;
-  AStringList: TStringList;
 
 begin
   InitCriticalSection(csPreviousQSO);
@@ -1603,22 +1631,7 @@ begin
    end;
   Writeln('');
 
-  Writeln('OS:');
-  AProcess := TProcess.Create(nil);
-  AStringList := TStringList.Create;
-  Try
-  AProcess.Executable := 'cat';
-  AProcess.Parameters.Add('/proc/version');
-  AProcess.Options := AProcess.Options + [poWaitOnExit, poUsePipes];
-  AProcess.Execute;
-  AStringList.LoadFromStream(AProcess.Output);
-  for i:=0 to pred(AStringList.Count) do
-    writeln(AStringList[i]);
-  except
-    writeln('Could not get Linux version! [tried: cat /proc/version]');
-  end;
-  AStringList.Free;
-  AProcess.Free;
+  Writeln('OS: ', OperatingSystemInfo);
 
   if fDebugLevel>0 then
   begin

@@ -259,6 +259,10 @@ type
     function  PrepareProcess(AProcess : TProcess; const CommandLine : String;
                 const ExtraArgs : array of String; OnHost : Boolean = False;
                 const Placeholder : String = ''; const Value : String = '') : Boolean;
+    //BaseName.sh, BaseName.cmd on Windows: the scripts users put in the config dir
+    function  ScriptFile(const BaseName : String) : String;
+    //a shell script by bash, a .cmd by cmd.exe; does not wait
+    procedure RunScript(const FileName : String; const Args : array of String);
     procedure RunProgram(const CommandLine : String; const ExtraArgs : array of String;
                 Wait : Boolean = False);
     function  CommandExists(const CommandLine : String) : Boolean;
@@ -380,7 +384,7 @@ implementation
 { TdmUtils }
 uses dData, dDXCC, fEnterFreq, fTRXControl, uMyini, fNewQSO, uVersion, fContest, dSqlRef, dSqlStat, uHamQTHApi, uQRZApi,
   uCommandLine, LCLIntf,
-  uCWMacros, uSqlDialect;
+  uCWMacros, uSqlDialect{$IFDEF WINDOWS}, uWinComPorts{$ENDIF};
 
 function TdmUtils.LetterFromMode(mode: string): string;
 begin
@@ -2537,8 +2541,15 @@ var
 begin
   AProcess := TProcess.Create(nil);
   try
+    {$IFDEF WINDOWS}
+    AProcess.Executable  := 'taskkill';
+    AProcess.Parameters.Add('/F');
+    AProcess.Parameters.Add('/IM');
+    AProcess.Parameters.Add('xplanet.exe');
+    {$ELSE}
     AProcess.Executable  := 'killall';
     AProcess.Parameters.Add('xplanet');
+    {$ENDIF}
     AProcess.Options := [poNoConsole, poNewProcessGroup];
     if dmData.DebugLevel>=1 then Writeln('AProcess.Executable: ',AProcess.Executable,' Parameters: ',AProcess.Parameters.Text);
     AProcess.Execute;
@@ -3130,6 +3141,41 @@ begin
     end;
     if Wait then
       AProcess.Options := AProcess.Options + [poWaitOnExit];
+    AProcess.Execute
+  finally
+    AProcess.Free
+  end
+end;
+
+function TdmUtils.ScriptFile(const BaseName : String) : String;
+begin
+  {$IFDEF WINDOWS}
+  Result := BaseName + '.cmd'
+  {$ELSE}
+  Result := BaseName + '.sh'
+  {$ENDIF}
+end;
+
+procedure TdmUtils.RunScript(const FileName : String; const Args : array of String);
+var
+  AProcess : TProcess;
+  i : Integer;
+begin
+  AProcess := TProcess.Create(nil);
+  try
+    {$IFDEF WINDOWS}
+    AProcess.Executable := 'cmd.exe';
+    AProcess.Parameters.Add('/C');
+    AProcess.Options := [poNoConsole];
+    {$ELSE}
+    AProcess.Executable := 'bash';
+    {$ENDIF}
+    //one parameter: the config dir may contain spaces
+    AProcess.Parameters.Add(FileName);
+    for i := 0 to High(Args) do
+      AProcess.Parameters.Add(Args[i]);
+    if dmData.DebugLevel>=1 then
+      Writeln('AProcess.Executable: ',AProcess.Executable,' Parameters: ',AProcess.Parameters.Text);
     AProcess.Execute
   finally
     AProcess.Free
@@ -4763,6 +4809,9 @@ procedure TdmUtils.GetSerialPorts(Ports : TStringList);
 
 begin
   Ports.Clear;
+  {$IFDEF WINDOWS}
+  ReadWindowsComPorts(Ports);
+  {$ELSE}
   {$IFDEF DARWIN}
   ScanGlob('/dev/cu.*');                 // macOS - call-out devices (use cu.* for outgoing)
   {$ELSE}
@@ -4772,6 +4821,7 @@ begin
   ScanGlob('/dev/ttyAM*');               // some ARM UARTs
   ScanGlob('/dev/ttyAMA*');              // Raspberry Pi UART
   ScanGlob('/dev/serial/by-id/*');       // stable names independent of plug order
+  {$ENDIF}
   {$ENDIF}
 end;
 

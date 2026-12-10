@@ -1643,7 +1643,7 @@ begin
   BringToFront;
   if not StartRun then
    Begin   //run "when cqrlog is starting" -script
-    RunST('start.sh');
+    RunST('start');
     StartRun := true;
    end;
 end;
@@ -4206,9 +4206,9 @@ begin
     else
       CreateAutoBackup()
   end;
-  if FileExists(dmData.HomeDir + 'stop.sh') then
+  if FileExists(dmData.HomeDir + dmUtils.ScriptFile('stop')) then
   begin
-    RunST('stop.sh'); //run "when cqrlog is closing" -script
+    RunST('stop'); //run "when cqrlog is closing" -script
     sleep(1000) //give scirpt time to use rigctld if that is needed
   end;
   if  AnyRemoteOn then DisableRemoteMode;
@@ -7415,27 +7415,16 @@ end;
 
 procedure TfrmNewQSO.RunST(script: String);   //run start stop script
 var
-   AProcess: TProcess;
+  FileName : String;
 begin
-  if not FileExists(dmData.HomeDir + script) then
-  exit;
-  AProcess := TProcess.Create(nil);
-  try
-    AProcess.Executable := 'bash';
-    //one parameter: the config dir may contain spaces
-    AProcess.Parameters.Add(dmData.HomeDir + script);
-    if dmData.DebugLevel>=1 then Writeln('AProcess.Executable: ',AProcess.Executable,' Parameters: ',AProcess.Parameters.Text);
-    AProcess.Execute
-  finally
-    AProcess.Free
-  end
+  FileName := dmData.HomeDir + dmUtils.ScriptFile(script);
+  if FileExists(FileName) then
+    dmUtils.RunScript(FileName, [])
 end;
 
 procedure TfrmNewQSO.RunVK(key_pressed: String);
-const
-  cVoiceKeyer = 'voice_keyer/voice_keyer.sh';
 var
-   AProcess: TProcess;
+  VoiceKeyer : String;
 begin
   if cqrini.ReadBool('TRX' + frmTRXControl.RigInUse, dmUtils.PlatformKey('RigVoice'), False) then ///use Hamlib's \send_voice command instead.
   Begin
@@ -7443,20 +7432,9 @@ begin
     exit;
   end;
 
-  if not FileExists(dmData.HomeDir + cVoiceKeyer) then 
-  exit;
-  
-  AProcess := TProcess.Create(nil);
-  try
-    AProcess.Executable := 'bash';
-    AProcess.Parameters.Clear;
-    AProcess.Parameters.Add(dmData.HomeDir + cVoiceKeyer);
-    AProcess.Parameters.Add(key_pressed);
-    if dmData.DebugLevel>=1 then Writeln('AProcess.Executable: ',AProcess.Executable,' Parameters: ',AProcess.Parameters.Text);
-    AProcess.Execute
-  finally
-    AProcess.Free
-  end
+  VoiceKeyer := dmData.HomeDir + dmUtils.ScriptFile('voice_keyer' + PathDelim + 'voice_keyer');
+  if FileExists(VoiceKeyer) then
+    dmUtils.RunScript(VoiceKeyer, [key_pressed])
 end;
 
 procedure TfrmNewQSO.InitializeCW;
