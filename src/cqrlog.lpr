@@ -1,9 +1,10 @@
 program cqrlog;
 
 {$mode objfpc}{$H+}
+{$IFDEF WINDOWS}{$APPTYPE GUI}{$ENDIF}
 uses
   uQtWorkaround,
-  cmem,cthreads,uScrollBars,
+  {$IFDEF UNIX}cmem,cthreads,{$ENDIF}uScrollBars,
   Interfaces, // this includes the LCL widgetset
   Forms, sysutils, Classes, fMain, fPreferences, dUtils, fNewQSO, dialogs,
   fChangeLocator, fChangeOperator, dData, dDXCC, fMarkQSL, fDXCCStat, fSort,
@@ -32,16 +33,43 @@ uses
 var
   Splash : TfrmSplash;
 
-{$IFDEF WINDOWS}{$R cqrlog.rc}{$ENDIF}
-
 {$R *.res}
 
 begin
+  //Numbers and dates go into SQL, ADIF and the hamlib protocol as text, so the
+  //separators must not follow the user's locale (Windows loads it; on Unix
+  //these are the FPC defaults already). ShortDateFormat is set in dData.
+  FormatSettings.DecimalSeparator  := '.';
+  FormatSettings.ThousandSeparator := ',';
+  FormatSettings.DateSeparator     := '-';
+  FormatSettings.TimeSeparator     := ':';
+  FormatSettings.ShortTimeFormat   := 'hh:nn';
+  FormatSettings.LongTimeFormat    := 'hh:nn:ss';
+
+  Application.CaseSensitiveOptions:=False;
+
+  {$IFDEF WINDOWS}
+  //a GUI exe has no stdout; every Writeln would fail with I/O error 103.
+  //--debug output goes to a file in the config dir, otherwise nowhere
+  if not IsConsole then
+  begin
+    if Application.HasOption('debug') then
+    begin
+      ForceDirectories(GetAppConfigDir(False));
+      AssignFile(Output, GetAppConfigDir(False)+'cqrlog-console.log')
+    end
+    else
+      AssignFile(Output, 'NUL');
+    Rewrite(Output);
+    AssignFile(ErrOutput, 'NUL');
+    Rewrite(ErrOutput)
+  end;
+  {$ENDIF}
+
   // Fix default BidiMode
   // see http://bugs.freepascal.org/view.php?id=22044
   Application.BidiMode:= bdLeftToRight;
 
-  Application.CaseSensitiveOptions:=False;
   if ((Application.HasOption('v','version')) or (Application.HasOption('h','help'))) then
      Begin
         Writeln('Cqrlog Ver:',cVERSION,' Date:',cBUILD_DATE);

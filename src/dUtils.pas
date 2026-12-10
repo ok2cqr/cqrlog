@@ -19,7 +19,7 @@ uses
   Classes, SysUtils, LResources, Forms, Controls, Dialogs, StdCtrls, iniFiles,
   DBGrids, aziloc, azidis3, process, DB, sqldb, Grids, Buttons, spin, colorbox,
   Menus, Graphics, Math, LazHelpHTML, lNet, DateUtils, fileutil, httpsend,
-  sqlscript, BaseUnix, Unix, LazFileUtils, LazUTF8, RegExpr,
+  sqlscript, {$IFDEF UNIX}BaseUnix, Unix,{$ENDIF} LazFileUtils, LazUTF8, RegExpr,
   laz2_XMLRead, laz2_DOM, fpjson,jsonparser,StrUtils, Themes, uBandPlan,
   uLocator;
 
@@ -1103,15 +1103,23 @@ begin
 end;
 
 function TdmUtils.GetDateTime(delta: currency): TDateTime;
+{$IFDEF UNIX}
 var
   tv: ttimeval;
   res: longint;
+{$ENDIF}
 begin
   if dmUtils.SysUTC then
   begin
+    {$IFDEF UNIX}
     fpgettimeofday(@tv, nil);
     res := tv.tv_sec;
     Result := (res / 86400) + 25569.0;  // Same line as used in Unixtodatetime
+    {$ELSE}
+    //Windows asks for the time zone on every call, so this follows DST;
+    //whole seconds as above
+    Result := UnixToDateTime(DateTimeToUnix(LocalTimeToUniversal(Now)));
+    {$ENDIF}
     if delta <> 0 then
       Result := Result - (delta / 24);
   end

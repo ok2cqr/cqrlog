@@ -7,7 +7,7 @@ interface
 uses
   Classes, SysUtils, FileUtil, LResources, Forms, Controls, Graphics, Dialogs,
   StdCtrls, maskedit, ColorBox, Menus, ExtCtrls, Grids, StrUtils,
-  process, Types, iniFiles, LCLType, ComCtrls, dateutils, BaseUnix;
+  process, Types, iniFiles, LCLType, ComCtrls, dateutils{$IFDEF UNIX}, BaseUnix{$ENDIF};
 
 type
 
@@ -2445,7 +2445,7 @@ var
             Writeln(f,'exit');
         CloseFile(f);
         if LocalDbg then Writeln('Next chmod script');
-        fpChmod (dmData.HomeDir+C_MY_SCRIPT,&777);
+        {$IFDEF UNIX}fpChmod (dmData.HomeDir+C_MY_SCRIPT,&777);{$ENDIF}
 
 
     if LocalDbg then Writeln('Next run script');

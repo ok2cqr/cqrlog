@@ -19,7 +19,7 @@ uses
   Classes, SysUtils, LResources, Forms, Controls, Graphics, Dialogs, ExtCtrls,
   DBGrids, StdCtrls, Buttons, ComCtrls, Grids, inifiles,
   LCLType, httpsend, Menus, ActnList, process, db,
-  uCWKeying, ipc, baseunix, dLogUpload, blcksock, dateutils,
+  uCWKeying, {$IFDEF UNIX}ipc, baseunix,{$ENDIF} dLogUpload, blcksock, dateutils,
   fMonWsjtx, fWorkedGrids,fPropDK0WCY, fAdifImport, RegExpr,
   FileUtil, LazFileUtils, sqldb, strutils;
 
@@ -2003,6 +2003,7 @@ begin
 end;
 
 procedure TfrmNewQSO.tmrFldigiTimer(Sender: TObject);
+{$IFDEF UNIX}
     type
       PMyMsgBuf = ^TMyMsgBuf;
       TMyMsgBuf = record
@@ -2164,6 +2165,13 @@ begin
  end; //else fldigixmlrpc
 
 end;
+{$ELSE}
+begin
+  //no SysV message queues on Windows: fldigi only over XML-RPC
+  if FldigiXmlRpc then
+    frmxfldigi.TimTime
+end;
+{$ENDIF}
 
 procedure TfrmNewQSO.tmrADIFTimer(Sender: TObject);
 var

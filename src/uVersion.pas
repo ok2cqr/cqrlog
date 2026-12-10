@@ -21,6 +21,9 @@ const
   {$IFDEF LCLCocoa}
   cVERSION    = cVersionBase+'Cocoa';
   {$ENDIF}
+  {$IFDEF LCLWin32}
+  cVERSION    = cVersionBase+'Win';
+  {$ENDIF}
 
   cMAJOR      = 3;
   cMINOR      = 4;
