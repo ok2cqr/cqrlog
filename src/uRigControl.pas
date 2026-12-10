@@ -839,7 +839,7 @@ begin
        Begin
         if DebugMode then
            Write(LineEnding+'Poll Sending:'+s[1]+' '+s[2]+' '+s[3]+LineEnding);
-        RigctldConnect.SendMessage(s[1]+' '+s[2]+' '+s[3]+LineEnding);
+        RigctldConnect.SendMessage(s[1]+' '+s[2]+' '+s[3]+#10);
        end
       else
         Begin
@@ -848,7 +848,7 @@ begin
               if DebugMode and (s[f]<>'') then
                  Write(LineEnding+'Poll Sending:'+s[f]+LineEnding);
               if s[f]<>'' then
-                          RigctldConnect.SendMessage(s[f]+LineEnding);
+                          RigctldConnect.SendMessage(s[f]+#10);
               sleep(2);
             end;
         end;
