@@ -1028,7 +1028,7 @@ begin
   try
     prg := cqrini.ReadString('ExtView', dmUtils.PlatformKey('txt'), '');
     if prg<>'' then
-      dmUtils.RunOnBackground(prg + ' ' + AnsiQuotedStr(OtF, '"'))
+      dmUtils.RunProgram(prg, [OtF])
      else ShowMessage('No external text viewer defined!'+#10+'See: prefrences/External viewers');
   finally
    //done

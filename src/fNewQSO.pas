@@ -7416,25 +7416,14 @@ end;
 procedure TfrmNewQSO.RunST(script: String);   //run start stop script
 var
    AProcess: TProcess;
-   index     : integer;
-   paramList : TStringList;
 begin
   if not FileExists(dmData.HomeDir + script) then
   exit;
   AProcess := TProcess.Create(nil);
   try
     AProcess.Executable := 'bash';
-    index:=0;
-    paramList := TStringList.Create;
-    paramList.Delimiter := ' ';
-    paramList.DelimitedText := dmData.HomeDir + script;
-    AProcess.Parameters.Clear;
-    while index < paramList.Count do
-    begin
-      AProcess.Parameters.Add(paramList[index]);
-      inc(index);
-    end;
-    paramList.Free;
+    //one parameter: the config dir may contain spaces
+    AProcess.Parameters.Add(dmData.HomeDir + script);
     if dmData.DebugLevel>=1 then Writeln('AProcess.Executable: ',AProcess.Executable,' Parameters: ',AProcess.Parameters.Text);
     AProcess.Execute
   finally
@@ -7826,8 +7815,8 @@ begin
   cbOffline.Enabled     := False;
   btnSave.Enabled       := False;  //disable manual saving when remote is on
   tmrADIF.Interval      := 250;    //rate to read qsos from UDP (msec)
-  if run and FileExists(ExtractWord(1,path,[' '])) then
-    dmUtils.RunOnBackground(AnsiQuotedStr(path, '"'))
+  if run and dmUtils.CommandExists(path) then
+    dmUtils.RunProgram(path, [])
 end;
 
 

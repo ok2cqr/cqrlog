@@ -568,9 +568,8 @@ end;
 procedure TdmDXCluster.RunCallAlertCmd(call,band,mode,freq,freeText : String);
 var
   AProcess : TProcess;
-  paramList :TStringList;
-  index     :integer;
-  cmd      : String;
+  i        : Integer;
+  cmd, arg : String;
 begin
   cmd := cqrini.ReadString('DXCluster', dmUtils.PlatformKey('AlertCmd'), '');
 
@@ -578,39 +577,23 @@ begin
   begin
     AProcess := TProcess.Create(nil);
     try
-      cmd := StringReplace(cmd,'$CALLSIGN',call,[rfReplaceAll, rfIgnoreCase]);
-      cmd := StringReplace(cmd,'$BAND',band,[rfReplaceAll, rfIgnoreCase]);
-      cmd := StringReplace(cmd,'$MODE',mode,[rfReplaceAll, rfIgnoreCase]);
-      cmd := StringReplace(cmd,'$FREQ',freq,[rfReplaceAll, rfIgnoreCase]);
-      cmd := StringReplace(cmd,'$MSG',freeText,[rfReplaceAll, rfIgnoreCase]);
-      index:=0;
-      paramList := TStringList.Create;
-      try
-        paramList.Delimiter := ' ';
-        paramList.DelimitedText := cmd;
-        //a command of nothing but separators splits into no words at all, and
-        //this runs on a cluster worker -- paramList[0] would take the thread down
-        if paramList.Count = 0 then
-        begin
-          if dmData.DebugLevel>=1 then
-            Writeln('AProcess.Executable: alert command is empty after splitting');
-          exit
-        end;
-        if not  FileExists(paramList[0]) then
-         begin
-           if dmData.DebugLevel>=1 then
-                           Writeln('AProcess.Executable: ', paramList[0],' Not found!');
-           exit;
-         end;
-        AProcess.Parameters.Clear;
-        while index < paramList.Count do
-        begin
-          if (index = 0) then AProcess.Executable := paramList[index]
-            else AProcess.Parameters.Add(paramList[index]);
-          inc(index);
-        end;
-      finally
-        paramList.Free
+      //split first, fill in the values after: a $MSG with spaces is one
+      //argument and a program path with spaces stays whole
+      if not dmUtils.PrepareProcess(AProcess, cmd, []) then
+      begin
+        if dmData.DebugLevel>=1 then
+          Writeln('AProcess.Executable: ', AProcess.Executable,' Not found!');
+        exit
+      end;
+      for i := 0 to AProcess.Parameters.Count-1 do
+      begin
+        arg := AProcess.Parameters[i];
+        arg := StringReplace(arg,'$CALLSIGN',call,[rfReplaceAll, rfIgnoreCase]);
+        arg := StringReplace(arg,'$BAND',band,[rfReplaceAll, rfIgnoreCase]);
+        arg := StringReplace(arg,'$MODE',mode,[rfReplaceAll, rfIgnoreCase]);
+        arg := StringReplace(arg,'$FREQ',freq,[rfReplaceAll, rfIgnoreCase]);
+        arg := StringReplace(arg,'$MSG',freeText,[rfReplaceAll, rfIgnoreCase]);
+        AProcess.Parameters[i] := arg
       end;
       if dmData.DebugLevel>=1 then Writeln('AProcess.Executable: ',AProcess.Executable,' Parameters: ',AProcess.Parameters.Text);
       AProcess.Execute

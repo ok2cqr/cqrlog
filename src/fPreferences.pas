@@ -2130,14 +2130,15 @@ begin
 
   case rgProjection.ItemIndex of
     0: proj := '';
-    1: proj := ' -projection azimuthal -background ' + dmData.HomeDir +
-        'xplanet' + PathDelim + 'bck.png';
+    1: proj := ' -projection azimuthal -background "' + dmData.HomeDir +
+        'xplanet' + PathDelim + 'bck.png"';
     2: proj := ' -projection azimuthal';
     3: proj := ' -projection rectangular';
   end; //case
 
-  cmd :=' -config ' + dmData.HomeDir +
-    'xplanet' + PathDelim + 'geoconfig -window ' + myloc +
+  //quoted: the home dir may contain spaces
+  cmd :=' -config "' + dmData.HomeDir +
+    'xplanet' + PathDelim + 'geoconfig" -window ' + myloc +
     ' -glare 28 -light_time -range 2.5 ' + wait + ' ' + geom +
     ' -window_title "CQRLOG - xplanet" ' + proj;
   AProcess := TProcess.Create(nil);

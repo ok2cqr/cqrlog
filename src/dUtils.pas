@@ -252,7 +252,16 @@ type
     procedure AddBandsToStatGrid(g:TStringGrid);
     procedure ShowStatistic(ref_adif:Word; var old_stat_adif:Word; g:TStringGrid; call:String='');
     procedure OpenWithDesktop(const Target : String);
-    procedure SetupHostProcess(AProcess : TProcess; ParamList : TStrings);
+    //Executable and parameters from a command line of the settings; a path
+    //with spaces stays whole, ExtraArgs (file names) are never split.
+    //OnHost: a host tool (tqsl, xplanet) run through flatpak-spawn in Flatpak.
+    //False when the program was not found.
+    function  PrepareProcess(AProcess : TProcess; const CommandLine : String;
+                const ExtraArgs : array of String; OnHost : Boolean = False;
+                const Placeholder : String = ''; const Value : String = '') : Boolean;
+    procedure RunProgram(const CommandLine : String; const ExtraArgs : array of String;
+                Wait : Boolean = False);
+    function  CommandExists(const CommandLine : String) : Boolean;
 
     function  BandFromArray(tmp:Currency):string;
     function  MyDefaultBrowser:String;
@@ -370,6 +379,7 @@ implementation
 
 { TdmUtils }
 uses dData, dDXCC, fEnterFreq, fTRXControl, uMyini, fNewQSO, uVersion, fContest, dSqlRef, dSqlStat, uHamQTHApi, uQRZApi,
+  uCommandLine, LCLIntf,
   uCWMacros, uSqlDialect;
 
 function TdmUtils.LetterFromMode(mode: string): string;
@@ -2494,32 +2504,27 @@ begin
   end;
   case cqrini.ReadInteger('xplanet', 'project', 0) of
     0: proj := '';
-    1: proj := ' -projection azimuthal -background ' + dmData.HomeDir +
-        'xplanet' + PathDelim + 'bck.png';
+    1: proj := ' -projection azimuthal -background "' + dmData.HomeDir +
+        'xplanet' + PathDelim + 'bck.png"';
     2: proj := ' -projection azimuthal';
     3: proj := ' -projection rectangular';
   end; //case
   wait := '-wait ' + cqrini.ReadString('xplanet', 'refresh', '5');
-  Result := Result + ' -config ' + dmData.HomeDir +
-    'xplanet' + PathDelim + 'geoconfig  -glare 28 ' + '-light_time -range 2.5 ' +
+  //quoted: the home dir may contain spaces
+  Result := Result + ' -config "' + dmData.HomeDir +
+    'xplanet' + PathDelim + 'geoconfig"  -glare 28 ' + '-light_time -range 2.5 ' +
     wait + ' ' + geom + ' -window_title "CQRLOG - xplanet"' + myloc + proj
 end;
 
 procedure TdmUtils.RunXplanet;
 var
   AProcess: TProcess;
-  paramList :TStringList;
 begin
   if dmData.DebugLevel>=1 then Writeln('RunXplanet - start');
   if (GetXplanetCommand = '') then exit;
   AProcess := TProcess.Create(nil);
   try
-    paramList := TStringList.Create;
-    paramList.Delimiter := ' ';
-    paramList.DelimitedText := GetXplanetCommand;
-    SetupHostProcess(AProcess, paramList);
-    paramList.Free;
-    if dmData.DebugLevel>=1 then Writeln('AProcess.Executable: ',AProcess.Executable,' Parameters: ',AProcess.Parameters.Text);
+    PrepareProcess(AProcess, GetXplanetCommand, [], True);
     AProcess.Execute;
   finally
     AProcess.Free;
@@ -2998,31 +3003,8 @@ begin
 end;
 
 procedure TdmUtils.ExecuteCommand(cmd: string);
-var
-  AProcess: TProcess;
-  index     :integer;
-  paramList : TStringList;
 begin
-  AProcess := TProcess.Create(nil);
-  try
-    index:=0;
-    paramList := TStringList.Create;
-    paramList.Delimiter := ' ';
-    paramList.DelimitedText := cmd;
-    AProcess.Parameters.Clear;
-    while index < paramList.Count do
-    begin
-      if (index = 0) then AProcess.Executable := paramList[index]
-        else AProcess.Parameters.Add(paramList[index]);
-      inc(index);
-    end;
-    paramList.Free;
-    if dmData.DebugLevel>=1 then Writeln('AProcess.Executable: ',AProcess.Executable,' Parameters: ',AProcess.Parameters.Text);
-    AProcess.Options := AProcess.Options + [poWaitOnExit];
-    AProcess.Execute
-  finally
-    AProcess.Free
-  end;
+  RunProgram(cmd, [], True)
 end;
 
 function TdmUtils.CallTrim(call: string): string;
@@ -3080,39 +3062,86 @@ begin
 end;
 
 procedure TdmUtils.RunOnBackground(path: string);
-var
-  AProcess: TProcess;
-  index     :integer;
-  paramList : TStringList;
 begin
- if dmData.DebugLevel>=1 then Writeln('RunOnBackground start ',path);
-  if (path = '') then  exit;
-  //following will fail if exec does not have full path or exec is not in current directory!
-  //this could be fixed by using getEnv('PATH') for search, but adding "Dos" unit that is then neeed (laz 2.0.12)
-  //breaks all FindFIle searches in other procedures (fpc bug or property?)
-  //Easy Fix will be to require full path at preferences/External Viewers   (OH1KH 2021.05.21)
+  if dmData.DebugLevel>=1 then Writeln('RunOnBackground start ',path);
+  RunProgram(path, [])
+end;
 
+//a name with a directory must exist, a bare name is looked up on PATH
+//(with .exe on Windows)
+function ResolveProgramPath(const Name : String) : String;
+begin
+  if ExtractFilePath(Name) <> '' then
+  begin
+    if FileExists(Name) then
+      Result := Name
+    else
+      Result := ''
+  end
+  else
+    Result := FindDefaultExecutablePath(Name)
+end;
+
+function TdmUtils.PrepareProcess(AProcess : TProcess; const CommandLine : String;
+  const ExtraArgs : array of String; OnHost : Boolean; const Placeholder, Value : String) : Boolean;
+var
+  Exe  : String;
+  Args : TStringArray;
+  i    : Integer;
+begin
+  AProcess.Parameters.Clear;
+  if OnHost and InFlatpak then
+  begin
+    //the sandbox cannot see the host's tools; flatpak-spawn finds them there
+    Args := SplitCommandLine(CommandLine);
+    if Placeholder <> '' then
+      Args := SubstituteArg(Args, Placeholder, Value);
+    AProcess.Executable := 'flatpak-spawn';
+    AProcess.Parameters.Add('--host');
+    Result := Length(Args) > 0
+  end
+  else begin
+    Result := ResolveCommandLine(CommandLine, @ResolveProgramPath, Exe, Args);
+    if Placeholder <> '' then
+      Args := SubstituteArg(Args, Placeholder, Value);
+    AProcess.Executable := Exe
+  end;
+  for i := 0 to High(Args) do
+    AProcess.Parameters.Add(Args[i]);
+  for i := 0 to High(ExtraArgs) do
+    AProcess.Parameters.Add(ExtraArgs[i]);
+  if dmData.DebugLevel>=1 then
+    Writeln('AProcess.Executable: ',AProcess.Executable,' Parameters: ',AProcess.Parameters.Text)
+end;
+
+procedure TdmUtils.RunProgram(const CommandLine : String; const ExtraArgs : array of String;
+  Wait : Boolean);
+var
+  AProcess : TProcess;
+begin
+  if Trim(CommandLine) = '' then
+    exit;
   AProcess := TProcess.Create(nil);
   try
-      index:=0;
-      paramList := TStringList.Create;
-      paramList.Delimiter := ' ';
-      paramList.DelimitedText := path;
-      AProcess.Parameters.Clear;
-      while index < paramList.Count do
-      begin
-        if (index = 0) then AProcess.Executable := paramList[index]
-          else AProcess.Parameters.Add(paramList[index]);
-        inc(index);
-      end;
-      paramList.Free;
-    if dmData.DebugLevel>=1 then
-     Writeln('AProcess.Executable: ',AProcess.Executable,' Parameters: ',AProcess.Parameters.Text);
-    if FileExists(AProcess.Executable) then AProcess.Execute
-      else if dmData.DebugLevel>=1 then writeln(AProcess.Executable,' not found!');
+    if not PrepareProcess(AProcess, CommandLine, ExtraArgs) then
+    begin
+      if dmData.DebugLevel>=1 then Writeln(CommandLine,' not found!');
+      exit
+    end;
+    if Wait then
+      AProcess.Options := AProcess.Options + [poWaitOnExit];
+    AProcess.Execute
   finally
     AProcess.Free
-  end;
+  end
+end;
+
+function TdmUtils.CommandExists(const CommandLine : String) : Boolean;
+var
+  Exe  : String;
+  Args : TStringArray;
+begin
+  Result := ResolveCommandLine(CommandLine, @ResolveProgramPath, Exe, Args)
 end;
 
 function TdmUtils.GetQRZInfo(call: string;
@@ -3458,12 +3487,11 @@ end;
 
 procedure TdmUtils.OpenWithDesktop(const Target: string);
 begin
-  {$IFDEF DARWIN}
-  // full path: RunOnBackground only starts executables it can FileExists()
-  RunOnBackground('/usr/bin/open ' + Target);
-  {$ELSE}
-  RunOnBackground('xdg-open ' + Target);
-  {$ENDIF}
+  //open on macOS, xdg-open on Linux, the shell on Windows
+  if Pos('://', Target) > 0 then
+    OpenURL(Target)
+  else
+    OpenDocument(Target)
 end;
 
 function TdmUtils.DefaultToolPath(const ToolName, LinuxDefault: string): string;
@@ -3533,31 +3561,6 @@ begin
   Result := False;
   {$ENDIF}
 end;
-
-procedure TdmUtils.SetupHostProcess(AProcess : TProcess; ParamList : TStrings);
-var
-  index : Integer;
-begin
-  //Configure AProcess from a parsed command line (ParamList[0] = executable,
-  //rest = arguments). Inside a Flatpak sandbox the bundled binaries are not the
-  //ones the user has installed (tqsl/xplanet), so run them on the host through
-  //flatpak-spawn --host. Outside Flatpak this behaves exactly as before.
-  AProcess.Parameters.Clear;
-  if InFlatpak then
-  begin
-    AProcess.Executable := 'flatpak-spawn';
-    AProcess.Parameters.Add('--host');
-    for index := 0 to ParamList.Count-1 do
-      AProcess.Parameters.Add(ParamList[index]);
-  end
-  else
-  begin
-    AProcess.Executable := ParamList[0];
-    for index := 1 to ParamList.Count-1 do
-      AProcess.Parameters.Add(ParamList[index]);
-  end;
-end;
-
 
 function TdmUtils.FindInMailCap(mime: string): string;
 const
@@ -3715,10 +3718,9 @@ begin
     SetCurrentDir(dmData.HomeDir + 'call_data' + PathDelim + call + PathDelim);
     prg := cqrini.ReadString('ExtView', PlatformKey('img'), 'eog');
     if prg = '' then
-      dmUtils.RunOnBackground(cqrini.ReadString('Program', PlatformKey('WebBrowser'), MyDefaultBrowser) +
-        ' ' + qsl)
+      RunProgram(cqrini.ReadString('Program', PlatformKey('WebBrowser'), MyDefaultBrowser), [qsl])
     else
-      dmUtils.RunOnBackground(prg + ' ' + qsl)
+      RunProgram(prg, [qsl])
   finally
     SetCurrentDir(dir)
   end;
@@ -4648,7 +4650,7 @@ begin
   if ((pos('.HTML',upcase(what))>0) or (pos('.HTM',upcase(what))>0)) //because possible "hashtag in link-problem"
     then
      Begin
-      RunOnBackground(cqrini.ReadString('Program', PlatformKey('WebBrowser'), MyDefaultBrowser) + ' ' + what);
+      RunProgram(cqrini.ReadString('Program', PlatformKey('WebBrowser'), MyDefaultBrowser), [what]);
      end
    else
     begin
@@ -4690,19 +4692,13 @@ end;
 
 procedure TdmUtils.LoadRigList(RigCtlBinaryPath : String;RigList : TStringList);
 var
-  p : TProcess;
+  RigOutput : String;
 begin
-  p := TProcess.Create(nil);
-  try
-    p.Executable := RigCtlBinaryPath;
-    p.Parameters.add('-l');
-    p.Options := p.Options + [poWaitOnExit, poUsePipes];
-    p.Execute;
-
-    RigList.LoadFromStream(p.Output);
-  finally
-    FreeAndNil(p)
-  end
+  //RunCommand reads the output while rigctl runs: with poWaitOnExit the
+  //31 kB list filled the pipe buffer (4 kB on Windows) and both waited forever
+  //the list as before even when rigctl ends with an error code
+  RunCommand(RigCtlBinaryPath, ['-l'], RigOutput, [poNoConsole]);
+  RigList.Text := RigOutput
 end;
 
 procedure TdmUtils.LoadRigListCombo(CurrentRigId : String; RigList : TStringList; RigComboBox : TComboBox);
