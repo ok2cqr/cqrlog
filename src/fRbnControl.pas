@@ -94,7 +94,7 @@ procedure TfrmRbnControl.FormShow(Sender: TObject);
 begin
   dmUtils.LoadWindowPos(self);
   LoadSources;
-  chkToBandMap.Checked := cqrini.ReadBool('RBNMonitor','ToBandMap',False);
+  chkToBandMap.Checked := cqrini.ReadBool('RBNMonitor','ToBandMap',True);
   //the status bar is the only place to see that spots arrive at all when the
   //monitor is closed and the band is quiet
   tmrStatusTimer(nil);

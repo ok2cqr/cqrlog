@@ -561,7 +561,7 @@ begin
   begin
     //restored here, not in FormShow: the thread may start before the window
     //is ever opened, and LoadConfigToThread reads this action
-    SetSendToBandMap(cqrini.ReadBool('RBNMonitor','ToBandMap',False));
+    SetSendToBandMap(cqrini.ReadBool('RBNMonitor','ToBandMap',True));
     RbnMonThread := TRBNThread.Create(True);
     RbnMonThread.FreeOnTerminate :=  False;// True; I think this causes abrt in terminate (TfrmRbnMonitor.acDisconnectExecute) because procedure has freeAndNil (does free twice)
     RbnMonThread.OnShowSpot := @SynRbnMonitor; //shows up when RBN traffic is high like IARU HF contest and connect is tried to close or filter adjusted
@@ -720,7 +720,7 @@ begin
 
   //restored in FormShow, not FormCreate, because cqrini is re-created on log switch.
   //must happen before acConnectExecute below, LoadConfigToThread reads this action
-  SetSendToBandMap(cqrini.ReadBool('RBNMonitor','ToBandMap',False));
+  SetSendToBandMap(cqrini.ReadBool('RBNMonitor','ToBandMap',True));
 
   if (FConn.State <> rcsDisconnected) or cqrini.ReadBool('RBN','AutoConnectM',False) then
      acConnectExecute(nil);
