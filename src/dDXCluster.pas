@@ -82,7 +82,7 @@ implementation
   {$R *.lfm}
 
 { TdmDXCluster }
-uses dUtils, dData, dSqlUserData, dSqlRef, dSqlStat, uMyini, fTRXControl;
+uses dUtils, dData, dSqlUserData, dSqlRef, dSqlStat, uMyini, fTRXControl, uBandPlan;
 
 { The DXCC engine used to be duplicated here in full -- its own TDxccTable
   pair built from the same two files, its own DXCCRefArray filled by the same
@@ -359,30 +359,10 @@ begin
 end;
 
 function TdmDXCluster.GetBandFromFreq(freq : string; kHz : Boolean=false): String;
-var
-  x: Integer;
-  tmp : Currency;
-  dec  : Currency;
-  band : String;
 begin
   EnterCriticalsection(csDX);
   try
-    Result := '';
-    band := '';
-    if Pos('.',freq) > 0 then
-      freq[Pos('.',freq)] := FormatSettings.DecimalSeparator;
-
-    if pos(',',freq) > 0 then
-      freq[pos(',',freq)] := FormatSettings.DecimalSeparator;
-
-    if not TextToFloat(PChar(trim(freq)),tmp, fvCurrency) then
-      exit;
-
-    if kHz then
-      tmp := tmp/1000;
-
-    Result := dmUtils.BandFromArray(tmp);
-
+    Result := BandFromFreqText(freq, dmUtils.BandFreq, kHz)
   finally
     LeaveCriticalsection(csDX)
   end

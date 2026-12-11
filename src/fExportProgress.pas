@@ -238,7 +238,7 @@ var
       if pos(',',freq) > 0 then
         freq[pos(',',freq)] := '.';
       SaveTag(dmUtils.StringToADIF('<FREQ',Freq),leng);
-      SaveTag(dmUtils.StringToADIF('<BAND',lowercase(dmUtils.GetAdifBandFromFreq(Freq))),leng);
+      SaveTag(dmUtils.StringToADIF('<BAND',lowercase(dmUtils.GetBandFromFreq(Freq))),leng);
     end;
     if ExRSTS then
       SaveTag(dmUtils.StringToADIF('<RST_SENT',ExtractWord(1,RSTS,[' '])),leng);
@@ -410,7 +410,7 @@ var
     if (ExRxFreq and ((RxFreq <> '0') and (RxFreq <> ''))) then
        begin
          SaveTag(dmUtils.StringToADIF('<FREQ_RX',RxFreq),leng);
-         SaveTag(dmUtils.StringToADIF('<BAND_RX',dmUtils.GetAdifBandFromFreq(RxFreq)),leng);
+         SaveTag(dmUtils.StringToADIF('<BAND_RX',dmUtils.GetBandFromFreq(RxFreq)),leng);
        end;
     if (ExDarcDok and (Darc_Dok <> '')) then
        SaveTag(dmUtils.StringToADIF('<DARC_DOK',Darc_Dok),leng);

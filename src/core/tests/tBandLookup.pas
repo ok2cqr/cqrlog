@@ -37,6 +37,11 @@ type
     procedure EmptyTable;
     procedure UnusedSlotsAreZero;
     procedure IndexOfBand;
+    procedure TextWithDot;
+    procedure TextWithComma;
+    procedure TextWithSpaces;
+    procedure TextInKHz;
+    procedure TextNotANumber;
   end;
 
 implementation
@@ -113,6 +118,37 @@ procedure TBandLookupTest.IndexOfBand;
 begin
   AssertEquals(0, BandIndexFromFreq(1.85, Edges));
   AssertEquals(3, BandIndexFromFreq(14.2, Edges))
+end;
+
+procedure TBandLookupTest.TextWithDot;
+begin
+  AssertEquals('20M', BandFromFreqText('14.025', Edges));
+  AssertEquals('2M', BandFromFreqText('144.300', Edges));
+  AssertEquals('160M', BandFromFreqText('2', Edges))
+end;
+
+procedure TBandLookupTest.TextWithComma;
+begin
+  AssertEquals('40M', BandFromFreqText('7,030', Edges))
+end;
+
+procedure TBandLookupTest.TextWithSpaces;
+begin
+  AssertEquals('80M', BandFromFreqText(' 3.525 ', Edges))
+end;
+
+procedure TBandLookupTest.TextInKHz;
+begin
+  AssertEquals('20M', BandFromFreqText('14025.0', Edges, True));
+  AssertEquals('40M', BandFromFreqText('7030', Edges, True))
+end;
+
+procedure TBandLookupTest.TextNotANumber;
+begin
+  AssertEquals('', BandFromFreqText('', Edges));
+  AssertEquals('', BandFromFreqText('abc', Edges));
+  AssertEquals('', BandFromFreqText('14.025,5', Edges));
+  AssertEquals('', BandFromFreqText('10.1', Edges))
 end;
 
 initialization

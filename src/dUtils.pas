@@ -314,7 +314,6 @@ type
     function  UnTarFiles(FileName,TargetDir : String) : Boolean;
     function  ExtractZipCode(qth : String; Position : Integer) : String;
     function  GetLabelBand(freq : String) : String;
-    function  GetAdifBandFromFreq(MHz : string): String;
     function  GetCWMessage(Key,call,rst_s,stx,stx_str,srx,srx_str,HisName,HelloMsg, text: String) : String;
     function  GetLastQSLUpgradeDate : TDateTime;
     function  GetLastDOKUpgradeDate : TDateTime;
@@ -452,44 +451,8 @@ begin
 end;
 
 function TdmUtils.GetBandFromFreq(MHz: string): string;
-var
-  x: integer;
-  tmp: currency;
-  Dec: currency;
-  band: string;
 begin
-  Result := '';
-  band := '';
-  if Pos('.', MHz) > 0 then
-    MHz[Pos('.', MHz)] := FormatSettings.DecimalSeparator;
-
-  if pos(',', MHz) > 0 then
-    MHz[pos(',', MHz)] := FormatSettings.DecimalSeparator;
-
-  if not TryStrToCurr(MHz, tmp) then
-    exit
-   else
-    Result := BandFromArray(tmp);
-end;
-
-function TdmUtils.GetAdifBandFromFreq(MHz: string): string;
-var
-  x: integer;
-  tmp: currency;
-  Dec: currency;
-  band: string;
-begin
-  Result := '';
-  band := '';
-  if Pos('.', MHz) > 0 then
-    MHz[Pos('.', MHz)] := FormatSettings.DecimalSeparator;
-
-  if pos(',', MHz) > 0 then
-    MHz[pos(',', MHz)] := FormatSettings.DecimalSeparator;
-
-  if not TextToFloat(PChar(MHZ), tmp, fvCurrency) then
-    exit
-   else Result := BandFromArray(tmp);
+  Result := BandFromFreqText(MHz, BandFreq)
 end;
 
 procedure TdmUtils.SaveForm(aForm: TForm);
@@ -1459,7 +1422,7 @@ Begin
                                                Fdes :=Fdes/1000000.0;
                                                mhz:=FloatToStrF(Fdes,ffFixed,8,5);
                                              end;
-                  'BAND'          : adi:=adi+'<'+StringToADIF('BAND',GetAdifBandFromFreq(Nval));
+                  'BAND'          : adi:=adi+'<'+StringToADIF('BAND',GetBandFromFreq(Nval));
                   'OPERATOR'      : adi:=adi+'<'+StringToADIF('OPERATOR',Nval);
                   'MODE'          : adi:=adi+'<'+StringToADIF('MODE',Nval);
                   'SNT'           : adi:=adi+'<'+StringToADIF('RST_SENT',Nval);
