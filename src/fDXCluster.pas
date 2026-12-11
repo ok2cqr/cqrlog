@@ -248,6 +248,10 @@ implementation
 uses dUtils, fDXClusterList, dData, dDXCluster, fMain, fTRXControl, fNewQSO, fBandMap,
      uMyIni, fPreferences, uSpotStore, uBandMapStore, uDebugLog, sqldb, uHamQTHApi;
 
+const
+  //Courier New 12 (see cDefaultMonoFont) is too large on Windows
+  cDefaultDXClusterFontSize = {$IFDEF WINDOWS}10{$ELSE}12{$ENDIF};
+
 procedure TfrmDXCluster.ConnectToWeb;
 var
   WebThread : TWebThread = nil;
@@ -436,7 +440,7 @@ procedure TfrmDXCluster.acFontExecute(Sender : TObject);
 begin
   dlgDXfnt.Font.Name := cqrini.ReadString('DXCluster','Font',cDefaultMonoFont);
   dlgDXfnt.Font.Style := StringToFontStyles(cqrini.ReadString('DXCluster','FontStyle',''));
-  dlgDXfnt.Font.Size := cqrini.ReadInteger('DXCluster','FontSize',12);
+  dlgDXfnt.Font.Size := cqrini.ReadInteger('DXCluster','FontSize',cDefaultDXClusterFontSize);
   if dlgDXfnt.Execute then
   begin
     cqrini.WriteString('DXCluster','Font',dlgDXfnt.Font.Name);
@@ -659,7 +663,7 @@ begin
   f := TFont.Create;
   try
     f.Name    := cqrini.ReadString('DXCluster','Font',cDefaultMonoFont);
-    f.Size    := cqrini.ReadInteger('DXCluster','FontSize',12);
+    f.Size    := cqrini.ReadInteger('DXCluster','FontSize',cDefaultDXClusterFontSize);
     f.Style   := StringToFontStyles(cqrini.ReadString('DXCluster','FontStyle',''));
     WebSpots.SetFont(f);
     TelSpots.SetFont(f) ;
