@@ -4,7 +4,7 @@ program cqrlog;
 {$IFDEF WINDOWS}{$APPTYPE GUI}{$ENDIF}
 uses
   uQtWorkaround,
-  {$IFDEF UNIX}cmem,cthreads,{$ENDIF}uScrollBars,
+  {$IFDEF UNIX}cmem,cthreads,{$ENDIF}{$IFDEF WINDOWS}uWinStdIO,{$ENDIF}uScrollBars,
   Interfaces, // this includes the LCL widgetset
   Forms, sysutils, Classes, fMain, fPreferences, dUtils, fNewQSO, dialogs,
   fChangeLocator, fChangeOperator, dData, dDXCC, fMarkQSL, fDXCCStat, fSort,
@@ -49,20 +49,18 @@ begin
   Application.CaseSensitiveOptions:=False;
 
   {$IFDEF WINDOWS}
-  //a GUI exe has no stdout; every Writeln would fail with I/O error 103.
-  //--debug output goes to a file in the config dir, otherwise nowhere
+  //a GUI exe has no stdout, in no thread; every Writeln would fail with I/O
+  //error 103 (see uWinStdIO). --debug output goes to a file in the config
+  //dir, otherwise nowhere
   if not IsConsole then
   begin
     if Application.HasOption('debug') then
     begin
       ForceDirectories(GetAppConfigDir(False));
-      AssignFile(Output, GetAppConfigDir(False)+'cqrlog-console.log')
+      RedirectStdIO(GetAppConfigDir(False)+'cqrlog-console.log')
     end
     else
-      AssignFile(Output, 'NUL');
-    Rewrite(Output);
-    AssignFile(ErrOutput, 'NUL');
-    Rewrite(ErrOutput)
+      RedirectStdIO('')
   end;
   {$ENDIF}
 
