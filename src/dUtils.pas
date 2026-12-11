@@ -3052,8 +3052,13 @@ end;
 
 function TdmUtils.PlatformKey(const Key: string): string;
 begin
-  {$IFDEF DARWIN}
+  {$IF DEFINED(DARWIN)}
   Result := Key + '_mac';
+  {$ELSEIF DEFINED(WINDOWS)}
+  //Windows keeps its settings in %LOCALAPPDATA%\cqrlog, but a configuration
+  //copied over from Linux (the SQLite logs move as plain files) must not bring
+  //the Linux serial ports and program paths along
+  Result := Key + '_win';
   {$ELSE}
   //Flatpak ships helper tools at different paths (/app/bin) than a native Linux
   //install yet shares the same ~/.config/cqrlog (HOME is the real home), so give
