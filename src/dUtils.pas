@@ -76,13 +76,17 @@ const
   cIngnoreFreq: array [0..cMaxIgnoreFreq] of string =
     ('1800.0', '3500.0', '7000.0', '10100.0', '14000.0', '21000.0', '28000.0');
 
-  {$IFDEF LCLCocoa}
+  {$IF DEFINED(LCLCocoa)}
   cDefaultMonoFont = 'Menlo';
   cDefaultSansFont = 'Helvetica Neue';
+  {$ELSEIF DEFINED(WINDOWS)}
+  //Windows has no 'Monospace' or 'Sans' and substitutes a poor match
+  cDefaultMonoFont = 'Courier New';
+  cDefaultSansFont = 'Segoe UI';
   {$ELSE}
   cDefaultMonoFont = 'Monospace';
   cDefaultSansFont = 'Sans';
-  {$ENDIF}
+  {$IFEND}
 
   C_RBN_CONT  = 'AF,AN,AS,EU,NA,SA,OC';
   C_RBN_BANDS = '630M,160M,80M,60M,40M,30M,20M,17M,15M,12M,10M,8M,6M,5M,2M';
