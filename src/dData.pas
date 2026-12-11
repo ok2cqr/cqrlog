@@ -1638,9 +1638,16 @@ begin
 
   if fDebugLevel>0 then
   begin
+    //the files actually loaded (ssl_openssl loads them at start), not the
+    //first names tried: Windows and Linux try several versions
     Writeln('SSL libraries:');
-    Writeln('   ',DLLSSLName);
-    Writeln('   ',DLLUtilName)
+    if InitSSLInterface then
+    begin
+      Writeln('   ',SSLLibFile);
+      Writeln('   ',SSLUtilFile)
+    end
+    else
+      Writeln('   none loaded, HTTPS will not work')
   end;
 
   {$IFDEF DARWIN}

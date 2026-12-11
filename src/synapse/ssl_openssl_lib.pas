@@ -1865,6 +1865,12 @@ const
   // Flatpak/Snap runtimes and plain installs ship just the versioned sonames.
   cLinuxSSLVersions: array[0..1] of string = ('3', '1.1');
 {$ENDIF}
+{$IFDEF MSWINDOWS}
+const
+  // OpenSSL 3 and 1.1 name their DLLs by version and CPU. The installer puts
+  // OpenSSL 3 next to cqrlog.exe, which LoadLibrary searches first.
+  cWinSSLVersions: array[0..1] of string = ('3', '1_1');
+{$ENDIF}
 var
   s: string;
   x: integer;
@@ -1886,11 +1892,34 @@ begin
       SSLLibHandle := 1;
       SSLUtilHandle := 1;
 {$ELSE}
+  {$IFDEF MSWINDOWS}
+      // the versioned DLLs first: an OpenSSL 1.0 ssleay32.dll that another
+      // program left on the PATH is only the last resort
+      x := 0;
+      while ((SSLLibHandle = 0) or (SSLUtilHandle = 0)) and (x <= High(cWinSSLVersions)) do
+      begin
+        if SSLLibHandle <> 0 then
+          FreeLibrary(SSLLibHandle);
+        if SSLUtilHandle <> 0 then
+          FreeLibrary(SSLUtilHandle);
+        SSLUtilHandle := LoadLib('libcrypto-' + cWinSSLVersions[x] + '-x64.dll');
+        SSLLibHandle := LoadLib('libssl-' + cWinSSLVersions[x] + '-x64.dll');
+        Inc(x);
+      end;
+      if (SSLLibHandle = 0) or (SSLUtilHandle = 0) then
+      begin
+        if SSLLibHandle <> 0 then
+          FreeLibrary(SSLLibHandle);
+        if SSLUtilHandle <> 0 then
+          FreeLibrary(SSLUtilHandle);
+        SSLUtilHandle := LoadLib(DLLUtilName);
+        SSLLibHandle := LoadLib(DLLSSLName);
+        if (SSLLibHandle = 0) then
+          SSLLibHandle := LoadLib(DLLSSLName2);
+      end;
+  {$ELSE}
       SSLUtilHandle := LoadLib(DLLUtilName);
       SSLLibHandle := LoadLib(DLLSSLName);
-  {$IFDEF MSWINDOWS}
-      if (SSLLibHandle = 0) then
-        SSLLibHandle := LoadLib(DLLSSLName2);
   {$ENDIF}
   {$IFDEF LINUX}
       x := 0;
