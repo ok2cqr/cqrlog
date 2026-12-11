@@ -16,6 +16,8 @@ procedure LocToCoordinate(loc : String; var Latitude, Longitude : Real);
 
 implementation
 
+uses math;
+
 var   dis:real;
       //l1,l2:string;
       c,d,e,f:real;
@@ -23,6 +25,9 @@ var   dis:real;
       
 function acs(Arg:real):real;
 begin
+  //rounding can push the cosine of a zero distance just past 1
+  if Arg>1 then Arg:=1
+           else if Arg<-1 then Arg:=-1;
   if Arg=0 then ACs:=Pi/2
            else if Arg<0 then ACs:=Pi+ArcTan(Sqrt(1-Sqr(Arg))/Arg)
                          else ACs:=ArcTan(Sqrt(1-Sqr(Arg))/Arg);
@@ -51,8 +56,8 @@ begin
  dis:=dz*acs(cos(e)*cos(c)+sin(c)*sin(e)*cos(f-d)); {QRB=dis}
  ss:=d-f;
  dx:=sin(c)*tan(e-pi/2)+cos(c)*cos(ss);
- az:=-180/pi*Arctan(sin(ss)/(dx));
- if dx<0 then az:=az+180;
+ //ArcTan2 instead of Arctan(sin(ss)/dx): the same locator gives 0/0
+ az:=-180/pi*ArcTan2(sin(ss),dx);
  if az>360 then az:=az-360;
  if az<0 then az:=360+az;
  azimut:=az;
