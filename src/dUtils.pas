@@ -140,8 +140,10 @@ type
       var nick, qth, address, zip, grid, state, county, qsl, iota, waz, itu, ErrMsg: string): boolean;
     function GetHamQTHInfo(call: string;
       var nick, qth, address, zip, grid, state, county, qsl, iota, waz, itu, dok, ErrMsg: string): boolean;
+    //Retry: a timed out session is renewed once, not again and again
     function GetQRZCQInfo(call: string;
-      var nick, qth, address, zip, grid, state, county, qsl, iota, waz, itu, dok, ErrMsg: string): boolean;
+      var nick, qth, address, zip, grid, state, county, qsl, iota, waz, itu, dok, ErrMsg: string;
+      Retry : Boolean = True): boolean;
 
   public
     s136: string;
@@ -3286,7 +3288,8 @@ begin
   end;
 end;
 function TdmUtils.GetQRZCQInfo(call: string;
-  var  nick, qth, address, zip, grid, state, county, qsl, iota, waz, itu, dok, ErrMsg: string): boolean;
+  var  nick, qth, address, zip, grid, state, county, qsl, iota, waz, itu, dok, ErrMsg: string;
+  Retry : Boolean): boolean;
 var
   http: THTTPSend;
   req: string = '';
@@ -3328,8 +3331,12 @@ begin
       begin
         fQRZCQSession := '';
         cqrini.WriteString('CallBook', 'CbQRZCQKey', fQRZCQSession);
-        Result := GetQRZCQInfo(call, nick, qth, address, zip, grid, state,
-          county, qsl, iota, waz, itu, dok, ErrMsg);
+        //a new session that times out at once would recurse until the stack overflows
+        if Retry then
+          Result := GetQRZCQInfo(call, nick, qth, address, zip, grid, state,
+            county, qsl, iota, waz, itu, dok, ErrMsg, False)
+        else
+          ErrMsg := 'QRZCQ: session timeout right after login';
       end
       else
       begin
