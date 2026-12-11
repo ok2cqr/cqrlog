@@ -147,7 +147,6 @@ type
 
     // small windows
     function SqlQsoCountPerMode : String;
-    function SqlCustomStat(const Field, Where : String) : String;
     function SqlIotaList(const Where : String) : String;
     function SqlIotaCount(const Where : String) : String;
     // DXCC statistics window (fDXCCStat)
@@ -642,14 +641,6 @@ end;
 function TdmSqlStat.SqlQsoCountPerMode : String;
 begin
   Result := 'select count(mode) as cnt,mode from cqrlog_main group by mode order by cnt'
-end;
-
-// Field is the column the user picked; Where is the composed condition
-// or empty.
-function TdmSqlStat.SqlCustomStat(const Field, Where : String) : String;
-begin
-  Result := 'select ' + Field + ' from cqrlog_main ' +
-            Where + 'order by ' + Field
 end;
 
 // Where already starts with " where ".

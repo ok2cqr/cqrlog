@@ -56,7 +56,6 @@ type
     procedure UploadDataToClubLog(ToAll : Boolean = False);
     procedure UploadDataToHrdLog(ToAll : Boolean = False);
     procedure UploadDataToUDPLog(ToAll : Boolean = False);
-    procedure UploadDataToAll;
     procedure SyncUploadInformation;
     destructor Destroy; override;
   end; 
@@ -520,14 +519,6 @@ end;
 procedure TfrmLogUploadStatus.UploadDataToUDPLog(ToAll : Boolean = False);
 begin
   UploadDataToOnlineLogs(upUDPLog, ToAll)
-end;
-
-procedure TfrmLogUploadStatus.UploadDataToAll;
-begin
-  UploadDataToOnlineLogs(upHamQTH, True);
-  UploadDataToOnlineLogs(upClubLog, True);
-  UploadDataToOnlineLogs(upHrdLog, True);
-  UploadDataToOnlineLogs(upUDPLog, True)
 end;
 
 end.

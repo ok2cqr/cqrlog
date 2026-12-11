@@ -61,7 +61,6 @@ type
     acGroupEdit: TAction;
     acSelRecord: TAction;
     acSelAll:   TAction;
-    acCustomStat: TAction;
     acImpQslMgrs: TAction;
     acAddQSLMgrs: TAction;
     acPnlDetails: TAction;
@@ -171,7 +170,6 @@ type
     MenuItem26: TMenuItem;
     MenuItem27: TMenuItem;
     MenuItem28: TMenuItem;
-    MenuItem29: TMenuItem;
     MenuItemView: TMenuItem;
     MenuItem31: TMenuItem;
     MenuItem32: TMenuItem;
@@ -378,7 +376,6 @@ type
     procedure FormCloseQuery(Sender: TObject; var CanClose: boolean);
     procedure FormCreate(Sender: TObject);
     procedure acAddQSLMgrsExecute(Sender: TObject);
-    procedure acCustomStatExecute(Sender: TObject);
     procedure acDXCCCfmExecute(Sender: TObject);
     procedure acDatabaseUpdateExecute(Sender: TObject);
     procedure acDownloadDataFromLoTWExecute(Sender: TObject);
@@ -490,7 +487,7 @@ uses fNewQSO, fPreferences, dUtils, dData, dSqlQsl, dSqlQso, dDXCC, dDXCluster, 
   fSort, fFilter, fContestFilter, fImportProgress, fGrayline, fCallbook, fTRXControl,
   fAdifImport, fSplash, fSearch, fExportProgress, fDXCluster, fQSLMgr,
   fQSODetails, fWAZITUStat, fDOKStat, fIOTAStat, fDatabaseUpdate, fExLabelPrint,
-  fImportLoTWWeb, fLoTWExport, fGroupEdit, fCustomStat, fSQLConsole, fCallAttachment,
+  fImportLoTWWeb, fLoTWExport, fGroupEdit, fSQLConsole, fCallAttachment,
   fEditDetails, fQSLViewer, uMyIni, fRebuildMembStat, fAbout, fBigSquareStat,
   feQSLUpload, feQSLDownload, fSOTAExport, fEDIExport, fCabrilloExport, fRotControl,
   fLogUploadStatus, fExportPref,uVersion, fCountyStat;
@@ -1926,16 +1923,6 @@ begin
   end
 end;
 
-
-procedure TfrmMain.acCustomStatExecute(Sender: TObject);
-begin
-  with TfrmCustomStat.Create(self) do
-  try
-    ShowModal
-  finally
-    Free
-  end
-end;
 
 procedure TfrmMain.acCancelFilterExecute(Sender: TObject);
 begin

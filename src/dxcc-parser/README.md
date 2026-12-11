@@ -1,14 +1,14 @@
 # dxcc-parser
 
-A modernised replacement for the DXCC prefix lookup engine — `src/odbec.pas`
-and `src/znacmech.pas` — built **beside** the originals rather than in place.
+A modernised replacement for the DXCC prefix lookup engine — `odbec.pas`
+and `znacmech.pas`, which now live in `legacy/` — built **beside** the
+originals rather than in place.
 
 This engine is now **live**: `dDXCC.pas` and `dDXCluster.pas` resolve every
 callsign through `TDxccTable` + `TDxccResolver`, and `src/cqrlog.lpi` carries
-`dxcc-parser` on its unit path. `src/odbec.pas` and `src/znacmech.pas` stay in
-the project and in `cqrlog.lpr` — nothing calls them any more, but `legacy/`
-reaches them by symlink, which is what keeps the old-vs-new comparison
-runnable against the code that actually ships.
+`dxcc-parser` on its unit path. Nothing in CQRLOG calls `odbec.pas` and
+`znacmech.pas` any more, so they left the project and moved to `legacy/`,
+where they are only the reference the old-vs-new comparison runs against.
 
 The point of the preceding stage was to prove the replacement resolves
 callsigns *identically* before anything depended on it. It did; see below.
@@ -40,7 +40,7 @@ from `../../ctyfiles` on first build by `tools/mkdxccdata.sh`.
 | `uDxccSuffixRules.pas` | `exceptions.tab` / `ambiguous.tab` |
 | `uDxccResolver.pas` | callsign splitting — replaces `CoVyhodnocovat` |
 | `uDxccLimits.pas` | the format's length limits, and why they are kept |
-| `legacy/` | symlinks to the two original units, so they compile from source |
+| `legacy/` | the two original units, compiled from source as the reference |
 | `tests/` | the suite; `uLegacyTable`/`uModernTable` put both engines behind one interface, `uLegacySplitter` is a transcription of the original splitter |
 | `tools/mkdxccdata.sh` | rebuilds the fixtures the way CQRLOG builds `country.tab` |
 | `tools/dumpcollation.lpr` | prints the collation table |
@@ -398,9 +398,8 @@ their *queries* are bound to different MySQL connections (`MainCon` and
 
 ## A note on `uLegacySplitter`
 
-The engine comparison uses symlinks: `legacy/odbec.pas` and
-`legacy/znacmech.pas` point at the real files, so the tests can never drift
-from what ships.
+The engine comparison compiles the old engine from `legacy/odbec.pas` and
+`legacy/znacmech.pas`, which are the original units themselves, not copies.
 
 The splitter cannot work that way. `CoVyhodnocovat` is a method of a
 `TDataModule` in a unit that pulls in `Forms`, `Controls` and `LResources`, so

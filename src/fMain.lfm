@@ -1495,11 +1495,6 @@ object frmMain: TfrmMain
           Action = acRebuildMembStat
         end
       end
-      object MenuItem29: TMenuItem
-        Action = acCustomStat
-        Visible = False
-        OnClick = acCustomStatExecute
-      end
     end
     object mnuCallBook: TMenuItem
       Caption = 'Callbook'
@@ -1901,10 +1896,6 @@ object frmMain: TfrmMain
       Hint = 'Unselect all records'
       ImageIndex = 22
       OnExecute = acUnselAllExecute
-    end
-    object acCustomStat: TAction
-      Caption = 'Custom statistic'
-      OnExecute = acCustomStatExecute
     end
     object acImpQslMgrs: TAction
       Caption = 'Import qsl managers database'

@@ -397,7 +397,7 @@ implementation
 
   {$R *.lfm}
 
-uses dUtils, dDXCC, fMain, fWorking, fUpgrade, fImportProgress, fNewQSO, dDXCluster, uMyIni,
+uses dUtils, dDXCC, fMain, fWorking, fImportProgress, fNewQSO, dDXCluster, uMyIni,
      fTRXControl, fRotControl, uVersion, dLogUpload, fDbError, fLogUploadStatus, dMembership, dSqlUserData, dSqlUpload, dSqlQsl, dSqlRef, dSqlStat, dSqlImpExp, dSqlQso, dSqlSchema, uDebugLog,
      uDbUtils{$IFNDEF WINDOWS}, fDbSqlSel{$ENDIF}{$IFDEF UNIX}, BaseUnix{$ENDIF};
 

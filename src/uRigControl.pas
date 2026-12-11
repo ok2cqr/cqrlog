@@ -134,11 +134,6 @@ public
     function  GetFreqHz   : Double;
     function  GetFreqKHz  : Double;
     function  GetFreqMHz  : Double;
-    function  GetModePass(vfo : TVFO) : TRigMode;  overload;
-    function  GetModeOnly(vfo : TVFO) : String; overload;
-    function  GetFreqHz(vfo : TVFO)   : Double; overload;
-    function  GetFreqKHz(vfo : TVFO)  : Double; overload;
-    function  GetFreqMHz(vfo : TVFO)  : Double; overload;
     function  GetRawMode : String;
 
     procedure SetCurrVFO(vfo : TVFO);
@@ -149,7 +144,6 @@ public
     procedure ClearXit;
     procedure ClearRit;
     procedure DisableRit;
-    procedure Restart;
     procedure PwrOn;
     procedure PwrOff;
     procedure PwrStBy;
@@ -472,81 +466,6 @@ end;
 function TRigControl.GetFreqMHz : Double;
 begin
   result := (fFreq + fRXOffset*1000000) / 1000000
-end;
-
-function TRigControl.GetModePass(vfo : TVFO) : TRigMode;
-var
-  old_vfo : TVFO;
-begin
-  if fVFO <> vfo then
-  begin
-    old_vfo := fVFO;
-    SetCurrVFO(vfo);
-    Sleep(fRigPoll*2);
-    result := fMode;
-    SetCurrVFO(old_vfo)
-  end;
-  result := fMode
-end;
-
-function TRigControl.GetModeOnly(vfo : TVFO) : String;
-var
-  old_vfo : TVFO;
-begin
-  if fVFO <> vfo then
-  begin
-    old_vfo := fVFO;
-    SetCurrVFO(vfo);
-    Sleep(fRigPoll*2);
-    result := fMode.mode;
-    SetCurrVFO(old_vfo)
-  end;
-  result := fMode.mode
-end;
-
-function TRigControl.GetFreqHz(vfo : TVFO)   : Double;
-var
-  old_vfo : TVFO;
-begin
-  if fVFO <> vfo then
-  begin
-    old_vfo := fVFO;
-    SetCurrVFO(vfo);
-    Sleep(fRigPoll*2);
-    result := fFreq;
-    SetCurrVFO(old_vfo)
-  end;
-  result := fFreq
-end;
-
-function TRigControl.GetFreqKHz(vfo : TVFO)  : Double;
-var
-  old_vfo : TVFO;
-begin
-  if fVFO <> vfo then
-  begin
-    old_vfo := fVFO;
-    SetCurrVFO(vfo);
-    Sleep(fRigPoll*2);
-    result := fFreq/1000;
-    SetCurrVFO(old_vfo)
-  end;
-  result := fFreq
-end;
-
-function TRigControl.GetFreqMHz(vfo : TVFO)  : Double;
-var
-  old_vfo : TVFO;
-begin
-  if fVFO <> vfo then
-  begin
-    old_vfo := fVFO;
-    SetCurrVFO(vfo);
-    Sleep(fRigPoll*2);
-    result := fFreq/1000000;
-    SetCurrVFO(old_vfo)
-  end;
-  result := fFreq
 end;
 
 procedure TRigControl.OnReceivedRigctldConnect(aSocket: TLSocket);
@@ -975,16 +894,6 @@ begin
   ErrorRigctldConnect:= True;
   if DebugMode then
                    writeln(msg);
-end;
-
-procedure TRigControl.Restart;
-var
-  excode : Integer = 0;
-begin
-  rigProcess.Terminate(excode);
-  tmrRigPoll.Enabled := False;
-  RigctldConnect.Disconnect();
-  RigConnected
 end;
 
 function TRigControl.Explode(const cSeparator, vString: String): TExplodeArray;

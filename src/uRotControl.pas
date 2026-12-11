@@ -79,7 +79,6 @@ type TRotControl = class
     procedure RightRot;
     procedure SetAzimuth(azim : String);
 
-    procedure Restart;
 end;
 
 var
@@ -327,16 +326,6 @@ begin
   else begin
     rcvdAzimut.SendMessage('+p'+#10)
   end
-end;
-
-procedure TRotControl.Restart;
-var
-  excode : Integer = 0;
-begin
-  rotProcess.Terminate(excode);
-  tmrRotPoll.Enabled := False;
-  rcvdAzimut.Disconnect();
-  RotConnected
 end;
 
 

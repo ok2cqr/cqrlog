@@ -13,10 +13,10 @@ uses
   fFreq, fChangeFreq, fAdifImport, fSplash, fSearch, fQTHProfiles,
   fNewQTHProfile, fEnterFreq, fExportProgress, fNewDXCluster, fDXCluster,
   fDXClusterList, dDXCluster, fWorking, fSerialPort, fQSLMgr, fSendSpot,
-  fQSODetails, fUpgrade, fWAZITUStat, fIOTAStat, fClubSettings, fLoadClub,
+  fQSODetails, fWAZITUStat, fIOTAStat, fClubSettings, fLoadClub,
   fRefCall, fGraphStat, fBandMap, fBandMapWatch, fLongNote, fDatabaseUpdate,
   fExLabelPrint, fImportLoTWWeb, fLoTWExport, fGroupEdit, fDefaultFreq,
-  fCustomStat, fKeyTexts, fCWType, fSplitSettings, MemDSLaz, SDFLaz,
+  fKeyTexts, fCWType, fSplitSettings, MemDSLaz, SDFLaz,
   turbopoweripro, fShowStations, uMyIni, fPropagation, fSQLConsole,
   fCallAttachment, fEditDetails, fQSLViewer, fCWKeys, fSCP, fDBConnect, fNewLog,
   fRebuildMembStat, uVersion, fAbout, fChangelog, fBigSquareStat, feQSLDownload,
@@ -27,7 +27,7 @@ uses
   fNewCommentToCall, fFindCommentToCall, frExportPref, fExportPref,
   fWorkedGrids, fPropDK0WCY, fRemind, fContest, fMonWsjtx, fXfldigi,
   dMembership, dSatellite, dSqlUserData, dSqlUpload, dSqlQsl, dSqlRef, dSqlImpExp, dSqlStat, dSqlQso, dSqlSchema, uRigControl, uRotControl, azidis3, aziloc, fDOKStat,
-  fCabrilloExport, uDbUtils, dQTHProfile, uConnectionInfo, znacmech, gline2, uDebugLog,
+  fCabrilloExport, uDbUtils, dQTHProfile, uConnectionInfo, gline2, uDebugLog,
   fDbSqlSel, fProgress, fDbError, fCountyStat, uBandMapStore, fBandMapGfx,
   uVersionCheck, fNewVersion;
 var

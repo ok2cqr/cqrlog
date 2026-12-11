@@ -196,9 +196,6 @@ type
     procedure InsertBands(cmbBand: TComboBox);
     procedure InsertWorkedContests(cmbContest: TComboBox);
     procedure DateInRightFormat(date: TDateTime; var Mask, sDate: string);
-    procedure FileCopy(const FileFrom, FileTo: string);
-    procedure CopyData(Source, Destination: string);
-    procedure DeleteData(Directory: string);
     procedure SaveForm(aForm: TForm);
     procedure LoadForm(aForm: TForm);
     procedure SaveLog(Text: string);
@@ -213,11 +210,9 @@ type
     procedure EnterFreq;
     procedure LoadFontSettings(aForm: TForm);
     procedure LoadBandLabelSettins;
-    procedure SortList(l: TStringList);
     procedure RunXplanet;
     procedure CloseXplanet;
     procedure ModifyXplanetConf;
-    procedure DeleteMarkerFile;
     procedure ReadZipList(cmbZip: TComboBox);
     procedure CalcSunRiseSunSet(Lat, Long: double; var SunRise, SunSet: TDateTime);
     procedure ExecuteCommand(cmd: string);
@@ -275,7 +270,6 @@ type
     function  DateToSQLIteDate(date : TDateTime) : String;
     function  GetBandFromFreq(MHz : string): String;
     function  LetterFromMode(mode : String) : String;
-    function  DateToFilterDate(date : TDateTime) : String;
     function  ADIFDateToDate(date : String) : String;
     function  IsModeOK(mode : String) : Boolean;
     function  IsTimeOK(time : String) : Boolean;
@@ -294,7 +288,6 @@ type
     function  BandSegmentColumn(mode : String) : String;
     function  RemoveSpaces(S : String) : String;
     function  StripHTML(S: string): string;
-    function  ExtractQTH( qth : String) : String;
     function  GetModeFromFreq(freq : String) : String;
     function  FromJS8CALLToAdif(buf:string):string;
     function  FromN1MMToAdif(buf:string):string;
@@ -303,19 +296,14 @@ type
     function  ReplaceSpace(txt : String) : String;
     function  ReplaceEnter(txt : String) : String;
     function  MyStrToFloat(num : String) : Extended;
-    function  ExtractQSLMgr(text : String) : String;
     function  ExtractPower(power : String) : String;
     function  ExtractFontSize(sFont : String) : Integer;
-    function  ExtractCallsign(call : String) : String;
     function  GetGreetings(time : String) : String;
     function  IsIOTAOK(iota : String) : Boolean;
     function  SetSize(text : String;Len : Integer) : String;
     function  SetSizeLeft(text : String;Len : Integer) : String;
-    function  MonthToStr(mon : Integer) : String;
     function  GetIDCall(callsign : String) : String;
-    function  ExtractIOTAPrefix(call : String; date : TDateTime) : String;
     function  IncludesNum(text : String) : Boolean;
-    function  GetRigError(err : Integer) : String;
     function  IncColor(AColor: TColor; AQuantity: Byte) : TColor;
     function  DarkThemeActive : Boolean;
     function  GreenBarColor : TColor;
@@ -328,7 +316,6 @@ type
     function  GetLabelBand(freq : String) : String;
     function  GetAdifBandFromFreq(MHz : string): String;
     function  GetCWMessage(Key,call,rst_s,stx,stx_str,srx,srx_str,HisName,HelloMsg, text: String) : String;
-    function  RigGetcmd(r : String): String;
     function  GetLastQSLUpgradeDate : TDateTime;
     function  GetLastDOKUpgradeDate : TDateTime;
     function  CallTrim(call : String) : String;
@@ -336,8 +323,6 @@ type
     function  IsQSLViaValid(text : String) : Boolean;
     function  GetShortState(state : String) : String;
     function  GetCallAttachDir(call : String) : String;
-    function  GetApplicationName(FileExt : String) : String;
-    function  FindInMailCap(mime : String) : String;
     function  GetHomeDirectory : String;
     function  DateInRightFormat(date : TDateTime) : String;
     function  QSLFrontImageExists(fCall : String) : String;
@@ -352,7 +337,6 @@ type
     function  GetRadioRigCtldCommandLine(radio : Word) : String;
     function  GetRotorRotCtldCommandLine(rotor : Word) : String;
     function  IgnoreFreq(kHz : String) : Boolean;
-    function  HTMLEncode(const Data: string): string;
     function  KmToMiles(qra : Double) : Double;
     function  GetDescKeyFromCode(key : Word) : String;
     function  EncodeURLData(data : String) : String;
@@ -919,90 +903,6 @@ begin
   end;
 end;
 
-procedure TdmUtils.FileCopy(const FileFrom, FileTo: string);
-var
-  FromF, ToF: file;
-  NumRead : Word = 0;
-  NumWritten: Word = 0;
-  Buffer: array[1..2048] of byte;
-begin
-  AssignFile(FromF, FileFrom);
-  Reset(FromF, 1);
-  AssignFile(ToF, FileTo);
-  Rewrite(ToF, 1);
-  repeat
-    BlockRead(FromF, Buffer, SizeOf(Buffer), NumRead);
-    BlockWrite(ToF, Buffer, NumRead, NumWritten);
-  until (NumRead = 0) or (NumWritten <> NumRead);
-  CloseFile(FromF);
-  CloseFile(ToF);
-end;
-
-
-procedure TdmUtils.CopyData(Source, Destination: string);
-var
-  res: byte;
-  SearchRec: TSearchRec;
-begin
-  if (Length(Source) = 0) or (Length(Destination) = 0) then
-    exit;
-  if Source[Length(Source)] <> '/' then
-    Source := Source + '/';
-  if Destination[Length(Destination)] <> '/' then
-    Destination := Destination + '/';
-
-  if not DirectoryExists(Destination) then
-    CreateDir(Destination);
-  res := FindFirst(Source + '*.*', faAnyFile, SearchRec);
-  while Res = 0 do
-  begin
-    if (Pos('.', SearchRec.Name) > 1) then
-      FileCopy(Source + SearchRec.Name, Destination + SearchRec.Name);
-    Res := FindNext(SearchRec);
-    //Application.ProcessMessages;
-  end;
-  FindClose(SearchRec);
-end;
-
-procedure TdmUtils.DeleteData(Directory: string);
-var
-  res: byte;
-  SearchRec: TSearchRec;
-begin
-  if (Length(Directory) = 0) then
-    exit;
-  if Directory[Length(Directory)] <> '/' then
-    Directory := Directory + '/';
-
-  res := FindFirst(Directory + '*.*', faAnyFile, SearchRec);
-  while Res = 0 do
-  begin
-    if FileExists(Directory + SearchRec.Name) then
-      DeleteFile(Directory + SearchRec.Name);
-    Res := FindNext(SearchRec);
-    //Application.ProcessMessages;
-  end;
-  FindClose(SearchRec);
-end;
-
-function TdmUtils.DateToFilterDate(date: TDateTime): string;
-var
-  d, m, y: word;
-  sd, sm, sy: string;
-begin
-  DecodeDate(Date, y, m, d);
-  sy := IntToStr(y);
-  if Length(sy) = 1 then
-    sy := '0' + sy;
-  sm := IntToStr(m);
-  if Length(sm) = 1 then
-    sm := '0' + sm;
-  sd := IntToStr(d);
-  if Length(sd) = 1 then
-    sd := '0' + sd;
-
-  Result := sy + sm + sd;
-end;
 
 function TdmUtils.ADIFDateToDate(date: string): string;
 var
@@ -1455,36 +1355,6 @@ begin
   Result := S;                   // give the result
 end;
 
-function TdmUtils.ExtractQTH(qth: string): string;
-var
-  i: integer;
-  a: TExplodeArray;
-begin
-  qth := Trim(qth);
-  if Pos(' ', qth) < 1 then
-  begin
-    Result := QTH;
-    exit;
-  end;
-  a := Explode(' ', qth);
-  if (IncludesNum(a[0])) then
-  begin
-    for i := 1 to Length(a) - 1 do
-      Result := Result + ' ' + a[i];
-  end
-  else
-  begin
-    if IncludesNum(a[Length(a) - 1]) then
-    begin
-      for i := 0 to Length(a) - 2 do
-        Result := Result + ' ' + a[i];
-    end
-    else
-      Result := qth;
-  end;
-  Result := Trim(Result);
-end;
-
 procedure TdmUtils.EnterFreq;
 begin
   with TfrmEnterFreq.Create(self) do
@@ -1715,21 +1585,6 @@ begin
   if Pos('.', num) > 0 then
     num[Pos('.', num)] := FormatSettings.DecimalSeparator;
   Result := StrToFloat(num);
-end;
-
-function TdmUtils.ExtractQSLMgr(Text: string): string;
-begin
-  Text := UpperCase(Text);
-  if pos('QSL VIA', Text) > 0 then
-  begin
-    Text := copy(Text, pos('QSL VIA', Text) + 8, Length(Text) - pos('QSL VIA', Text) + 1);
-    Text := Trim(Text);
-    if Pos(' ', Text) > 0 then
-      Text := copy(Text, 1, Pos(' ', Text) - 1);
-    Result := Text;
-  end
-  else
-    Result := '';
 end;
 
 function TdmUtils.ExtractPower(power: string): string;
@@ -1965,56 +1820,6 @@ begin
     Result := 10;
 end;
 
-function TdmUtils.ExtractCallsign(call: string): string;
-var
-  Before: string = '';
-  After: string = '';
-  Middle: string = '';
-  ar: TExplodeArray;
-  num: integer = 0;
-begin
-  Result := call;
-  if Pos('/', call) = 0 then
-    exit;
-
-  SetLength(ar, 0);
-  ar := Explode('/', call);
-  num := Length(ar) - 1;
-
-  if num = 2 then
-  begin
-    Before := ar[0];
-    Middle := ar[1];
-
-    if Length(Before) > Length(middle) then
-      Result := Before // RA1AA/1/M
-    else
-      Result := Middle; //KH6/OK2CQR/P
-  end
-  else
-  begin
-    Before := ar[0];
-    After := ar[1];
-
-    if Length(Before) <= 3 then
-    begin
-      Result := After;
-      exit;
-    end;
-
-    if Length(After) <= 3 then
-    begin
-      Result := Before;
-      exit;
-    end;
-
-    if dmDXCC.IsException(After) then
-      Result := Before
-    else
-      Result := After;
-  end;
-end;
-
 function TdmUtils.GetGreetings(time: string): string;
 var
   h: integer;
@@ -2153,25 +1958,6 @@ begin
     Result := ' ' + Result;
 end;
 
-function TdmUtils.MonthToStr(mon: integer): string;
-begin
-  Result := 'JAN';
-  case mon of
-    1: Result := 'JAN';
-    2: Result := 'FEB';
-    3: Result := 'MAR';
-    4: Result := 'APR';
-    5: Result := 'MAY';
-    6: Result := 'JUN';
-    7: Result := 'JUL';
-    8: Result := 'AUG';
-    9: Result := 'SEP';
-    10: Result := 'OCT';
-    11: Result := 'NOV';
-    12: Result := 'DEC';
-  end; //case
-end;
-
 function TdmUtils.GetIDCall(callsign: string): string;
 var
   Pole: TExplodeArray;
@@ -2192,49 +1978,6 @@ begin
   end;
 end;
 
-function TdmUtils.ExtractIOTAPrefix(call: string; date: TDateTime): string;
-var
-  before, after, between: string;
-  p: integer;
-begin
-  Result := '';
-  p := Pos('/', call);
-  if p > 0 then
-  begin
-    before := copy(call, 1, p);
-    after := copy(call, p + 1, Length(call) - p);
-    if Pos('/', after) > 0 then
-    begin
-      between := copy(after, 1, Pos('/', after) - 1);
-      after := copy(after, Pos('/', after) + 1, Length(after) - Pos('/', after));
-      if (between[1] in ['0'..'9']) and (Length(before) >= 3) and
-        (Length(between) = 1) then
-        before[3] := between[1];
-      Result := before;
-    end
-    else
-    begin
-      if (Length(after) = 1) and (after[1] in ['0'..'9']) then
-      begin
-        before[3] := after[1];
-        Result := copy(before, 1, 3);
-      end
-      else
-      begin
-        if dmDXCC.IsPrefix(before, date) then
-          Result := Before
-        else
-        begin
-          if dmDXCC.IsPrefix(After, date) then
-            Result := After;
-        end;
-      end;
-    end;
-  end
-  else
-    Result := copy(before, 1, 3);
-end;
-
 function TdmUtils.IncludesNum(Text: string): boolean;
 var
   i: integer;
@@ -2248,57 +1991,6 @@ begin
       exit;
     end;
   end;
-end;
-
-procedure TdmUtils.SortList(l: TStringList);
-var
-  i: integer;
-  min: integer;
-  y: integer;
-  a, b: double;
-  tmp: string;
-begin
-  for i := 0 to l.Count - 1 do  //projdeme prvky pole
-  begin
-    min := i;
-    for y := i to l.Count - 1 do
-    begin
-      tmp := copy(l.Strings[min], 1, Pos(';', l.Strings[min]) - 1);
-      if not TryStrToFloat(tmp, a) then
-        exit;
-      tmp := copy(l.Strings[y], 1, Pos(';', l.Strings[y]) - 1);
-      if not TryStrToFloat(tmp, b) then
-        exit;
-      if a > b then
-        min := y;
-    end;
-    tmp := l.Strings[i];
-    l.Strings[i] := l.Strings[min];
-    l.Strings[min] := tmp;
-  end;
-  {
-  for i:=0 to l.Count-1 do
-    WriteLn(l.Strings[i]);
-  }
-end;
-
-function TdmUtils.GetRigError(err: integer): string;
-begin
-  Result := '';
-  case err of
-    1: Result := 'RIG_EINVAL: Invalid parameter';
-    2: Result := 'RIG_ECONF: Invalid configuration (serial,..)';
-    3: Result := 'RIG_ENOMEM: Memory shortage';
-    4: Result := 'RIG_ENIMPL: Function not implemented, but will be';
-    5: Result := 'RIG_ETIMEOUT: Communication timed out';
-    6: Result := 'RIG_EIO: IO error, including open failed';
-    7: Result := 'RIG_EINTERNAL: Internal Hamlib error, huh!';
-    8: Result := 'RIG_EPROTO: Protocol error';
-    9: Result := 'RIG_ERJCTED: Command rejected by the rig';
-    10: Result := 'RIG_ETRUNC: Command performed, but arg truncated';
-    11: Result := 'RIG_ENAVAIL: Function not available';
-    12: Result := 'RIG_ENTARGET: VFO not targetable';
-  end; //case
 end;
 
 function TdmUtils.IncColor(AColor: TColor; AQuantity: byte): TColor;
@@ -2582,11 +2274,6 @@ begin
   end;
 end;
 
-procedure TdmUtils.DeleteMarkerFile;
-begin
-  DeleteFile(dmData.HomeDir + 'xplanet' + PathDelim + 'marker');
-end;
-
 function TdmUtils.GetLastUpgradeDate: TDateTime;
 var
   older: longint = 0;
@@ -2761,78 +2448,6 @@ begin
 
     if dmData.DebugLevel>=1 then
                                 Writeln('Sending:',Result)
-end;
-
-function TdmUtils.RigGetcmd(r : String) : String;
-var
-  cmd : String = '';
-  rigid : String ='';
-  device : String = '';
-  port : String = '';
-  speed : String = '';
-  parity : Integer = 0;
-  databits : Integer = 0;
-  stopbits : Integer = 0;
-  handshake : Integer = 0;
-  RTS : Boolean = False;
-  DTR : Boolean = False;
-  civadr : String = '';
-begin
-  if r = '' then exit;
-  result := '';
-  civadr    := cqrini.ReadString('TRX'+r,PlatformKey('civ'),'');
-  speed     := cqrini.ReadString('TRX'+r,PlatformKey('Speed'),'4800');
-  DataBits  := cqrini.ReadInteger('TRX'+r,PlatformKey('DataBits'),8);
-  stopbits  := cqrini.ReadInteger('TRX'+r,PlatformKey('StopBits'),1);
-  handshake := cqrini.ReadInteger('TRX'+r,PlatformKey('Handshake'),0);
-  parity    := cqrini.ReadInteger('TRX'+r,PlatformKey('Parity'),0);
-  DTR       := cqrini.ReadInteger('TRX'+r,PlatformKey('dtr'),0) > 0;
-  RTS       := cqrini.ReadInteger('TRX'+r,PlatformKey('rts'),0) > 0;
-  rigid     := cqrini.ReadString('TRX'+r,PlatformKey('model'),'');
-  device    := cqrini.ReadString('TRX'+r, PlatformKey('device'), '');
-
-  if not cqrini.ReadBool('TRX'+r,PlatformKey('Run'),False) then
-    exit;
-
-  if rigid = '' then
-    exit;
-  if Device = '' then
-    exit;
-
-  cmd := cqrini.ReadString('TRX', PlatformKey('RigCtldPath'), DefaultToolPath('rigctld', '/usr/bin/rigctld'));
-  if not FileExists(cmd) then
-    exit;
-  cmd := cmd + ' --model=' + rigid;
-  cmd := cmd + ' --rig-file=' + Device;
-  if Port <> '' then
-    cmd := cmd + ' --port=' + port;
-  if Speed <> '' then
-    cmd := cmd + ' --serial-speed=' + Speed;
-  case parity of
-    0: cmd := cmd + ' --set-conf=serial_parity=None';
-    1: cmd := cmd + ' --set-conf=serial_parity=Odd';
-    2: cmd := cmd + ' --set-conf=serial_parity=Even'
-  end; //case
-  if (DataBits < 9) and (DataBits > 4) then
-    cmd := cmd + ' --set-conf=data_bits=' + IntToStr(DataBits);
-  if (StopBits > 0) and (StopBits < 4) then
-    cmd := cmd + ' --set-conf=stop_bits=' + IntToStr(StopBits);
-  case HandShake of
-    0: cmd := cmd + ' --set-conf=serial_handshake=None';
-    1: cmd := cmd + ' --set-conf=serial_handshake=XONXOFF';
-    2: cmd := cmd + ' --set-conf=serial_handshake=Hardware'
-  end;
-  if RTS then
-    cmd := cmd + ' --set-conf=rts_state=ON'
-  else
-    cmd := cmd + ' --set-conf=rts_state=OFF';
-  if DTR then
-    cmd := cmd + ' --set-conf=dtr_state=ON'
-  else
-    cmd := cmd + ' --set-conf=dtr_state=OFF';
-  if civadr <> '' then
-    cmd := cmd + '--civaddr=' + civadr;
-  Result := cmd + ' >> /dev/null &';
 end;
 
 procedure TdmUtils.CalcSunRiseSunSet(Lat, Long: double; var SunRise, SunSet: TDateTime);
@@ -3677,116 +3292,6 @@ begin
   {$ENDIF}
 end;
 
-function TdmUtils.FindInMailCap(mime: string): string;
-const
-  READ_ONLY = 0;
-  WRITE_ONLY = 1;
-  READ_WRITE = 2;
-
-var
-  f: Text;
-  fm: byte;
-  tmp: string = '';
-begin
-  Result := '';
-  if Length(mime) = 0 then
-    exit;
-  fm := Filemode;
-  try
-    Filemode := READ_ONLY;
-    if FileExists(GetHomeDirectory + '.mailcap') then
-    begin
-      AssignFile(f, GetHomeDirectory + '.mailcap');
-      Reset(f);
-      while not EOF(f) do
-      begin
-        ReadLn(f, tmp);
-        if Pos(mime + ';', tmp) = 1 then
-        begin
-          tmp := copy(tmp, Pos(';', tmp) + 1, 100);
-          tmp := copy(tmp, 1, Pos(#39, tmp) - 1);
-          Result := tmp;
-          break;
-        end;
-      end;
-      CloseFile(f);
-    end;
-    if Result <> '' then  //we find right application for our file
-      exit;
-
-    if FileExists('/etc/mailcap') then
-    begin
-      AssignFile(f, '/etc/mailcap');
-      Reset(f);
-      while not EOF(f) do
-      begin
-        ReadLn(f, tmp);
-        if Pos(mime + ';', tmp) = 1 then
-        begin
-          tmp := copy(tmp, Pos(';', tmp) + 1, 100);
-          tmp := copy(tmp, 1, Pos(#39, tmp) - 1);
-          Result := tmp;
-        end;
-      end;
-      CloseFile(f);
-    end
-  finally
-    Filemode := fm
-  end;
-end;
-
-
-function TdmUtils.GetApplicationName(FileExt: string): string;
-const
-  READ_ONLY = 0;
-  WRITE_ONLY = 1;
-  READ_WRITE = 2;
-
-var
-  f: Text;
-  fm: byte;
-  tmp: string = '';
-  p: word;
-begin
-  Result := '';
-  if Length(FileExt) = 0 then
-    exit;
-  if FileExt[1] = '.' then
-    FileExt := Copy(FileExt, 2, Length(FileExt) - 1);
-  fm := Filemode;
-  try
-    Filemode := READ_ONLY;
-    if not FileExists('/etc/mime.types') then
-      exit;
-    AssignFile(f, '/etc/mime.types');
-    Reset(f);
-    try
-      while not EOF(f) do
-      begin
-        ReadLn(f, tmp);
-        p := Pos(#9, tmp);
-        if p = 0 then
-          p := Pos(' ', tmp);
-        if p = 0 then
-          Continue;
-        if Pos(FileExt, trim(copy(tmp, p, 100))) > 0 then
-        begin
-          Result := copy(tmp, 1, p - 1);
-          Break;
-        end
-        else
-          Continue;
-      end;
-      if Result = '' then
-        exit;
-      Result := trim(FindInMailCap(Result));
-    finally
-      CloseFile(f)
-    end
-  finally
-    Filemode := fm
-  end;
-end;
 
 function TdmUtils.QSLFrontImageExists(fCall: string): string;
 var
@@ -4733,24 +4238,6 @@ begin
     begin
       Result := True;
       break;
-    end;
-  end;
-end;
-
-function TdmUtils.HTMLEncode(const Data: string): string;
-var
-  i: integer;
-begin
-  Result := '';
-  for i := 1 to length(Data) do
-  begin
-    case Data[i] of
-      '<': Result := Result + '&lt;';
-      '>': Result := Result + '&gt;';
-      '&': Result := Result + '&amp;';
-      '"': Result := Result + '&quot;'
-      else
-        Result := Result + Data[i]
     end;
   end;
 end;
