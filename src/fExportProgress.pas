@@ -665,6 +665,9 @@ var
  //-----------------------------------------------------------
  function SetData(item,Defw,Dat:UTF8String):UTF8String;
  begin
+  //values come from the log; '&nbsp;' is the placeholder of an empty one
+  if Dat <> '&nbsp;' then
+    Dat := StringsReplace(Dat, ['&', '<', '>', '"'], ['&amp;', '&lt;', '&gt;', '&quot;'], [rfReplaceAll]);
   Result := '<td><div '+SetWidth(item,Defw)+' class="norm">'+Dat+'</div></td><!-- '+item+' -->';
  end;
  //-----------------------------------------------------------
