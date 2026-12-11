@@ -98,6 +98,13 @@ begin
     qrb :=  '';
     exit  
   end;
+  //no bearing to the same point: x87 rounding gave 180, other FPUs 0
+  if loc1=loc2 then
+  begin
+    azim := '0';
+    qrb  := '1';  //REG1: trunc(0) + 1
+    exit
+  end;
   c := delx(loc1);
   d := dely(loc1);
   azim  := IntToStr(round(azimut(loc2)));
