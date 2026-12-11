@@ -1782,11 +1782,23 @@ begin
 end;
 
 procedure TfrmPreferences.FormCreate(Sender: TObject);
+{$IFDEF WINDOWS}
+var
+  i : Integer;
+{$ENDIF}
 begin
   dmUtils.InsertQSL_S(cmbQSL_S);
   dmUtils.InsertFreq(cmbFreq);
   ActPageIdx := 0; //tabProgram
   Label17.Caption:='';
+  {$IFDEF WINDOWS}
+  //the colour boxes are owner drawn: on Windows ItemHeight = 28 from the lfm
+  //is also the height of the closed box, which made them tall and touching.
+  //0 lets the widgetset size them from the font, as for the other combo boxes
+  for i := 0 to ComponentCount-1 do
+    if Components[i] is TColorBox then
+      TColorBox(Components[i]).ItemHeight := 0;
+  {$ENDIF}
 end;
 
 
