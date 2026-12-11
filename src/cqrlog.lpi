@@ -10,6 +10,7 @@
       <SessionStorage Value="InProjectDir"/>
       <AutoCreateForms Value="False"/>
       <Title Value="cqrlog"/>
+      <UseXPManifest Value="True"/>
       <Icon Value="0"/>
       <Resources Count="1">
         <Resource_0 FileName="../images/world_borders.png" Type="RCDATA" ResourceName="WORLD_BORDERS"/>
