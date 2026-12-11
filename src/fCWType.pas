@@ -24,36 +24,9 @@ type
     pnlBottom: TPanel;
     pnlTop: TPanel;
     rgMode: TRadioGroup;
-    procedure btnF10Click(Sender: TObject);
-    procedure btnF10MouseEnter(Sender: TObject);
-    procedure btnF10MouseLeave(Sender: TObject);
-    procedure btnF1Click(Sender: TObject);
-    procedure btnF1MouseEnter(Sender: TObject);
-    procedure btnF1MouseLeave(Sender: TObject);
-    procedure btnF2Click(Sender: TObject);
-    procedure btnF2MouseEnter(Sender: TObject);
-    procedure btnF2MouseLeave(Sender: TObject);
-    procedure btnF3Click(Sender: TObject);
-    procedure btnF3MouseEnter(Sender: TObject);
-    procedure btnF3MouseLeave(Sender: TObject);
-    procedure btnF4Click(Sender: TObject);
-    procedure btnF4MouseEnter(Sender: TObject);
-    procedure btnF4MouseLeave(Sender: TObject);
-    procedure btnF5Click(Sender: TObject);
-    procedure btnF5MouseEnter(Sender: TObject);
-    procedure btnF5MouseLeave(Sender: TObject);
-    procedure btnF6Click(Sender: TObject);
-    procedure btnF6MouseEnter(Sender: TObject);
-    procedure btnF6MouseLeave(Sender: TObject);
-    procedure btnF7Click(Sender: TObject);
-    procedure btnF7MouseEnter(Sender: TObject);
-    procedure btnF7MouseLeave(Sender: TObject);
-    procedure btnF8Click(Sender: TObject);
-    procedure btnF8MouseEnter(Sender: TObject);
-    procedure btnF8MouseLeave(Sender: TObject);
-    procedure btnF9Click(Sender: TObject);
-    procedure btnF9MouseEnter(Sender: TObject);
-    procedure btnF9MouseLeave(Sender: TObject);
+    procedure btnFKeyClick(Sender: TObject);
+    procedure btnFKeyMouseEnter(Sender: TObject);
+    procedure btnFKeyMouseLeave(Sender: TObject);
     procedure btnPgDnClick(Sender: TObject);
     procedure btnPgDnMouseEnter(Sender: TObject);
     procedure btnPgDnMouseLeave(Sender: TObject);
@@ -77,6 +50,7 @@ type
     LocalDbg : boolean; // bit 4, %01000, -8 for cw routines including this form
     Switch2Word   : boolean;
     WasMemoLen : integer;
+    function FKeyMessage(Sender : TObject) : String;
     function PassedKey(key:char):boolean;
     procedure blocksend;
     procedure SetSpeed(change:integer);
@@ -136,251 +110,39 @@ begin
                       frmNewQSO.FormKeyUp(Sender,Key,Shift);
 end;
 
-procedure TfrmCWType.btnF1MouseEnter(Sender: TObject);
+//the F1..F10 buttons of fraCWKeys share these handlers; the key is in the name
+function TfrmCWType.FKeyMessage(Sender : TObject) : String;
 begin
-  frmCWType.lblToShowMouseOverText.Caption:=dmUtils.GetCWMessage('F1',frmNewQSO.edtCall.Text,
+  Result := dmUtils.GetCWMessage(Copy(TComponent(Sender).Name, 4, 3), frmNewQSO.edtCall.Text,
       frmNewQSO.edtHisRST.Text, frmNewQSO.edtContestSerialSent.Text,frmNewQSO.edtContestExchangeMessageSent.Text,
       frmNewQSO.edtContestSerialReceived.Text,frmNewQSO.edtContestExchangeMessageReceived.Text,
-      frmNewQSO.edtName.Text,frmNewQSO.lblGreeting.Caption,'');
+      frmNewQSO.edtName.Text,frmNewQSO.lblGreeting.Caption,'')
 end;
 
-procedure TfrmCWType.btnF1MouseLeave(Sender: TObject);
-begin
-  frmCWType.lblToShowMouseOverText.Caption:='';
-end;
-
-procedure TfrmCWType.btnF2Click(Sender: TObject);
+procedure TfrmCWType.btnFKeyClick(Sender: TObject);
 begin
   m.SetFocus; //after click focus back to memo
   if Assigned(frmNewQSO.CWint) and (frmNewQSO.cmbMode.Text='CW') then
-   frmNewQSO.CWint.SendText(dmUtils.GetCWMessage('F2',frmNewQSO.edtCall.Text,
-      frmNewQSO.edtHisRST.Text, frmNewQSO.edtContestSerialSent.Text,frmNewQSO.edtContestExchangeMessageSent.Text,
-      frmNewQSO.edtContestSerialReceived.Text,frmNewQSO.edtContestExchangeMessageReceived.Text,
-      frmNewQSO.edtName.Text,frmNewQSO.lblGreeting.Caption,''))
-    else ShowMessage('Radio:   Not in CW mode!'+LineEnding+'or'+LineEnding+'CW interface:   No keyer defined! ');
+  begin
+    frmNewQSO.CWint.SendText(FKeyMessage(Sender));
+    if (TComponent(Sender).Name = 'btnF1') and frmContest.Showing then  //set the "lastCqFreq" @contest window
+    begin
+      frmContest.lblCqMode.Caption:=frmTRXControl.GetRawMode;
+      frmContest.lblCqFreq.Caption := FormatFloat('0.00',frmTRXControl.GetFreqkHz)
+    end
+  end
+  else
+    ShowMessage('Radio:   Not in CW mode!'+LineEnding+'or'+LineEnding+'CW interface:   No keyer defined! ')
 end;
 
-procedure TfrmCWType.btnF10MouseEnter(Sender: TObject);
+procedure TfrmCWType.btnFKeyMouseEnter(Sender: TObject);
 begin
-  frmCWType.lblToShowMouseOverText.Caption:=dmUtils.GetCWMessage('F10',frmNewQSO.edtCall.Text,
-      frmNewQSO.edtHisRST.Text, frmNewQSO.edtContestSerialSent.Text,frmNewQSO.edtContestExchangeMessageSent.Text,
-      frmNewQSO.edtContestSerialReceived.Text,frmNewQSO.edtContestExchangeMessageReceived.Text,
-      frmNewQSO.edtName.Text,frmNewQSO.lblGreeting.Caption,'');
+  lblToShowMouseOverText.Caption := FKeyMessage(Sender)
 end;
 
-procedure TfrmCWType.btnF10Click(Sender: TObject);
+procedure TfrmCWType.btnFKeyMouseLeave(Sender: TObject);
 begin
-  m.SetFocus; //after click focus back to memo
-  if Assigned(frmNewQSO.CWint) and (frmNewQSO.cmbMode.Text='CW') then
-   frmNewQSO.CWint.SendText(dmUtils.GetCWMessage('F10',frmNewQSO.edtCall.Text,
-      frmNewQSO.edtHisRST.Text, frmNewQSO.edtContestSerialSent.Text,frmNewQSO.edtContestExchangeMessageSent.Text,
-      frmNewQSO.edtContestSerialReceived.Text,frmNewQSO.edtContestExchangeMessageReceived.Text,
-      frmNewQSO.edtName.Text,frmNewQSO.lblGreeting.Caption,''))
-    else ShowMessage('Radio:   Not in CW mode!'+LineEnding+'or'+LineEnding+'CW interface:   No keyer defined! ');
-end;
-
-procedure TfrmCWType.btnF10MouseLeave(Sender: TObject);
-begin
-  frmCWType.lblToShowMouseOverText.Caption:='';
-end;
-
-procedure TfrmCWType.btnF1Click(Sender: TObject);
-begin
-  m.SetFocus; //after click focus back to memo
-  if Assigned(frmNewQSO.CWint) and (frmNewQSO.cmbMode.Text='CW') then
-     begin
-      frmNewQSO.CWint.SendText(dmUtils.GetCWMessage('F1',frmNewQSO.edtCall.Text,
-      frmNewQSO.edtHisRST.Text, frmNewQSO.edtContestSerialSent.Text,frmNewQSO.edtContestExchangeMessageSent.Text,
-      frmNewQSO.edtContestSerialReceived.Text,frmNewQSO.edtContestExchangeMessageReceived.Text,
-      frmNewQSO.edtName.Text,frmNewQSO.lblGreeting.Caption,''));
-      if frmContest.Showing then  //set the "lastCqFreq" @contest window
-        Begin
-          frmContest.lblCqMode.Caption:=frmTRXControl.GetRawMode;
-          frmContest.lblCqFreq.Caption := FormatFloat('0.00',frmTRXControl.GetFreqkHz);
-        end;
-     end
-    else ShowMessage('Radio:   Not in CW mode!'+LineEnding+'or'+LineEnding+'CW interface:   No keyer defined! ');
-end;
-
-procedure TfrmCWType.btnF2MouseEnter(Sender: TObject);
-begin
-  frmCWType.lblToShowMouseOverText.Caption:=dmUtils.GetCWMessage('F2',frmNewQSO.edtCall.Text,
-      frmNewQSO.edtHisRST.Text, frmNewQSO.edtContestSerialSent.Text,frmNewQSO.edtContestExchangeMessageSent.Text,
-      frmNewQSO.edtContestSerialReceived.Text,frmNewQSO.edtContestExchangeMessageReceived.Text,
-      frmNewQSO.edtName.Text,frmNewQSO.lblGreeting.Caption,'');
-end;
-
-procedure TfrmCWType.btnF2MouseLeave(Sender: TObject);
-begin
-  frmCWType.lblToShowMouseOverText.Caption:='';
-end;
-
-procedure TfrmCWType.btnF3Click(Sender: TObject);
-begin
-  m.SetFocus; //after click focus back to memo
-  if Assigned(frmNewQSO.CWint) and (frmNewQSO.cmbMode.Text='CW') then
-   frmNewQSO.CWint.SendText(dmUtils.GetCWMessage('F3',frmNewQSO.edtCall.Text,
-      frmNewQSO.edtHisRST.Text, frmNewQSO.edtContestSerialSent.Text,frmNewQSO.edtContestExchangeMessageSent.Text,
-      frmNewQSO.edtContestSerialReceived.Text,frmNewQSO.edtContestExchangeMessageReceived.Text,
-      frmNewQSO.edtName.Text,frmNewQSO.lblGreeting.Caption,''))
-    else ShowMessage('Radio:   Not in CW mode!'+LineEnding+'or'+LineEnding+'CW interface:   No keyer defined! ');
-end;
-
-procedure TfrmCWType.btnF3MouseEnter(Sender: TObject);
-begin
-  frmCWType.lblToShowMouseOverText.Caption:=dmUtils.GetCWMessage('F3',frmNewQSO.edtCall.Text,
-       frmNewQSO.edtHisRST.Text, frmNewQSO.edtContestSerialSent.Text,frmNewQSO.edtContestExchangeMessageSent.Text,
-       frmNewQSO.edtContestSerialReceived.Text,frmNewQSO.edtContestExchangeMessageReceived.Text,
-      frmNewQSO.edtName.Text,frmNewQSO.lblGreeting.Caption,'');
-end;
-
-procedure TfrmCWType.btnF3MouseLeave(Sender: TObject);
-begin
-  frmCWType.lblToShowMouseOverText.Caption:='';
-end;
-
-procedure TfrmCWType.btnF4Click(Sender: TObject);
-begin
-  m.SetFocus; //after click focus back to memo
-  if Assigned(frmNewQSO.CWint) and (frmNewQSO.cmbMode.Text='CW') then
-   frmNewQSO.CWint.SendText(dmUtils.GetCWMessage('F4',frmNewQSO.edtCall.Text,
-      frmNewQSO.edtHisRST.Text, frmNewQSO.edtContestSerialSent.Text,frmNewQSO.edtContestExchangeMessageSent.Text,
-      frmNewQSO.edtContestSerialReceived.Text,frmNewQSO.edtContestExchangeMessageReceived.Text,
-      frmNewQSO.edtName.Text,frmNewQSO.lblGreeting.Caption,''))
-    else ShowMessage('Radio:   Not in CW mode!'+LineEnding+'or'+LineEnding+'CW interface:   No keyer defined! ');
-end;
-
-procedure TfrmCWType.btnF4MouseEnter(Sender: TObject);
-begin
-  frmCWType.lblToShowMouseOverText.Caption:=dmUtils.GetCWMessage('F4',frmNewQSO.edtCall.Text,
-      frmNewQSO.edtHisRST.Text, frmNewQSO.edtContestSerialSent.Text,frmNewQSO.edtContestExchangeMessageSent.Text,
-      frmNewQSO.edtContestSerialReceived.Text,frmNewQSO.edtContestExchangeMessageReceived.Text,
-      frmNewQSO.edtName.Text,frmNewQSO.lblGreeting.Caption,'');
-end;
-
-procedure TfrmCWType.btnF4MouseLeave(Sender: TObject);
-begin
-  frmCWType.lblToShowMouseOverText.Caption:='';
-end;
-
-procedure TfrmCWType.btnF5Click(Sender: TObject);
-begin
-  m.SetFocus; //after click focus back to memo
-  if Assigned(frmNewQSO.CWint) and (frmNewQSO.cmbMode.Text='CW') then
-   frmNewQSO.CWint.SendText(dmUtils.GetCWMessage('F5',frmNewQSO.edtCall.Text,
-      frmNewQSO.edtHisRST.Text, frmNewQSO.edtContestSerialSent.Text,frmNewQSO.edtContestExchangeMessageSent.Text,
-      frmNewQSO.edtContestSerialReceived.Text,frmNewQSO.edtContestExchangeMessageReceived.Text,
-      frmNewQSO.edtName.Text,frmNewQSO.lblGreeting.Caption,''))
-    else ShowMessage('Radio:   Not in CW mode!'+LineEnding+'or'+LineEnding+'CW interface:   No keyer defined! ');
-end;
-
-procedure TfrmCWType.btnF5MouseEnter(Sender: TObject);
-begin
-  frmCWType.lblToShowMouseOverText.Caption:=dmUtils.GetCWMessage('F5',frmNewQSO.edtCall.Text,
-      frmNewQSO.edtHisRST.Text, frmNewQSO.edtContestSerialSent.Text,frmNewQSO.edtContestExchangeMessageSent.Text,
-      frmNewQSO.edtContestSerialReceived.Text,frmNewQSO.edtContestExchangeMessageReceived.Text,
-      frmNewQSO.edtName.Text,frmNewQSO.lblGreeting.Caption,'');
-end;
-
-procedure TfrmCWType.btnF5MouseLeave(Sender: TObject);
-begin
-  frmCWType.lblToShowMouseOverText.Caption:='';
-end;
-
-procedure TfrmCWType.btnF6Click(Sender: TObject);
-begin
-  m.SetFocus; //after click focus back to memo
-  if Assigned(frmNewQSO.CWint) and (frmNewQSO.cmbMode.Text='CW') then
-   frmNewQSO.CWint.SendText(dmUtils.GetCWMessage('F6',frmNewQSO.edtCall.Text,
-      frmNewQSO.edtHisRST.Text, frmNewQSO.edtContestSerialSent.Text,frmNewQSO.edtContestExchangeMessageSent.Text,
-      frmNewQSO.edtContestSerialReceived.Text,frmNewQSO.edtContestExchangeMessageReceived.Text,
-      frmNewQSO.edtName.Text,frmNewQSO.lblGreeting.Caption,''))
-    else ShowMessage('Radio:   Not in CW mode!'+LineEnding+'or'+LineEnding+'CW interface:   No keyer defined! ');
-end;
-
-procedure TfrmCWType.btnF6MouseEnter(Sender: TObject);
-begin
-  frmCWType.lblToShowMouseOverText.Caption:=dmUtils.GetCWMessage('F6',frmNewQSO.edtCall.Text,
-      frmNewQSO.edtHisRST.Text, frmNewQSO.edtContestSerialSent.Text,frmNewQSO.edtContestExchangeMessageSent.Text,
-      frmNewQSO.edtContestSerialReceived.Text,frmNewQSO.edtContestExchangeMessageReceived.Text,
-      frmNewQSO.edtName.Text,frmNewQSO.lblGreeting.Caption,'');
-end;
-
-procedure TfrmCWType.btnF6MouseLeave(Sender: TObject);
-begin
-  frmCWType.lblToShowMouseOverText.Caption:='';
-end;
-
-procedure TfrmCWType.btnF7Click(Sender: TObject);
-begin
-  m.SetFocus; //after click focus back to memo
-  if Assigned(frmNewQSO.CWint) and (frmNewQSO.cmbMode.Text='CW') then
-   frmNewQSO.CWint.SendText(dmUtils.GetCWMessage('F7',frmNewQSO.edtCall.Text,
-      frmNewQSO.edtHisRST.Text, frmNewQSO.edtContestSerialSent.Text,frmNewQSO.edtContestExchangeMessageSent.Text,
-      frmNewQSO.edtContestSerialReceived.Text,frmNewQSO.edtContestExchangeMessageReceived.Text,
-      frmNewQSO.edtName.Text,frmNewQSO.lblGreeting.Caption,''))
-    else ShowMessage('Radio:   Not in CW mode!'+LineEnding+'or'+LineEnding+'CW interface:   No keyer defined! ');
-end;
-
-procedure TfrmCWType.btnF7MouseEnter(Sender: TObject);
-begin
-  frmCWType.lblToShowMouseOverText.Caption:=dmUtils.GetCWMessage('F7',frmNewQSO.edtCall.Text,
-      frmNewQSO.edtHisRST.Text, frmNewQSO.edtContestSerialSent.Text,frmNewQSO.edtContestExchangeMessageSent.Text,
-      frmNewQSO.edtContestSerialReceived.Text,frmNewQSO.edtContestExchangeMessageReceived.Text,
-      frmNewQSO.edtName.Text,frmNewQSO.lblGreeting.Caption,'');
-end;
-
-procedure TfrmCWType.btnF7MouseLeave(Sender: TObject);
-begin
-  frmCWType.lblToShowMouseOverText.Caption:='';
-end;
-
-procedure TfrmCWType.btnF8Click(Sender: TObject);
-begin
-  m.SetFocus; //after click focus back to memo
-  if Assigned(frmNewQSO.CWint) and (frmNewQSO.cmbMode.Text='CW') then
-   frmNewQSO.CWint.SendText(dmUtils.GetCWMessage('F8',frmNewQSO.edtCall.Text,
-      frmNewQSO.edtHisRST.Text, frmNewQSO.edtContestSerialSent.Text,frmNewQSO.edtContestExchangeMessageSent.Text,
-      frmNewQSO.edtContestSerialReceived.Text,frmNewQSO.edtContestExchangeMessageReceived.Text,
-      frmNewQSO.edtName.Text,frmNewQSO.lblGreeting.Caption,''))
-    else ShowMessage('Radio:   Not in CW mode!'+LineEnding+'or'+LineEnding+'CW interface:   No keyer defined! ');
-end;
-
-procedure TfrmCWType.btnF8MouseEnter(Sender: TObject);
-begin
-  frmCWType.lblToShowMouseOverText.Caption:=dmUtils.GetCWMessage('F8',frmNewQSO.edtCall.Text,
-      frmNewQSO.edtHisRST.Text, frmNewQSO.edtContestSerialSent.Text,frmNewQSO.edtContestExchangeMessageSent.Text,
-      frmNewQSO.edtContestSerialReceived.Text,frmNewQSO.edtContestExchangeMessageReceived.Text,
-      frmNewQSO.edtName.Text,frmNewQSO.lblGreeting.Caption,'');
-end;
-
-procedure TfrmCWType.btnF8MouseLeave(Sender: TObject);
-begin
-  frmCWType.lblToShowMouseOverText.Caption:='';
-end;
-
-procedure TfrmCWType.btnF9Click(Sender: TObject);
-begin
-  m.SetFocus; //after click focus back to memo
-  if Assigned(frmNewQSO.CWint) and (frmNewQSO.cmbMode.Text='CW') then
-   frmNewQSO.CWint.SendText(dmUtils.GetCWMessage('F9',frmNewQSO.edtCall.Text,
-      frmNewQSO.edtHisRST.Text, frmNewQSO.edtContestSerialSent.Text,frmNewQSO.edtContestExchangeMessageSent.Text,
-      frmNewQSO.edtContestSerialReceived.Text,frmNewQSO.edtContestExchangeMessageReceived.Text,
-      frmNewQSO.edtName.Text,frmNewQSO.lblGreeting.Caption,''))
-    else ShowMessage('Radio:   Not in CW mode!'+LineEnding+'or'+LineEnding+'CW interface:   No keyer defined! ');
-end;
-
-procedure TfrmCWType.btnF9MouseEnter(Sender: TObject);
-begin
-  frmCWType.lblToShowMouseOverText.Caption:=dmUtils.GetCWMessage('F9',frmNewQSO.edtCall.Text,
-      frmNewQSO.edtHisRST.Text, frmNewQSO.edtContestSerialSent.Text,frmNewQSO.edtContestExchangeMessageSent.Text,
-      frmNewQSO.edtContestSerialReceived.Text,frmNewQSO.edtContestExchangeMessageReceived.Text,
-      frmNewQSO.edtName.Text,frmNewQSO.lblGreeting.Caption,'');
-end;
-
-procedure TfrmCWType.btnF9MouseLeave(Sender: TObject);
-begin
-  frmCWType.lblToShowMouseOverText.Caption:='';
+  lblToShowMouseOverText.Caption := ''
 end;
 
 procedure TfrmCWType.btnPgDnClick(Sender: TObject);
