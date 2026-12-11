@@ -1,7 +1,7 @@
 #!/bin/sh
 # Lays out a Windows installation of CQRLOG for tools/windows/cqrlog.iss:
 #
-#   <out>/bin/              cqrlog.exe, sqlite3.dll, hamlib (rigctld, rotctld, ...)
+#   <out>/bin/              cqrlog.exe, sqlite3.dll, OpenSSL 3, hamlib (rigctld, rotctld, ...)
 #   <out>/share/cqrlog/     data files, the same set as `make install` on Linux
 #   <out>/licenses/         licences of the bundled third-party parts
 #   <out>/COPYING.txt       CQRLOG licence, shown by the installer
@@ -34,6 +34,14 @@ HAMLIB_SHA256=8553bc6c5c6032e8debf99c017e98f58fed7e07e7c25d04815dc3e8bbe3304c7
 #Preferences; rigctl/rotctl are for the user's own troubleshooting
 HAMLIB_FILES="rigctld.exe rotctld.exe rigctl.exe rotctl.exe libhamlib-4.dll
               libusb-1.0.dll libgcc_s_seh-1.dll libwinpthread-1.dll"
+
+#OpenSSL 3.5 LTS for HTTPS (callbooks, LoTW, eQSL, log upload), the FireDaemon
+#build: needs only the Windows UCRT, no Visual C++ redistributable.
+#SHA-256 as published on https://kb.firedaemon.com/support/solutions/articles/4000121705
+OPENSSL_VER=3.5.10
+OPENSSL_ZIP=openssl-$OPENSSL_VER.zip
+OPENSSL_URL=https://download.firedaemon.com/FireDaemon-OpenSSL/$OPENSSL_ZIP
+OPENSSL_SHA256=4526dede16e734b270873920ff5c49b3902bdc00c63dd8fb140e76d225553c98
 
 if [ $# -ne 2 ]; then
   echo "usage: $0 <cqrlog.exe> <output dir>" >&2
@@ -69,11 +77,13 @@ fetch() {
 
 fetch "$SQLITE_URL" "$SQLITE_ZIP" "$SQLITE_SHA256"
 fetch "$HAMLIB_URL" "$HAMLIB_ZIP" "$HAMLIB_SHA256"
+fetch "$OPENSSL_URL" "$OPENSSL_ZIP" "$OPENSSL_SHA256"
 
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
 unzip -q "$CACHE/$SQLITE_ZIP" -d "$TMP/sqlite"
 unzip -q "$CACHE/$HAMLIB_ZIP" -d "$TMP/hamlib"
+unzip -q "$CACHE/$OPENSSL_ZIP" -d "$TMP/openssl"
 HL=$TMP/hamlib/hamlib-w64-$HAMLIB_VER
 
 rm -rf "$OUT"
@@ -87,6 +97,8 @@ for f in $HAMLIB_FILES; do
 done
 cp "$HL/COPYING.txt" "$HL/COPYING.LIB.txt" "$HL/LICENSE.txt" "$HL/README.w64-bin.txt" \
    "$OUT/licenses/hamlib/"
+cp "$TMP/openssl/x64/bin/libssl-3-x64.dll" "$TMP/openssl/x64/bin/libcrypto-3-x64.dll" "$OUT/bin/"
+cp "$TMP/openssl/LICENSE.txt" "$OUT/licenses/openssl.txt"
 printf 'SQLite is in the public domain: https://www.sqlite.org/copyright.html\n' \
    > "$OUT/licenses/sqlite.txt"
 

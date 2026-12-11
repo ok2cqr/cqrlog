@@ -12,7 +12,8 @@ The Windows build is SQLite only and is installed with Inno Setup.
    tools/windows/stage.sh src/cqrlog.exe build/win-stage
    ```
 
-   This downloads `sqlite3.dll` and the Hamlib Windows binaries (checked against
+   This downloads `sqlite3.dll`, OpenSSL 3.5 LTS (the FireDaemon build) and the
+   Hamlib Windows binaries (checked against
    the SHA-256 sums in the script) and adds the data files that `make install`
    puts into `share/cqrlog` on Linux.
 3. Compile the installer on Windows with Inno Setup 6:
@@ -27,9 +28,9 @@ The Windows build is SQLite only and is installed with Inno Setup.
 
 | Installed to                    | Contents                                         |
 |---------------------------------|--------------------------------------------------|
-| `{app}\bin`                     | `cqrlog.exe`, `sqlite3.dll`, Hamlib (`rigctld`, `rotctld`, `rigctl`, `rotctl` and their DLLs) |
+| `{app}\bin`                     | `cqrlog.exe`, `sqlite3.dll`, OpenSSL 3 (`libssl-3-x64.dll`, `libcrypto-3-x64.dll`), Hamlib (`rigctld`, `rotctld`, `rigctl`, `rotctl` and their DLLs) |
 | `{app}\share\cqrlog`            | ctyfiles, help, members, images, zipcodes, xplanet, voice keyer sample, changelog |
-| `{app}\licenses`                | licences of Hamlib and SQLite                    |
+| `{app}\licenses`                | licences of Hamlib, OpenSSL and SQLite                   |
 | `%LOCALAPPDATA%\cqrlog`         | logs and settings, created by CQRLOG; uninstall keeps them |
 
 `cqrlog.exe` finds the data in `..\share\cqrlog` and uses the `rigctld.exe` and
@@ -39,5 +40,5 @@ TrustedQSL is not bundled. The user installs it, because their installation
 holds the LoTW certificates; CQRLOG finds `tqsl.exe` in
 `Program Files\TrustedQSL`.
 
-To update Hamlib or SQLite, change the version, URL and SHA-256 at the top of
+To update Hamlib, OpenSSL or SQLite, change the version, URL and SHA-256 at the top of
 `stage.sh`.
