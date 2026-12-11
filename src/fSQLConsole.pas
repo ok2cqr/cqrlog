@@ -108,10 +108,12 @@ end;
 
 procedure TfrmSQLConsole.acExecuteExecute(Sender: TObject);
 var
-  err : Boolean = False;
-  t   : TDateTime;
+  err  : Boolean = False;
+  rows : Boolean = False;
+  t    : TDateTime;
   h,m,s,ms : Word;
 begin
+  t := now; //set before anything can fail, the time below is shown anyway
   try
     dmData.qSQLConsole.Close;
     mSQL.Text := trim(mSQL.Text);
@@ -123,10 +125,10 @@ begin
     if dmData.trSQLConsole.Active then
       dmData.trSQLConsole.Rollback;
     dmData.trSQLConsole.StartTransaction;
-    t := now;
     //by the first word: a SELECT with "update" in a value or a column called
     //"deleted" used to be run as a command and showed nothing
-    if ReturnsRows(mSQL.Text) then
+    rows := ReturnsRows(mSQL.Text);
+    if rows then
       dmData.qSQLConsole.Open
     else
       dmData.qSQLConsole.ExecSQL
@@ -139,7 +141,9 @@ begin
         dmData.trSQLConsole.Rollback
     end
   end;
-  if not err then
+  //a commit closes the dataset of its transaction, so a result stays in an
+  //open read transaction until the next command or until the window closes
+  if not (err or rows) then
     dmData.trSQLConsole.Commit;
   t := now - t;
   DecodeTime(t,h,m,s,ms);
@@ -223,6 +227,8 @@ procedure TfrmSQLConsole.FormClose(Sender: TObject;
   var CloseAction: TCloseAction);
 begin
   dmData.qSQLConsole.Close;
+  if dmData.trSQLConsole.Active then
+    dmData.trSQLConsole.Rollback;
   dmUtils.SaveWindowPos(frmSQLConsole);
   SaveSQLCommands
 end;

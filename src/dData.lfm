@@ -473,7 +473,7 @@ object dmData: TdmData
   object qSQLConsole: TSQLQuery
     PacketRecords = 100
     FieldDefs = <>
-    Transaction = trmQ
+    Transaction = trSQLConsole
     Params = <>
     Macros = <>
     ParseSQL = False
