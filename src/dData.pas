@@ -49,7 +49,10 @@ const
   //that died without closing its TCP session, its transaction still open on
   //the server) would otherwise block any DDL for a year, the server default,
   //and the program would just hang. An error after 30 s at least says why
-  cDBSessionSetupSql = 'SET SESSION sql_mode=(SELECT REPLACE(@@sql_mode,''ONLY_FULL_GROUP_BY'','''')),'+
+  //NO_BACKSLASH_ESCAPES: QuotedStr doubles only apostrophes, so without it MySQL
+  //read a backslash in a value as an escape (AC\DC saved as ACDC, a value
+  //ending with \ ran into the next one); docs/proposals/quotedstr-escaping-mysql.md
+  cDBSessionSetupSql = 'SET SESSION sql_mode=(SELECT CONCAT(REPLACE(@@sql_mode,''ONLY_FULL_GROUP_BY'',''''),'',NO_BACKSLASH_ESCAPES'')),'+
                        ' lock_wait_timeout=30;';
                        //so now after cDB_PING_INT will be run simple sql query
                        //which refresh connection

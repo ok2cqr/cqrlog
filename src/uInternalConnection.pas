@@ -127,7 +127,8 @@ begin
   end;
 
   Conn.ExecuteDirect(
-    'SET SESSION sql_mode=(SELECT REPLACE(@@sql_mode,'+QuotedStr('ONLY_FULL_GROUP_BY')+','+QuotedStr('')+'));'
+    //as cDBSessionSetupSql in dData: a backslash in a value is not an escape
+    'SET SESSION sql_mode=(SELECT CONCAT(REPLACE(@@sql_mode,'+QuotedStr('ONLY_FULL_GROUP_BY')+','+QuotedStr('')+'),'+QuotedStr(',NO_BACKSLASH_ESCAPES')+'));'
   );
 
   //no log opened yet (File -> Open log at start): the server only

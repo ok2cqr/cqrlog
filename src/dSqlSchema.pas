@@ -709,7 +709,8 @@ function TdmSqlSchema.SqlUtf8mb3Tables(const Db : String) : String;
 begin
   Result := 'select table_name from information_schema.tables where table_schema='+QuotedStr(Db)+
             ' and table_type=''BASE TABLE'''+
-            ' and (table_collation like ''utf8\_%'' or table_collation like ''utf8mb3\_%'')'
+            //ESCAPE: with NO_BACKSLASH_ESCAPES (cDBSessionSetupSql) LIKE has no escape character
+            ' and (table_collation like ''utf8!_%'' escape ''!'' or table_collation like ''utf8mb3!_%'' escape ''!'')'
 end;
 
 function TdmSqlSchema.SqlConvertTableToUtf8mb4(const Db, TableName : String) : String;
