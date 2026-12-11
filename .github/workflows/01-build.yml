@@ -28,3 +28,36 @@ jobs:
 
     - name: Run Build QT5
       run: make cqrlog_qt5
+
+  # The LCL-free test suites (src/core, src/rbn, src/dxcc-parser) built with the
+  # native Windows FPC: catches path separators, CRLF, locale and Int64
+  # differences that the Linux job cannot see.
+  windows-tests:
+    runs-on: windows-latest
+
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+    # The RBN fixtures and the ctyfiles must keep their line endings
+    - name: Keep line endings
+      run: git config --global core.autocrlf false
+
+    - uses: actions/checkout@v4
+
+    - name: Install Free Pascal (with Lazarus)
+      uses: gcarreno/setup-lazarus@v3
+      with:
+        lazarus-version: stable
+        with-cache: false
+
+    - name: Install GNU make
+      run: command -v make || choco install make --no-progress -y
+
+    - name: Unit tests
+      run: |
+        fpc -iV
+        make -C src/core test FPC=fpc
+        make -C src/rbn test FPC=fpc
+        make -C src/dxcc-parser test FPC=fpc
