@@ -4551,8 +4551,8 @@ end;
 
 //[Login] Backend in cqrlog_login.cfg; a missing key means MySQL, so every
 //existing installation keeps running exactly as before
-//--sqlite=<file> opens that SQLite log and leaves cqrlog_login.cfg alone;
-//it is the developer switch until the SQLite logs get their dialog
+//--sqlite=<file> opens that SQLite log and leaves cqrlog_login.cfg alone,
+//a developer switch; users pick the backend in the first-run dialog
 procedure TdmData.LoadDbBackend;
 var
   ini : TIniFile;
