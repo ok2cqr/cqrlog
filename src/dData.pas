@@ -2837,6 +2837,7 @@ begin
     except
       on E : Exception do
       begin
+        err := True;
         Application.MessageBox(PChar('Database upgrade crashed with this error:'+LineEnding+E.Message),'Error',mb_ok+mb_IconError);
       end
     end
@@ -2851,7 +2852,6 @@ end;
 
 procedure TdmData.UpgradeMainDatabase(old_version : Integer);
 var
-  err : Boolean = False;
   max : Integer;
 begin
   if fDebugLevel>=1 then Writeln('[UpgradeMainDatabase] Old version: ', old_version,  '  cDB_MAIN_VER: ', cDB_MAIN_VER);

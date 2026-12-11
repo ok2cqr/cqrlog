@@ -698,7 +698,6 @@ type
     procedure CloseAllWindows;
     procedure SaveSpotSnapshot;
     procedure LoadSpotSnapshot;
-    procedure onExcept(Sender: TObject; E: Exception);
     procedure DisplayCoordinates(latitude, Longitude : Currency);
     procedure DrawGrayline;
 
@@ -767,7 +766,6 @@ type
     procedure GetCallInfo(callTOinfo,mode,rsts:string);    //used with wsjtx remote
 
     procedure OnBandMapClick(Sender:TObject;Call,Mode : String;Freq:Currency);
-    procedure AppIdle(Sender: TObject; var Handled: Boolean);
     procedure ShowQSO;
     procedure NewQSO;
     procedure ClearAll;
@@ -4793,7 +4791,7 @@ begin
   end
   else begin
     sbNewQSO.Visible := True;
-    acShowStatBar.Checked := False
+    acShowStatBar.Checked := True
   end
 end;
 
@@ -6969,11 +6967,6 @@ begin
   CheckStateClub
 end;
 
-procedure TfrmNewQSO.AppIdle(Sender: TObject; var Handled: Boolean);
-begin
-  Handled := True
-end;
-
 procedure TfrmNewQSO.NewQSOFromSpot(call,freq,mode : String;FromRbn : Boolean = False);
 var
   etmp : Extended;
@@ -7857,18 +7850,6 @@ Begin
      old_call:='';
      old_adif:=adif; // to prevent ChangeDXCC going True on qso save (a sort of fix ??? hooo...)
      btnSave.Click;
-end;
-
-procedure TfrmNewQSO.onExcept(Sender: TObject; E: Exception);
-begin
-  with TfrmException.Create(self) do
-  try
-    memErrorMessage.Lines.Add('Error in ' + E.UnitName);
-    memErrorMessage.Lines.Add(E.Message);
-    ShowModal
-  finally
-    Free
-  end
 end;
 
 procedure TfrmNewQSO.DisplayCoordinates(latitude, Longitude : Currency);

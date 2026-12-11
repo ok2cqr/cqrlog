@@ -1832,7 +1832,7 @@ begin
       Result := 'GE/GM'
     else
     begin
-      if (h > 3) and (h < 12) then
+      if (h >= 3) and (h < 12) then
         Result := 'GM'
       else
       begin
@@ -5104,7 +5104,7 @@ begin
          g.Cells[i,1] := tmps
         end
         else begin
-          if (Mode='CW') or (Mode='CWQ') then
+          if (Mode='CW') or (Mode='CWQ') or (Mode='CWR') then
           begin
             tmps := g.Cells[i,2] ;
             if QSLR = 'Q' then
@@ -5143,9 +5143,9 @@ begin
         begin
           if ((mode = 'SSB') or (mode = 'FM') or (mode = 'AM')) then
             if(g.Cells[i,1] = space+space+space) then g.Cells[i,1] := ' X ';
-          if ((mode = 'CW') or (mode = 'CWR')) then
+          if ((mode = 'CW') or (mode = 'CWQ') or (mode = 'CWR')) then
             if (g.Cells[i,2] = space+space+space) then g.Cells[i,2] := ' X ';
-          if ((mode <> 'SSB') and (mode <>'FM') and (mode <> 'AM') and (mode <> 'CW') and (mode <> 'CWR')) then
+          if ((mode <> 'SSB') and (mode <>'FM') and (mode <> 'AM') and (mode <> 'CW') and (mode <> 'CWQ') and (mode <> 'CWR')) then
             if (g.Cells[i,3] = space+space+space) then g.Cells[i,3] := ' X '
         end;
       rows.Next
