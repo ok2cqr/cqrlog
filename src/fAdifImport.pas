@@ -355,6 +355,26 @@ begin
   FLastNote     := NoteText
 end;
 
+function IsKnownAdifTag(const Tag : String) : Boolean;
+var
+  lo, hi, mid, c : Integer;
+begin
+  lo := Low(cAdifTagNames);
+  hi := High(cAdifTagNames);
+  while lo <= hi do
+  begin
+    mid := (lo + hi) div 2;
+    c := CompareStr(Tag, cAdifTagNames[mid]);
+    if c = 0 then
+      exit(True);
+    if c < 0 then
+      hi := mid - 1
+    else
+      lo := mid + 1
+  end;
+  Result := False
+end;
+
 function TfrmAdifImport.generateAdifTagHash(aaa:String):longint;
 var z,x:longint;
 begin
@@ -365,6 +385,9 @@ begin
     x:=x xor (x shr 16);
     x:=x and $FFFF;
   end;
+  //0 matches no h_ constant, so the tag is skipped like any unknown one
+  if not IsKnownAdifTag(UpperCase(aaa)) then
+    x := 0;
   generateAdifTagHash:=x;
 end;
 
