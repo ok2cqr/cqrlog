@@ -20,7 +20,7 @@ uses
   DBGrids, aziloc, azidis3, process, DB, sqldb, Grids, Buttons, spin, colorbox,
   Menus, Graphics, Math, LazHelpHTML, lNet, DateUtils, fileutil, httpsend,
   sqlscript, {$IFDEF UNIX}BaseUnix, Unix,{$ENDIF} LazFileUtils, LazUTF8, RegExpr,
-  laz2_XMLRead, laz2_DOM, fpjson,jsonparser,StrUtils, Themes, uBandPlan,
+  laz2_XMLRead, laz2_DOM, fpjson,jsonparser,StrUtils, Themes, uBandPlan, uHamlibArgs,
   uLocator;
 
   //"XMLRead, DOM," replced. These have system encoding. "laz2_" ones have full UTF-8 Unicode support
@@ -335,6 +335,8 @@ type
     function  GetLocalUTCDelta : Double;
     function  GetRadioRigCtldCommandLine(radio : Word) : String;
     function  GetRotorRotCtldCommandLine(rotor : Word) : String;
+    //the rigctld/rotctld arguments of one TRXn/ROTn section, see core/uHamlibArgs.pas
+    function  CtldCommandLine(const Section, PortKey, ExtraArgsKey : String) : String;
     function  IgnoreFreq(kHz : String) : Boolean;
     function  KmToMiles(qra : Double) : Double;
     function  GetDescKeyFromCode(key : Word) : String;
@@ -3963,230 +3965,35 @@ begin
 end;
 
 
-function TdmUtils.GetRadioRigCtldCommandLine(radio: word): string;
+function TdmUtils.CtldCommandLine(const Section, PortKey, ExtraArgsKey : String) : String;
 var
-  section: ShortString = '';
-  arg: string = '';
-  set_conf: string = '';
+  S : THamlibCtldSettings;
 begin
-  section := 'TRX' + IntToStr(radio);
+  S.Model       := cqrini.ReadString(Section, PlatformKey('model'), '');
+  S.Device      := cqrini.ReadString(Section, PlatformKey('device'), '');
+  S.Port        := cqrini.ReadString(Section, PlatformKey(PortKey), '');
+  S.ExtraArgs   := cqrini.ReadString(Section, PlatformKey(ExtraArgsKey), '');
+  S.SerialSpeed := cqrini.ReadInteger(Section, PlatformKey('SerialSpeed'), 0);
+  S.DataBits    := cqrini.ReadInteger(Section, PlatformKey('DataBits'), 0);
+  S.StopBits    := cqrini.ReadInteger(Section, PlatformKey('StopBits'), 0);
+  S.Parity      := cqrini.ReadInteger(Section, PlatformKey('Parity'), 0);
+  S.HandShake   := cqrini.ReadInteger(Section, PlatformKey('HandShake'), 0);
+  S.DTR         := cqrini.ReadInteger(Section, PlatformKey('DTR'), 0);
+  S.RTS         := cqrini.ReadInteger(Section, PlatformKey('RTS'), 0);
+  //bundled Hamlib's daemons listen on ANY, which binds IPv6 only on macOS;
+  //lNet connects over IPv4 and got "connection refused"
+  S.BindIPv4Loopback := {$IFDEF DARWIN}True{$ELSE}False{$ENDIF};
+  Result := HamlibCtldArgs(S)
+end;
 
-  if cqrini.ReadString(section, PlatformKey('model'), '') = '' then
-  begin
-    Result := '';
-    exit;
-  end;
-
-  //if parameter data is empty ignore parameter
-  Result:='-m ' + cqrini.ReadString(section, PlatformKey('model'), '') + ' ';
-  if  (trim(cqrini.ReadString(section, PlatformKey('device'), ''))<>'') then
-         Result:=Result+'-r ' + cqrini.ReadString(section, PlatformKey('device'), '') + ' ';
-  if  (trim(cqrini.ReadString(section, PlatformKey('RigCtldPort'), ''))<>'') then
-         Result:=Result+'-t ' + cqrini.ReadString(section, PlatformKey('RigCtldPort'), '') + ' ';
-  {$IFDEF DARWIN}
-  //Bundled Hamlib's rigctld defaults to listen-addr ANY, which binds IPv6-only on macOS.
-  //lNet connects over IPv4 (localhost -> 127.0.0.1), so force IPv4 loopback bind here,
-  //otherwise CQRLOG gets "connection refused" even though rigctld is listening.
-  Result := Result + '-T 127.0.0.1 ';
-  {$ENDIF}
-  Result := Result + cqrini.ReadString(section, PlatformKey('ExtraRigCtldArgs'), '') + ' ';
-
-  case cqrini.ReadInteger(section, PlatformKey('SerialSpeed'), 0) of
-    0: arg := '';
-    1: arg := '-s 1200 ';
-    2: arg := '-s 2400 ';
-    3: arg := '-s 4800 ';
-    4: arg := '-s 9600 ';
-    5: arg := '-s 14400 ';
-    6: arg := '-s 19200 ';
-    7: arg := '-s 38400 ';
-    8: arg := '-s 57600 ';
-    9: arg := '-s 115200 '
-    else
-      arg := ''
-  end; //case
-  Result := Result + arg;
-
-  case cqrini.ReadInteger(section, PlatformKey('DataBits'), 0) of
-    0: arg := '';
-    1: arg := 'data_bits=5';
-    2: arg := 'data_bits=6';
-    3: arg := 'data_bits=7';
-    4: arg := 'data_bits=8';
-    5: arg := 'data_bits=9'
-    else
-      arg := ''
-  end; //case
-  if arg <> '' then
-    set_conf := set_conf + arg + ',';
-
-  if cqrini.ReadInteger(section, PlatformKey('StopBits'), 0) > 0 then
-    set_conf := set_conf + 'stop_bits=' + IntToStr(cqrini.ReadInteger(
-      section, PlatformKey('StopBits'), 0) - 1) + ',';
-
-  case cqrini.ReadInteger(section, PlatformKey('Parity'), 0) of
-    0: arg := '';
-    1: arg := 'serial_parity=None';
-    2: arg := 'serial_parity=Odd';
-    3: arg := 'serial_parity=Even';
-    4: arg := 'serial_parity=Mark';
-    5: arg := 'serial_parity=Space'
-    else
-      arg := ''
-  end; //case
-  if arg <> '' then
-    set_conf := set_conf + arg + ',';
-
-  case cqrini.ReadInteger(section, PlatformKey('HandShake'), 0) of
-    0: arg := '';
-    1: arg := 'serial_handshake=None';
-    2: arg := 'serial_handshake=XONXOFF';
-    3: arg := 'serial_handshake=Hardware';
-    else
-      arg := ''
-  end; //case
-  if arg <> '' then
-    set_conf := set_conf + arg + ',';
-
-  case cqrini.ReadInteger(section, PlatformKey('DTR'), 0) of
-    0: arg := '';
-    1: arg := 'dtr_state=Unset';
-    2: arg := 'dtr_state=ON';
-    3: arg := 'dtr_state=OFF';
-    else
-      arg := ''
-  end; //case
-  if arg <> '' then
-    set_conf := set_conf + arg + ',';
-
-  case cqrini.ReadInteger(section, PlatformKey('RTS'), 0) of
-    0: arg := '';
-    1: arg := 'rts_state=Unset';
-    2: arg := 'rts_state=ON';
-    3: arg := 'rts_state=OFF';
-    else
-      arg := ''
-  end; //case
-  if arg <> '' then
-    set_conf := set_conf + arg + ',';
-
-  if (set_conf <> '') then
-  begin
-    set_conf := copy(set_conf, 1, Length(set_conf) - 1);
-    Result := Result + ' --set-conf=' + set_conf;
-  end;
+function TdmUtils.GetRadioRigCtldCommandLine(radio: word): string;
+begin
+  Result := CtldCommandLine('TRX' + IntToStr(radio), 'RigCtldPort', 'ExtraRigCtldArgs')
 end;
 
 function TdmUtils.GetRotorRotCtldCommandLine(rotor: word): string;
-var
-  section: ShortString = '';
-  arg: string = '';
-  set_conf: string = '';
 begin
-  section := 'ROT' + IntToStr(rotor);
-
-  if cqrini.ReadString(section, PlatformKey('model'), '') = '' then
-  begin
-    Result := '';
-    exit;
-  end;
-
-   //if parameter data is empty ignore parameter
-  Result:='-m ' + cqrini.ReadString(section, PlatformKey('model'), '') + ' ';
-  if  (trim(cqrini.ReadString(section, PlatformKey('device'), ''))<>'') then
-         Result:=Result+'-r ' + cqrini.ReadString(section, PlatformKey('device'), '') + ' ';
-  if  (trim(cqrini.ReadString(section, PlatformKey('RotCtldPort'), ''))<>'') then
-         Result:=Result+'-t ' + cqrini.ReadString(section, PlatformKey('RotCtldPort'), '') + ' ';
-  {$IFDEF DARWIN}
-  //Same IPv6-only bind issue as rigctld - force IPv4 loopback so lNet can connect.
-  Result := Result + '-T 127.0.0.1 ';
-  {$ENDIF}
-  Result := Result + cqrini.ReadString(section, PlatformKey('ExtraRotCtldArgs'), '') + ' ';
-
-  case cqrini.ReadInteger(section, PlatformKey('SerialSpeed'), 0) of
-    0: arg := '';
-    1: arg := '-s 1200 ';
-    2: arg := '-s 2400 ';
-    3: arg := '-s 4800 ';
-    4: arg := '-s 9600 ';
-    5: arg := '-s 14400 ';
-    6: arg := '-s 19200 ';
-    7: arg := '-s 38400 ';
-    8: arg := '-s 57600 ';
-    9: arg := '-s 115200 '
-    else
-      arg := ''
-  end; //case
-  Result := Result + arg;
-
-  case cqrini.ReadInteger(section, PlatformKey('DataBits'), 0) of
-    0: arg := '';
-    1: arg := 'data_bits=5';
-    2: arg := 'data_bits=6';
-    3: arg := 'data_bits=7';
-    4: arg := 'data_bits=8';
-    5: arg := 'data_bits=9'
-    else
-      arg := ''
-  end; //case
-  if arg <> '' then
-    set_conf := set_conf + arg + ',';
-
-  if cqrini.ReadInteger(section, PlatformKey('StopBits'), 0) > 0 then
-    set_conf := set_conf + 'stop_bits=' + IntToStr(cqrini.ReadInteger(
-      section, PlatformKey('StopBits'), 0) - 1) + ',';
-
-  case cqrini.ReadInteger(section, PlatformKey('Parity'), 0) of
-    0: arg := '';
-    1: arg := 'serial_parity=None';
-    2: arg := 'serial_parity=Odd';
-    3: arg := 'serial_parity=Even';
-    4: arg := 'serial_parity=Mark';
-    5: arg := 'serial_parity=Space'
-    else
-      arg := ''
-  end; //case
-  if arg <> '' then
-    set_conf := set_conf + arg + ',';
-
-  case cqrini.ReadInteger(section, PlatformKey('HandShake'), 0) of
-    0: arg := '';
-    1: arg := 'serial_handshake=None';
-    2: arg := 'serial_handshake=XONXOFF';
-    3: arg := 'serial_handshake=Hardware';
-    else
-      arg := ''
-  end; //case
-  if arg <> '' then
-    set_conf := set_conf + arg + ',';
-
-  case cqrini.ReadInteger(section, PlatformKey('DTR'), 0) of
-    0: arg := '';
-    1: arg := 'dtr_state=Unset';
-    2: arg := 'dtr_state=ON';
-    3: arg := 'dtr_state=OFF';
-    else
-      arg := ''
-  end; //case
-  if arg <> '' then
-    set_conf := set_conf + arg + ',';
-
-  case cqrini.ReadInteger(section, PlatformKey('RTS'), 0) of
-    0: arg := '';
-    1: arg := 'rts_state=Unset';
-    2: arg := 'rts_state=ON';
-    3: arg := 'rts_state=OFF';
-    else
-      arg := ''
-  end; //case
-  if arg <> '' then
-    set_conf := set_conf + arg + ',';
-
-  if (set_conf <> '') then
-  begin
-    set_conf := copy(set_conf, 1, Length(set_conf) - 1);
-    Result := Result + ' --set-conf=' + set_conf;
-  end;
+  Result := CtldCommandLine('ROT' + IntToStr(rotor), 'RotCtldPort', 'ExtraRotCtldArgs')
 end;
 
 function TdmUtils.IgnoreFreq(kHz: string): boolean;
