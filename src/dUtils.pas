@@ -345,7 +345,6 @@ type
     function  IgnoreFreq(kHz : String) : Boolean;
     function  KmToMiles(qra : Double) : Double;
     function  GetDescKeyFromCode(key : Word) : String;
-    function  EncodeURLData(data : String) : String;
     function  GetRigIdFromComboBoxItem(ItemText : String) : String;
     function  GetDataFromHttp(Url : String; var data : String) : Boolean;
     function  MyStrToDateTime(DateTime : String) : TDateTime;
@@ -375,7 +374,7 @@ implementation
 
 { TdmUtils }
 uses dData, dDXCC, fEnterFreq, fTRXControl, uMyini, fNewQSO, uVersion, fContest, dSqlRef, dSqlStat, uHamQTHApi, uQRZApi,
-  uCommandLine, LCLIntf,
+  uCommandLine, LCLIntf, uUrlEncode,
   uCWMacros, uSqlDialect{$IFDEF WINDOWS}, uWinComPorts{$ENDIF};
 
 function TdmUtils.LetterFromMode(mode: string): string;
@@ -3763,9 +3762,9 @@ begin
     http.ProxyPort := cqrini.ReadString('Program', 'Port', '');
     http.ProxyUser := cqrini.ReadString('Program', 'User', '');
     http.ProxyPass := cqrini.ReadString('Program', 'Passwd', '');
-    req := 'https://ssl.qrzcq.com/xml?username=' + cqrini.ReadString(
-      'CallBook', 'CbQRZCQUser', '') + '&password=' + cqrini.ReadString(
-      'CallBook', 'CbQRZCQPass', '') + '&agent=Cqrlog_'+uVersion.cVERSION;
+    req := 'https://ssl.qrzcq.com/xml?username=' + UrlEncode(cqrini.ReadString(
+      'CallBook', 'CbQRZCQUser', '')) + '&password=' + UrlEncode(cqrini.ReadString(
+      'CallBook', 'CbQRZCQPass', '')) + '&agent=Cqrlog_'+UrlEncode(uVersion.cVERSION);
     if not HTTP.HTTPMethod('GET', req) then
       ErrMsg := '(' + IntToStr(http.ResultCode) + '):' + http.ResultString
     else
@@ -4061,32 +4060,6 @@ begin
   Result := 'F' + IntToStr(Key - 111); //VK_F1 = 112
 end;
 
-function TdmUtils.EncodeURLData(data : String) : String;
-var
-  x: integer;
-  sBuff: string;
-const
-  SafeMask = ['A'..'Z', '0'..'9', 'a'..'z', '*', '@', '.', '_', '-'];
-begin
-  sBuff := '';
-  for x := 1 to Length(data) do
-  begin
-    if data[x] in SafeMask then
-    begin
-      sBuff := sBuff + data[x]
-    end
-    else begin
-      if data[x] = ' ' then
-      begin
-        sBuff := sBuff + '%20'
-      end
-      else begin
-        sBuff := sBuff + '%' + IntToHex(Ord(data[x]), 2)
-      end
-    end
-  end;
-  Result := sBuff
-end;
 
 procedure TdmUtils.LoadRigList(RigCtlBinaryPath : String;RigList : TStringList);
 var

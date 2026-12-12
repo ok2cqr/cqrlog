@@ -49,7 +49,7 @@ var
 implementation
 {$R *.lfm}
 
-uses fPreferences, dUtils, dData, fImportProgress, uMyini;
+uses fPreferences, dUtils, dData, fImportProgress, uMyini, uUrlEncode;
 
 procedure TfrmImportLoTWWeb.btnPreferencesClick(Sender: TObject);
 begin
@@ -96,8 +96,8 @@ begin
     exit
   end;
 
-  user := cqrini.ReadString('LoTW','LoTWName','');
-  pass := dmUtils.EncodeURLData(cqrini.ReadString('LoTW','LoTWPass',''));
+  user := UrlEncode(cqrini.ReadString('LoTW','LoTWName',''));
+  pass := UrlEncode(cqrini.ReadString('LoTW','LoTWPass',''));
   if (user = '') or (pass='') then
   begin
     mStat.Lines.Add('User name or password is not set!');
@@ -111,7 +111,7 @@ begin
   url := 'https://LoTW.arrl.org/lotwuser/lotwreport.adi?login='+user+'&password='+pass+'&qso_query=1&qso_qsldetail="yes"'+
          '&qso_qslsince='+edtDateFrom.Text;
   if edtCall.Text <> '' then
-    url := url+'&qso_owncall='+edtCall.Text;
+    url := url+'&qso_owncall='+UrlEncode(edtCall.Text);
 
   if dmData.DebugLevel>=1 then
   begin

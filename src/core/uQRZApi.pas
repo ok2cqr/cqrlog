@@ -24,7 +24,7 @@ unit uQRZApi;
 interface
 
 uses
-  Classes, SysUtils, DOM, XMLRead;
+  Classes, SysUtils, DOM, XMLRead, uUrlEncode;
 
 const
   //versioned end point, the trailing slash is "highly recommended"
@@ -53,17 +53,6 @@ function IsQRZNotFound(const Error : String) : Boolean;
 
 implementation
 
-function UrlEncode(const s : String) : String;
-var
-  c : Char;
-begin
-  Result := '';
-  for c in s do
-    if c in ['A'..'Z', 'a'..'z', '0'..'9', '-', '_', '.', '~'] then
-      Result := Result + c
-    else
-      Result := Result + '%' + IntToHex(Ord(c), 2)
-end;
 
 function QRZLoginUrl(const UserName, Password, Agent : String) : String;
 begin

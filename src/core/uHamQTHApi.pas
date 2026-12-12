@@ -27,7 +27,7 @@ unit uHamQTHApi;
 interface
 
 uses
-  SysUtils, fpjson, jsonparser;
+  SysUtils, fpjson, jsonparser, uUrlEncode;
 
 const
   C_HAMQTH_API = 'https://www.hamqth.com/api/v2/';
@@ -348,17 +348,6 @@ begin
   end
 end;
 
-function UrlEncode(const s : String) : String;
-var
-  c : Char;
-begin
-  Result := '';
-  for c in s do
-    if c in ['A'..'Z', 'a'..'z', '0'..'9', '-', '_', '.', '~'] then
-      Result := Result + c
-    else
-      Result := Result + '%' + IntToHex(Ord(c), 2)
-end;
 
 function HamQTHQsoKeyQuery(const Call, QsoDate, TimeOn, Band, Mode : String) : String;
 begin

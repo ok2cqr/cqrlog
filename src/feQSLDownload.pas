@@ -43,7 +43,7 @@ var
 implementation
 {$R *.lfm}
 
-uses dUtils, uMyIni, dData, fImportProgress, fPreferences;
+uses dUtils, uMyIni, dData, fImportProgress, fPreferences, uUrlEncode;
 
 { TfrmeQSLDownload }
 
@@ -110,9 +110,9 @@ begin
 
   AdifFile := dmData.HomeDir + 'eQSL/'+FormatDateTime('yyyy-mm-dd_hh-mm-ss',now)+'.adi';
   url := cqrini.ReadString('LoTW', 'eQSLStartAddr','https://www.eqsl.cc/qslcard/DownloadInBox.cfm')+
-         '?UserName='+user+
-         '&Password='+dmUtils.EncodeURLData(pass)+
-         '&QTHNickname='+dmUtils.EncodeURLData(edtQTH.Text)+
+         '?UserName='+UrlEncode(user)+
+         '&Password='+UrlEncode(pass)+
+         '&QTHNickname='+UrlEncode(edtQTH.Text)+
          '&RcvdSince='+StringReplace(edtDateFrom.Text,'-','',[rfReplaceAll, rfIgnoreCase]);
   if dmData.DebugLevel>=1 then Writeln(dmUtils.MaskURLPassword(url));
 

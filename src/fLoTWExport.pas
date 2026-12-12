@@ -96,7 +96,7 @@ implementation
 
 { TfrmLoTWExport }
 
-uses dData, dUtils, uMyIni, dLogUpload, dSqlQsl;
+uses dData, dUtils, uMyIni, dLogUpload, dSqlQsl, uUrlEncode;
 
 procedure TfrmLoTWExport.btnFileBrowseClick(Sender: TObject);
 begin
@@ -205,7 +205,7 @@ begin
     WriteStrToStream(http.Document, s);
     http.MimeType := 'multipart/form-data; boundary=' + Bound;
 
-    url := Format(UPLOAD_URL,[cqrini.ReadString('LoTW','LoTWName',''),dmUtils.EncodeURLData(cqrini.ReadString('LoTW','LoTWPass',''))]);
+    url := Format(UPLOAD_URL,[UrlEncode(cqrini.ReadString('LoTW','LoTWName','')),UrlEncode(cqrini.ReadString('LoTW','LoTWPass',''))]);
     if dmData.DebugLevel >= 1 then Writeln(dmUtils.MaskURLPassword(url));
 
     Res := HTTP.HTTPMethod('POST', url);

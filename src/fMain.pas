@@ -483,7 +483,7 @@ implementation
 {$R *.lfm}
 
 { TfrmMain }
-uses fNewQSO, fPreferences, dUtils, dData, dSqlQsl, dSqlQso, dDXCC, dDXCluster, fMarkQSL, fDXCCStat,
+uses fNewQSO, fPreferences, dUtils, dData, dSqlQsl, dSqlQso, dDXCC, dDXCluster, fMarkQSL, fDXCCStat, uUrlEncode,
   fSort, fFilter, fContestFilter, fImportProgress, fGrayline, fCallbook, fTRXControl,
   fAdifImport, fSplash, fSearch, fExportProgress, fDXCluster, fQSLMgr,
   fQSODetails, fWAZITUStat, fDOKStat, fIOTAStat, fDatabaseUpdate, fExLabelPrint,
@@ -1402,9 +1402,9 @@ begin
     QSOHour := copy(QSOTime,1,2);
     QSOMinute:= copy(QSOTime,4,2);
     url := cqrini.ReadString('LoTW', 'eQSViewAddr','https://www.eQSL.cc/qslcard/GeteQSL.cfm')+
-           '?UserName='+Username+
-           '&Password='+dmUtils.EncodeURLData(Password)+
-           '&CallsignFrom='+CallsignFrom+
+           '?UserName='+UrlEncode(Username)+
+           '&Password='+UrlEncode(Password)+
+           '&CallsignFrom='+UrlEncode(CallsignFrom)+
            '&QSOYear='+QSOYear+
            '&QSOMonth='+QSOMonth +
            '&QSODay='+QSODay+
