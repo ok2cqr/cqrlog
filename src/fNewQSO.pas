@@ -6981,7 +6981,9 @@ begin
     cbOffline.Checked := False;
     etmp := dmUtils.MyStrToFloat(freq);
     etmp := etmp/1000;
-    freq := FloatToStrF(etmp,ffFixed,10,8);
+    //the same 10 Hz precision as the rig frequency; eight decimals did not
+    //fit the box, which then showed only the trailing zeros
+    freq := FormatFloat(empty_freq,etmp);
     FromDXC      := True;
     edtCall.Text := call;
     cmbFreq.Text := freq;
