@@ -1120,6 +1120,7 @@ begin
   case CurMode of
        'FT8': tmr := 10000;
        'FT4': tmr := 5000;
+       'FT2': tmr := 2500;
   end;
   tmrCqPeriod.Interval := tmr;
   if LocalDbg then Writeln('Period timer set to: ',tmr);
@@ -1488,7 +1489,11 @@ begin
                //otherwise not sure to get right call for reply
 
             tmrFollow.Enabled := False;
-            if CurMode = 'FT8' then tmrFollow.Interval := 16000 else tmrFollow.Interval := 61000;
+            case CurMode of
+              'FT8' : tmrFollow.Interval := 16000;
+              'FT2' : tmrFollow.Interval := 4000;
+              else    tmrFollow.Interval := 61000
+            end;
             tmrFollow.Enabled := True;
           end;
   msgList.Free;
@@ -2310,6 +2315,7 @@ function TfrmMonWsjtx.getCurMode(sMode: String): String;
       chr(126): getCurMode := 'FT8';    // ~
       'FT8' : getCurMode := 'FT8'; // For MSHV added by LB2EG nov 7th 2021
       chr(96) : getCurMode := 'FST4';   // `
+      '*'     : getCurMode := 'FT2';
     end;
   end;
 procedure  TfrmMonWsjtx.BuildFccState;

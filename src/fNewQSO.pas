@@ -2490,6 +2490,12 @@ begin
              end;
           end;
 
+   'FT2':begin
+           //3.75 s periods, decodes come all the time
+           if ( tmrWsjtx.Interval <> wHiSpeed ) then
+             tmrWsjtx.Interval := wHiSpeed
+         end;
+
    'FT8','FST4':begin
            DecodeTime(Time,Hour,Min,Sec,HSec);
            if dmData.DebugLevel>=1 then Writeln(' Timer FT mode - Sec is: ',Sec);
@@ -6231,6 +6237,8 @@ begin
     QSOMode :=       dmData.qQSOBefore.FieldByName('mode').AsString;
     if  ((upcase(QSOMode) = 'JS8')
       or (upcase(QSOMode) = 'FT4')
+      or (upcase(QSOMode) = 'FT2')
+      or (upcase(QSOMode) = 'JTTY')
       or (upcase(QSOMode) = 'FST4')) then QSOMode := 'MFSK';
 
     frmMain.eQSLView( dmData.qQSOBefore.FieldByName('qsodate').AsString,

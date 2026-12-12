@@ -51,13 +51,14 @@ const
   empty_freq = '0.00000';
   empty_azimuth = '0.0';
 
-  cMaxModes = 48; //One less than count 49 modes (loops have 0..MaxModes)
+  cMaxModes = 50; //One less than count 51 modes (loops have 0..MaxModes)
   cModes: array [0..cMaxModes] of string =
     ('CW',    'SSB',  'AM',    'FM',    'RTTY',  'SSTV',  'PACTOR','PSK',   'ATV',         'CLOVER',
      'GTOR',  'MTOR', 'PSK31', 'HELL',  'MT63',  'QRSS',  'CWQ',   'BPSK31','MFSK',        'JT44',
      'FSK44', 'WSJT', 'AMTOR', 'THROB', 'BPSK63','PACKET','OLIVIA','MFSK16','JS8',         'JT4',
      'JT6M',  'JT65', 'JT65A', 'JT65B', 'JT65C', 'JT9',   'QRA64', 'ISCAT', 'MSK144',      'FT8',
-     'FT4',   'FST4', 'FSK441','PSK125','PSK63', 'WSPR',  'PSK250','ROS',   'DIGITALVOICE');
+     'FT4',   'FST4', 'FSK441','PSK125','PSK63', 'WSPR',  'PSK250','ROS',   'DIGITALVOICE','FT2',
+     'JTTY');
 
   cMaxBandsCount = 31; //True count of bands. (loops have 0..MaxBandsCount-1)
   cBands: array[0..30] of string[10] =
@@ -134,6 +135,7 @@ type
     procedure LoadRigListCombo(CurrentRigId : String; RigList : TStringList; RigComboBox : TComboBox);
     procedure ModeConvListsCreate(SetUp:boolean);
     procedure MakeMissingModeFile(num:integer);
+    procedure AddMissingSubmodes;
     procedure ThemeChanged(Sender: TObject);
 
     function GetTagValue(Data, tg: string): string;
@@ -4575,6 +4577,25 @@ Begin
     if dbg then
                writeln('Cqrlog internal mode will be: ',Result);
 end;
+procedure TdmUtils.AddMissingSubmodes;
+//submode_mode.txt is created once and the user may edit it, so submodes added
+//to ADIF later are appended to an existing file instead of rewriting it
+const
+  C_LATER_SUBMODES: array [0..1] of string = ('FT2=MFSK', 'JTTY=MFSK');
+var
+  i : Integer;
+  Changed : Boolean = False;
+begin
+  for i := 0 to High(C_LATER_SUBMODES) do
+    if SubmodeMode.IndexOfName(SubmodeMode.ExtractName(C_LATER_SUBMODES[i])) < 0 then
+    begin
+      SubmodeMode.Add(C_LATER_SUBMODES[i]);
+      Changed := True
+    end;
+  if Changed then
+    SubmodeMode.SaveToFile(dmData.HomeDir+C_MODEFILE_DIR+C_SUBMODE_FILE)
+end;
+
 procedure TdmUtils.ModeConvListsCreate(SetUp:boolean);
 
 Begin
@@ -4603,6 +4624,7 @@ Begin
       SubmodeMode.LoadFromFile(dmData.HomeDir+C_MODEFILE_DIR+C_SUBMODE_FILE);
       ImportMode .LoadFromFile(dmData.HomeDir+C_MODEFILE_DIR+C_IMPORTMODE_FILE);
       ExceptMode.LoadFromFile(dmData.HomeDir+C_MODEFILE_DIR+C_EXCEPMODE_FILE);
+      AddMissingSubmodes
    except
       on E : Exception do writeln('Could not load mode conversion files!');
    end;
@@ -4623,15 +4645,15 @@ procedure TdmUtils.MakeMissingModeFile(num:integer);
 //the idea not to use const for conversion is that when they are put in files
 //later additions and deletions can be done by user without compile
 Const
-  S_file: array [1..168] of string = (
+  S_file: array [1..170] of string = (
   'submode=mode','8PSK125=PSK','8PSK125F=PSK','8PSK125FL=PSK','8PSK250=PSK','8PSK250F=PSK','8PSK250FL=PSK','8PSK500=PSK','8PSK500F=PSK','8PSK1000=PSK',
   '8PSK1000F=PSK','8PSK1200F=PSK','AMTORFEC=TOR','ASCI=RTTY','CHIP64=CHIP','CHIP128=CHIP','DOM-M=DOMINO','DOM4=DOMINO','DOM5=DOMINO','DOM8=DOMINO',
   'DOM11=DOMINO','DOM16=DOMINO','DOM22=DOMINO','DOM44=DOMINO','DOM88=DOMINO','DOMINOEX=DOMINO','DOMINOF=DOMINO','FMHELL=HELL','FSK31=PSK','FSKHELL=HELL',
-  'FSQCALL=MFSK','FST4=MFSK','FST4W=MFSK','FT4=MFSK','GTOR=TOR','HELL80=HELL','HELLX5=HELL','HELLX9=HELL','HFSK=HELL','ISCAT-A=ISCAT',
+  'FSQCALL=MFSK','FST4=MFSK','FST4W=MFSK','FT2=MFSK','FT4=MFSK','GTOR=TOR','HELL80=HELL','HELLX5=HELL','HELLX9=HELL','HFSK=HELL','ISCAT-A=ISCAT',
   'ISCAT-B=ISCAT','JS8=MFSK','JT4A=JT4','JT4B=JT4','JT4C=JT4','JT4D=JT4','JT4E=JT4','JT4F=JT4','JT4G=JT4','JT9-1=JT9',
   'JT9-2=JT9','JT9-5=JT9','JT9-10=JT9','JT9-30=JT9','JT9A=JT9','JT9B=JT9','JT9C=JT9','JT9D=JT9','JT9E=JT9','JT9E=FAST',
   'JT9F=JT9','JT9F=FAST','JT9G=JT9','JT9G=FAST','JT9H=JT9','JT9H=FAST','JT65A=JT65','JT65B=JT65','JT65B2=JT65','JT65C=JT65',
-  'JT65C2=JT65','JTMS=MFSK','LSB=SSB','MFSK4=MFSK','MFSK8=MFSK','MFSK11=MFSK','MFSK16=MFSK','MFSK22=MFSK','MFSK31=MFSK','MFSK32=MFSK',
+  'JT65C2=JT65','JTMS=MFSK','JTTY=MFSK','LSB=SSB','MFSK4=MFSK','MFSK8=MFSK','MFSK11=MFSK','MFSK16=MFSK','MFSK22=MFSK','MFSK31=MFSK','MFSK32=MFSK',
   'MFSK64=MFSK','MFSK64L=MFSK','MFSK128=MFSK','MFSK128L=MFSK','NAVTEX=TOR','OLIVIA 4/125=OLIVIA','OLIVIA 4/250=OLIVIA','OLIVIA 8/250=OLIVIA','OLIVIA 8/500=OLIVIA','OLIVIA 16/500=OLIVIA',
   'OLIVIA 16/1000=OLIVIA','OLIVIA 32/1000=OLIVIA','OPERA-BEACON=OPERA','OPERA-QSO=OPERA','PAC2=PAC','PAC3=PAC','PAC4=PAC','PAX2=PAX','PCW=CW','PSK10=PSK',
   'PSK31=PSK','PSK63=PSK','PSK63F=PSK','PSK63RC10=PSK','PSK63RC20=PSK','PSK63RC32=PSK','PSK63RC4=PSK','PSK63RC5=PSK','PSK125=PSK','PSK125RC10=PSK','PSK125RC12=PSK',

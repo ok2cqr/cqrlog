@@ -1363,6 +1363,8 @@ begin
     QSOMode :=       dmData.qCQRLOG.FieldByName('mode').AsString;
     if  ((upcase(QSOMode) = 'JS8')
       or (upcase(QSOMode) = 'FT4')
+      or (upcase(QSOMode) = 'FT2')
+      or (upcase(QSOMode) = 'JTTY')
       or (upcase(QSOMode) = 'FST4')) then QSOMode := 'MFSK';
 
     eQSLView( dmData.qCQRLOG.FieldByName('qsodate').AsString,
