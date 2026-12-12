@@ -55,6 +55,17 @@ jobs:
     - name: Install GNU make
       run: command -v make || choco install make --no-progress -y
 
+    # The SQLite tests in src/core load sqlite3.dll, which Windows does not
+    # have; the same pinned build as the installer (tools/windows/stage.sh),
+    # next to coretests.exe
+    - name: SQLite library
+      run: |
+        eval "$(grep '^SQLITE_' tools/windows/stage.sh)"
+        curl -fsSL -o "$RUNNER_TEMP/$SQLITE_ZIP" "$SQLITE_URL"
+        echo "$SQLITE_SHA256  $RUNNER_TEMP/$SQLITE_ZIP" | sha256sum -c -
+        mkdir -p src/core/tests
+        unzip -o -j "$RUNNER_TEMP/$SQLITE_ZIP" sqlite3.dll -d src/core/tests
+
     - name: Unit tests
       run: |
         fpc -iV
