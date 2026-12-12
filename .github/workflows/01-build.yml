@@ -63,8 +63,8 @@ jobs:
         eval "$(grep '^SQLITE_' tools/windows/stage.sh)"
         curl -fsSL -o "$RUNNER_TEMP/$SQLITE_ZIP" "$SQLITE_URL"
         echo "$SQLITE_SHA256  $RUNNER_TEMP/$SQLITE_ZIP" | sha256sum -c -
-        mkdir -p src/core/tests
-        unzip -o -j "$RUNNER_TEMP/$SQLITE_ZIP" sqlite3.dll -d src/core/tests
+        # Git Bash has no unzip; 7-Zip is on the Windows runners
+        7z e -y -osrc/core/tests "$RUNNER_TEMP/$SQLITE_ZIP" sqlite3.dll
 
     - name: Unit tests
       run: |
