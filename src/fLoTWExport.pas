@@ -96,7 +96,7 @@ implementation
 
 { TfrmLoTWExport }
 
-uses dData, dUtils, uMyIni, dLogUpload, dSqlQsl, uUrlEncode, uHttpProxy;
+uses dData, dUtils, uMyIni, dLogUpload, dSqlQsl, uUrlEncode, uHttpProxy, uQslAdif;
 
 procedure TfrmLoTWExport.btnFileBrowseClick(Sender: TObject);
 begin
@@ -501,11 +501,8 @@ end;
 function TfrmLoTWExport.ExportToAdif : Word;
 var
   f         : TextFile;
-  tmp       : String  = '';
   nr        : Integer = 1;
-  date,
-  ModeOut,
-  SubmodeOut: String;
+  date      : String;
   rows      : TDataSet;
   FilterSql : String;
   ExportAll : Boolean;
@@ -527,14 +524,7 @@ begin
   end;
 
   date := FormatDateTime('yyyy-mm-dd',now);
-  Writeln(f);
-  Writeln(f, '<ADIF_VER:5>3.1.0');
-  Writeln(f, '<CREATED_TIMESTAMP:15>',FormatDateTime('YYYYMMDD hhmmss',dmUtils.GetDateTime(0)));
-  Writeln(f, 'ADIF export from CQRLOG version '+dmData.VersionString);
-  Writeln(f, 'Copyright (C) ',YearOf(now),' by Petr, OK2CQR and Martin, OK1RR');
-  Writeln(f);
-  Writeln(f, 'Internet: https://cqrlog.ok2cqr.com');
-  Writeln(f);
+  WriteQslAdifHeader(f);
   Writeln(f, '<EOH>');
 
   //each tab has its own pair of radio buttons; the file tab defaults to
@@ -572,49 +562,7 @@ begin
         Continue
       end;
 
-      tmp :=  rows.FieldByName('qsodate').AsString;
-      tmp := copy(tmp,1,4) + copy(tmp,6,2) +copy(tmp,9,2);
-      tmp := dmUtils.StringToADIF('<QSO_DATE',tmp);
-      Writeln(f, tmp);
-
-      tmp := rows.FieldByName('time_on').AsString;
-      tmp := copy(tmp,1,2) + copy(tmp,4,2);
-      tmp := dmUtils.StringToADIF('<TIME_ON',tmp);
-      Writeln(f, tmp);
-
-      tmp := dmUtils.StringToADIF('<CALL',dmUtils.RemoveSpaces(rows.FieldByName('callsign').AsString));
-      Writeln(f,tmp);
-
-      dmUtils.ModeFromCqr(rows.FieldByName('mode').AsString,ModeOut,SubmodeOut,dmData.DebugLevel >= 1);
-      tmp := dmUtils.StringToADIF('<MODE',ModeOut);
-      Writeln(f,tmp);
-      if SubmodeOut<>'' then
-                        Begin
-                          tmp := dmUtils.StringToADIF('<SUBMODE',SubmodeOut);
-                          Writeln(f,tmp);
-                        end;
-
-      tmp :=dmUtils.StringToADIF( '<BAND' , rows.FieldByName('band').AsString);
-      Writeln(f,tmp);
-
-      tmp := dmUtils.StringToADIF('<FREQ' , rows.FieldByName('freq').AsString);
-      Writeln(f,tmp);
-
-      tmp := dmUtils.StringToADIF('<RST_SENT' , rows.FieldByName('rst_s').AsString);
-      Writeln(f,tmp);
-
-      tmp := dmUtils.StringToADIF('<RST_RCVD' ,rows.FieldByName('rst_r').AsString);
-      Writeln(f,tmp);
-
-      if (rows.FieldByName('prop_mode').AsString <> '') then
-        Writeln(f, dmUtils.StringToADIF('<PROP_MODE' ,rows.FieldByName('prop_mode').AsString));
-
-      if (rows.FieldByName('satellite').AsString <> '') then
-        Writeln(f, dmUtils.StringToADIF('<SAT_NAME' ,rows.FieldByName('satellite').AsString));
-
-      if (rows.FieldByName('rxfreq').AsString <> '') then
-        Writeln(f, dmUtils.StringToADIF('<FREQ_RX' , rows.FieldByName('rxfreq').AsString));
-
+      WriteQslQsoFields(f, rows);
       Writeln(f,'<EOR>');
       Writeln(f);
       if (nr mod 100 = 0) then

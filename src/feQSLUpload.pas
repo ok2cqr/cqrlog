@@ -57,7 +57,7 @@ var
 implementation
 {$R *.lfm}
 
-uses dUtils,dData,uMyIni, fPreferences, uVersion, dLogUpload, dSatellite, dSqlQsl, uHttpProxy;
+uses dUtils,dData,uMyIni, fPreferences, uVersion, dLogUpload, dSatellite, dSqlQsl, uHttpProxy, uQslAdif;
 
 procedure TfrmeQSLUpload.SockCallBack(Sender: TObject; Reason:  THookSocketReason; const  Value: string);
 begin
@@ -75,8 +75,6 @@ function TfrmeQSLUpload.ExportData(const FileName : String) : Boolean;
 var
   nr         : integer = 0;
   tmp        : String = '';
-  ModeOut,
-  SubmodeOut : String;
   f          : TextFile;
   rows       : TDataSet;
   FilterSql  : String;
@@ -105,72 +103,20 @@ begin
   AssignFile(f,FileName);
   try try
     Rewrite(f);
-    Writeln(f);
-    Writeln(f, 'ADIF export from CQRLOG version '+dmData.VersionString);
-    Writeln(f, 'Copyright (C) ',YearOf(now),' by Petr, OK2CQR and Martin, OK1RR');
-    Writeln(f);
-    Writeln(f, 'Internet: https://cqrlog.ok2cqr.com');
-    Writeln(f, '<ADIF_VER:5>3.1.0');
-    Writeln(f,'<CREATED_TIMESTAMP:15>',FormatDateTime('YYYYMMDD hhmmss',dmUtils.GetDateTime(0)));
-    Writeln(f, '<PROGRAMID:6>CQRLOG');
-    Writeln(f, '<PROGRAMVERSION:',Length(cVERSION),'>',cVERSION);
-    Writeln(f);
+    WriteQslAdifHeader(f);
     Writeln(f,dmUtils.StringToADIF('<EQSL_USER',cqrini.ReadString('LoTW','eQSLName','')));
     Writeln(f,dmUtils.StringToADIF('<EQSL_PSWD',cqrini.ReadString('LoTW','eQSLPass','')));
     Writeln(f,'<EOH>');
     while not rows.Eof do
     begin
       lblInfo.Caption := 'Exporting QSO nr. ' + IntToStr(Nr);
-      tmp :=  rows.FieldByName('qsodate').AsString;
-      tmp := copy(tmp,1,4) + copy(tmp,6,2) +copy(tmp,9,2);
-      tmp := dmUtils.StringToADIF('<QSO_DATE',tmp);
-      Writeln(f, tmp);
-
-      tmp := rows.FieldByName('time_on').AsString;
-      tmp := copy(tmp,1,2) + copy(tmp,4,2);
-      tmp := dmUtils.StringToADIF('<TIME_ON',tmp);
-      Writeln(f, tmp);
-
-      tmp := dmUtils.StringToADIF('<CALL' ,dmUtils.RemoveSpaces(rows.FieldByName('callsign').AsString));
-      Writeln(f,tmp);
-
-      dmUtils.ModeFromCqr(rows.FieldByName('mode').AsString,ModeOut,SubmodeOut,dmData.DebugLevel >= 1);
-      tmp := dmUtils.StringToADIF('<MODE',ModeOut);
-      Writeln(f,tmp);
-      if SubmodeOut<>'' then
-                       Begin
-                         tmp := dmUtils.StringToADIF('<SUBMODE',SubmodeOut);
-                         Writeln(f,tmp);
-                       end;
-
-      tmp := dmUtils.StringToADIF('<BAND' ,rows.FieldByName('band').AsString);
-      Writeln(f,tmp);
-
-      tmp := dmUtils.StringToADIF( '<FREQ' ,rows.FieldByName('freq').AsString);
-      Writeln(f,tmp);
-
-      tmp := dmUtils.StringToADIF('<RST_SENT' , rows.FieldByName('rst_s').AsString);
-      Writeln(f,tmp);
-
-      tmp := dmUtils.StringToADIF('<RST_RCVD' ,rows.FieldByName('rst_r').AsString);
-      Writeln(f,tmp);
-
-      if (rows.FieldByName('prop_mode').AsString <> '') then
+      WriteQslQsoFields(f, rows);
+      if (rows.FieldByName('prop_mode').AsString = 'SAT') then
       begin
-        Writeln(f, dmUtils.StringToADIF('<PROP_MODE' ,rows.FieldByName('prop_mode').AsString));
-        if (rows.FieldByName('prop_mode').AsString = 'SAT') then
-        begin
-          tmp := dmSatellite.GetSatMode(rows.FieldByName('freq').AsString, rows.FieldByName('rxfreq').AsString);
-          if (tmp <> '') then
-            Writeln(f, dmUtils.StringToADIF('<SAT_MODE' , tmp));
-        end;
+        tmp := dmSatellite.GetSatMode(rows.FieldByName('freq').AsString, rows.FieldByName('rxfreq').AsString);
+        if (tmp <> '') then
+          Writeln(f, dmUtils.StringToADIF('<SAT_MODE' , tmp))
       end;
-
-      if (rows.FieldByName('satellite').AsString <> '') then
-        Writeln(f, dmUtils.StringToADIF('<SAT_NAME' ,rows.FieldByName('satellite').AsString));
-
-      if (rows.FieldByName('rxfreq').AsString <> '') then
-        Writeln(f, dmUtils.StringToADIF('<FREQ_RX' ,rows.FieldByName('rxfreq').AsString));
 
       if (rows.FieldByName('remarks').AsString<>'') and cqrini.ReadBool('LoTW', 'ExpComment', True) then
       begin
