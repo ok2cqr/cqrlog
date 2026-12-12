@@ -384,10 +384,12 @@ begin
   dmUtils.LoadFontSettings(self);
   // I have to do this horrible workaround because sometimes window after show
   // doesn't get focus. Why??
-  if cqrini.ReadBool('Callbook','HamQTH',True) then
-    Caption := 'Updating data from HamQTH.com'
+  if dmUtils.SelectedCallbook = 'QRZ' then
+    Caption := 'Updating data from qrz.com'
+  else if dmUtils.SelectedCallbook = 'QRZCQ' then
+    Caption := 'Updating data from qrzCQ.com'
   else
-    Caption := 'Updating data from qrz.com';
+    Caption := 'Updating data from HamQTH.com';
 
    if Selected then
        pnlQRZ.Caption := 'Updating selected QSOs'

@@ -334,6 +334,7 @@ type
     function  IsValidFileName(const fileName : string) : boolean;
     function  GetBandPos(band : String) : Integer;
     function  GetNewQSOCaption(capt : String) : String;
+    function  SelectedCallbook : String;
     function  GetCallBookData(call : String; var nick,qth,address,zip,grid,state,county,qsl,iota,waz,itu,dok,ErrMsg : String) : Boolean;
     function  DateInSOTAFormat(date : TDateTime) : String;
     function  GetLocalUTCDelta : Double;
@@ -3625,14 +3626,30 @@ begin
   end;
 end;
 
-function TdmUtils.GetCallBookData(call: string;
-  var nick, qth, address, zip, grid, state, county, qsl, iota, waz, itu, dok,  ErrMsg: string): boolean;
+//'HamQTH', 'QRZ' or 'QRZCQ': the callbook chosen in Preferences. Preferences
+//stores one of the three as True; before it is saved for the first time
+//there are no keys and the choice is HamQTH, as Preferences shows it
+function TdmUtils.SelectedCallbook : String;
 begin
   if cqrini.ReadBool('Callbook', 'QRZ', False) then
-    Result := GetQRZInfo(call, nick, qth, address, zip, grid, state, county, qsl, iota, waz, itu, ErrMsg) ;
-  if cqrini.ReadBool('Callbook', 'QRZCQ', False) then
-    Result := GetQRZCQInfo(call, nick, qth, address, zip, grid, state, county, qsl, iota, waz, itu, dok, ErrMsg) ;
-  if cqrini.ReadBool('Callbook', 'HamQTH', False) then
+    Result := 'QRZ'
+  else if cqrini.ReadBool('Callbook', 'QRZCQ', False) then
+    Result := 'QRZCQ'
+  else
+    Result := 'HamQTH'
+end;
+
+function TdmUtils.GetCallBookData(call: string;
+  var nick, qth, address, zip, grid, state, county, qsl, iota, waz, itu, dok,  ErrMsg: string): boolean;
+var
+  cb : String;
+begin
+  cb := SelectedCallbook;
+  if cb = 'QRZ' then
+    Result := GetQRZInfo(call, nick, qth, address, zip, grid, state, county, qsl, iota, waz, itu, ErrMsg)
+  else if cb = 'QRZCQ' then
+    Result := GetQRZCQInfo(call, nick, qth, address, zip, grid, state, county, qsl, iota, waz, itu, dok, ErrMsg)
+  else
     Result := GetHamQTHInfo(call, nick, qth, address, zip, grid, state, county, qsl, iota, waz, itu, dok, ErrMsg)
 end;
 
