@@ -1,27 +1,27 @@
 object frmCopyToSqlite: TfrmCopyToSqlite
   Left = 300
-  Height = 520
+  Height = 647
   Top = 150
-  Width = 560
+  Width = 420
   Caption = 'Copy logs to SQLite'
-  ClientHeight = 520
-  ClientWidth = 560
+  ClientHeight = 647
+  ClientWidth = 420
   Constraints.MinHeight = 400
   Constraints.MinWidth = 420
+  Position = poMainFormCenter
+  LCLVersion = '4.6.0.0'
   OnCloseQuery = FormCloseQuery
   OnDestroy = FormDestroy
   OnShow = FormShow
-  Position = poMainFormCenter
-  LCLVersion = '4.6.0.0'
   object lblInfo: TLabel
     AnchorSideLeft.Control = Owner
     AnchorSideTop.Control = Owner
     AnchorSideRight.Control = Owner
     AnchorSideRight.Side = asrBottom
     Left = 8
-    Height = 51
+    Height = 16
     Top = 8
-    Width = 544
+    Width = 404
     Anchors = [akTop, akLeft, akRight]
     BorderSpacing.Left = 8
     BorderSpacing.Top = 8
@@ -35,8 +35,8 @@ object frmCopyToSqlite: TfrmCopyToSqlite
     AnchorSideTop.Control = lblInfo
     AnchorSideTop.Side = asrBottom
     Left = 8
-    Height = 17
-    Top = 67
+    Height = 16
+    Top = 32
     Width = 33
     BorderSpacing.Left = 8
     BorderSpacing.Top = 8
@@ -50,9 +50,9 @@ object frmCopyToSqlite: TfrmCopyToSqlite
     AnchorSideRight.Control = Owner
     AnchorSideRight.Side = asrBottom
     Left = 8
-    Height = 130
-    Top = 88
-    Width = 544
+    Height = 220
+    Top = 52
+    Width = 404
     Anchors = [akTop, akLeft, akRight]
     BorderSpacing.Left = 8
     BorderSpacing.Top = 4
@@ -60,14 +60,45 @@ object frmCopyToSqlite: TfrmCopyToSqlite
     ItemHeight = 0
     TabOrder = 0
   end
-  object chkUseSqlite: TCheckBox
+  object btnSelectAll: TButton
     AnchorSideLeft.Control = Owner
     AnchorSideTop.Control = clbLogs
     AnchorSideTop.Side = asrBottom
     Left = 8
+    Height = 26
+    Top = 276
+    Width = 85
+    AutoSize = True
+    BorderSpacing.Left = 8
+    BorderSpacing.Top = 4
+    Caption = 'Select all'
+    Constraints.MinWidth = 85
+    TabOrder = 4
+    OnClick = btnSelectAllClick
+  end
+  object btnUnselectAll: TButton
+    AnchorSideLeft.Control = btnSelectAll
+    AnchorSideLeft.Side = asrBottom
+    AnchorSideTop.Control = btnSelectAll
+    Left = 101
+    Height = 26
+    Top = 276
+    Width = 93
+    AutoSize = True
+    BorderSpacing.Left = 8
+    Caption = 'Unselect all'
+    Constraints.MinWidth = 85
+    TabOrder = 5
+    OnClick = btnUnselectAllClick
+  end
+  object chkUseSqlite: TCheckBox
+    AnchorSideLeft.Control = Owner
+    AnchorSideTop.Control = btnSelectAll
+    AnchorSideTop.Side = asrBottom
+    Left = 8
     Height = 18
-    Top = 226
-    Width = 260
+    Top = 310
+    Width = 247
     BorderSpacing.Left = 8
     BorderSpacing.Top = 8
     Caption = 'Use the SQLite logs from the next start'
@@ -81,9 +112,9 @@ object frmCopyToSqlite: TfrmCopyToSqlite
     AnchorSideRight.Side = asrBottom
     AnchorSideBottom.Control = pnlButtons
     Left = 8
-    Height = 220
-    Top = 252
-    Width = 544
+    Height = 263
+    Top = 336
+    Width = 404
     Anchors = [akTop, akLeft, akRight, akBottom]
     BorderSpacing.Left = 8
     BorderSpacing.Top = 8
@@ -97,21 +128,21 @@ object frmCopyToSqlite: TfrmCopyToSqlite
   object pnlButtons: TPanel
     Left = 0
     Height = 44
-    Top = 476
-    Width = 560
+    Top = 603
+    Width = 420
     Align = alBottom
     BevelOuter = bvNone
     ClientHeight = 44
-    ClientWidth = 560
+    ClientWidth = 420
     TabOrder = 3
     object btnClose: TButton
       AnchorSideTop.Control = pnlButtons
       AnchorSideTop.Side = asrCenter
       AnchorSideRight.Control = pnlButtons
       AnchorSideRight.Side = asrBottom
-      Left = 467
-      Height = 28
-      Top = 8
+      Left = 327
+      Height = 26
+      Top = 9
       Width = 85
       Anchors = [akTop, akRight]
       AutoSize = True
@@ -126,9 +157,9 @@ object frmCopyToSqlite: TfrmCopyToSqlite
       AnchorSideTop.Control = pnlButtons
       AnchorSideTop.Side = asrCenter
       AnchorSideRight.Control = btnClose
-      Left = 374
-      Height = 28
-      Top = 8
+      Left = 234
+      Height = 26
+      Top = 9
       Width = 85
       Anchors = [akTop, akRight]
       AutoSize = True
@@ -136,8 +167,8 @@ object frmCopyToSqlite: TfrmCopyToSqlite
       Caption = 'Copy'
       Constraints.MinWidth = 85
       Default = True
-      OnClick = btnCopyClick
       TabOrder = 0
+      OnClick = btnCopyClick
     end
   end
 end

@@ -32,6 +32,8 @@ type
   TfrmCopyToSqlite = class(TForm)
     btnClose: TButton;
     btnCopy: TButton;
+    btnSelectAll: TButton;
+    btnUnselectAll: TButton;
     chkUseSqlite: TCheckBox;
     clbLogs: TCheckListBox;
     lblInfo: TLabel;
@@ -39,6 +41,8 @@ type
     mmoReport: TMemo;
     pnlButtons: TPanel;
     procedure btnCopyClick(Sender: TObject);
+    procedure btnSelectAllClick(Sender: TObject);
+    procedure btnUnselectAllClick(Sender: TObject);
     procedure FormCloseQuery(Sender: TObject; var CanClose: Boolean);
     procedure FormDestroy(Sender: TObject);
     procedure FormShow(Sender: TObject);
@@ -297,6 +301,16 @@ begin
   end
 end;
 
+procedure TfrmCopyToSqlite.btnSelectAllClick(Sender: TObject);
+begin
+  clbLogs.CheckAll(cbChecked, False, False)
+end;
+
+procedure TfrmCopyToSqlite.btnUnselectAllClick(Sender: TObject);
+begin
+  clbLogs.CheckAll(cbUnchecked, False, False)
+end;
+
 procedure TfrmCopyToSqlite.btnCopyClick(Sender: TObject);
 var
   i, Copied, Failed : Integer;
@@ -310,6 +324,8 @@ begin
   btnCopy.Enabled := False;
   btnClose.Enabled := False;
   clbLogs.Enabled := False;
+  btnSelectAll.Enabled := False;
+  btnUnselectAll.Enabled := False;
   Screen.Cursor := crHourGlass;
   try
     for i := 0 to clbLogs.Items.Count-1 do
@@ -329,7 +345,9 @@ begin
     FRunning := False;
     btnCopy.Enabled := True;
     btnClose.Enabled := True;
-    clbLogs.Enabled := True
+    clbLogs.Enabled := True;
+    btnSelectAll.Enabled := True;
+    btnUnselectAll.Enabled := True
   end;
 
   Report('');
