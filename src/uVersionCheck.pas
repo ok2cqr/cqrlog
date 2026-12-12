@@ -63,7 +63,7 @@ procedure SetSkippedVersionTag(const Tag: String);   // '' removes the key
 implementation
 
 uses
-  httpsend, ssl_openssl, fpjson, jsonparser, uMyIni, uVersion;
+  httpsend, ssl_openssl, fpjson, jsonparser, uMyIni, uVersion, uHttpProxy;
 
 function HttpGet(const Url: String; out Data, ErrMsg: String): Boolean;
 var
@@ -78,10 +78,7 @@ begin
   try
     if Assigned(cqrini) then   // nil in a standalone test program
     begin
-      HTTP.ProxyHost := cqrini.ReadString('Program', 'Proxy', '');
-      HTTP.ProxyPort := cqrini.ReadString('Program', 'Port', '');
-      HTTP.ProxyUser  := cqrini.ReadString('Program', 'User', '');
-      HTTP.ProxyPass  := cqrini.ReadString('Program', 'Passwd', '')
+      ApplyProxySettings(HTTP)
     end;
     HTTP.UserAgent := 'CQRLOG/' + cVERSION;   // GitHub answers 403 without one
     HTTP.Headers.Add('Accept: application/vnd.github+json');

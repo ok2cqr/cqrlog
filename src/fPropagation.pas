@@ -124,7 +124,7 @@ implementation
 {$R *.lfm}
 
 { TfrmPropagation }
-uses dData, dUtils, uMyIni, fNewQSO;
+uses dData, dUtils, uMyIni, fNewQSO, uHttpProxy;
 
 procedure TPropThread.Execute;
 var
@@ -143,10 +143,7 @@ begin
   http := THTTPSend.Create;
   m    := TStringList.Create;
   try try
-    HTTP.ProxyHost := cqrini.ReadString('Program','Proxy','');
-    HTTP.ProxyPort := cqrini.ReadString('Program','Port','');
-    HTTP.ProxyUser  := cqrini.ReadString('Program','User','');
-    HTTP.ProxyPass  := cqrini.ReadString('Program','Passwd','');
+    ApplyProxySettings(HTTP);
 
     if cqrini.ReadBool('prop','AsImage',True) then
     begin

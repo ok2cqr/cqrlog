@@ -96,7 +96,7 @@ implementation
 
 { TfrmLoTWExport }
 
-uses dData, dUtils, uMyIni, dLogUpload, dSqlQsl, uUrlEncode;
+uses dData, dUtils, uMyIni, dLogUpload, dSqlQsl, uUrlEncode, uHttpProxy;
 
 procedure TfrmLoTWExport.btnFileBrowseClick(Sender: TObject);
 begin
@@ -188,10 +188,7 @@ begin
   m    := TMemoryStream.Create;
   l    := TStringList.Create;
   try
-    http.ProxyHost := cqrini.ReadString('Program','Proxy','');
-    http.ProxyPort := cqrini.ReadString('Program','Port','');
-    http.ProxyUser  := cqrini.ReadString('Program','User','');
-    http.ProxyPass  := cqrini.ReadString('Program','Passwd','');
+    ApplyProxySettings(http);
 
     m.LoadFromFile(FileName);
     http.Sock.OnStatus := @SockCallBack;

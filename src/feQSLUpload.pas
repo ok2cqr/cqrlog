@@ -57,7 +57,7 @@ var
 implementation
 {$R *.lfm}
 
-uses dUtils,dData,uMyIni, fPreferences, uVersion, dLogUpload, dSatellite, dSqlQsl;
+uses dUtils,dData,uMyIni, fPreferences, uVersion, dLogUpload, dSatellite, dSqlQsl, uHttpProxy;
 
 procedure TfrmeQSLUpload.SockCallBack(Sender: TObject; Reason:  THookSocketReason; const  Value: string);
 begin
@@ -317,10 +317,7 @@ begin
   Bound := IntToHex(Random(MaxInt), 8) + '_Synapse_boundary';
   HTTP := THTTPSend.Create;
   try
-    HTTP.ProxyHost := cqrini.ReadString('Program','Proxy','');
-    HTTP.ProxyPort := cqrini.ReadString('Program','Port','');
-    HTTP.ProxyUser := cqrini.ReadString('Program','User','');
-    HTTP.ProxyPass := cqrini.ReadString('Program','Passwd','');
+    ApplyProxySettings(HTTP);
     HTTP.Sock.OnStatus := @SockCallBack;
     s := '--' + Bound + CRLF;
     s := s + 'content-disposition: form-data; name="' + FieldName + '";';

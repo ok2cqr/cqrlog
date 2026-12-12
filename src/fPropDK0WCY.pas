@@ -99,7 +99,7 @@ implementation
 {$R *.lfm}
 
 { TfrmPropDK0WCY }
-uses dData, dUtils, uMyIni, fNewQSO;
+uses dData, dUtils, uMyIni, fNewQSO, uHttpProxy;
 
 procedure TPropThread.Execute;
 var
@@ -132,10 +132,7 @@ begin
   http := THTTPSend.Create;
   m := TStringList.Create;
   try
-    HTTP.ProxyHost := cqrini.ReadString('Program', 'Proxy', '');
-    HTTP.ProxyPort := cqrini.ReadString('Program', 'Port', '');
-    HTTP.ProxyUser := cqrini.ReadString('Program', 'User', '');
-    HTTP.ProxyPass := cqrini.ReadString('Program', 'Passwd', '');
+    ApplyProxySettings(HTTP);
     frmPropDK0WCY.HttpFrm := 'http://dk0wcy.de/magnetogram/';
     //fetch address
     if HTTP.HTTPMethod('GET', frmPropDK0WCY.HttpFrm) then

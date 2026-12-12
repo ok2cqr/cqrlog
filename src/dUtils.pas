@@ -374,7 +374,7 @@ implementation
 
 { TdmUtils }
 uses dData, dDXCC, fEnterFreq, fTRXControl, uMyini, fNewQSO, uVersion, fContest, dSqlRef, dSqlStat, uHamQTHApi, uQRZApi,
-  uCommandLine, LCLIntf, uUrlEncode,
+  uCommandLine, LCLIntf, uUrlEncode, uHttpProxy,
   uCWMacros, uSqlDialect{$IFDEF WINDOWS}, uWinComPorts{$ENDIF};
 
 function TdmUtils.LetterFromMode(mode: string): string;
@@ -2814,10 +2814,7 @@ begin
       end;
       FreeAndNil(http);
       http := THTTPSend.Create;
-      http.ProxyHost := cqrini.ReadString('Program', 'Proxy', '');
-      http.ProxyPort := cqrini.ReadString('Program', 'Port', '');
-      http.ProxyUser := cqrini.ReadString('Program', 'User', '');
-      http.ProxyPass := cqrini.ReadString('Program', 'Passwd', '');
+      ApplyProxySettings(http);
       if not http.HTTPMethod('GET', QRZLookupUrl(fQRZSession, GetIDCall(call))) then
       begin
         ErrMsg := '(' + IntToStr(http.ResultCode) + '):' + http.ResultString;
@@ -2896,10 +2893,7 @@ begin
   http := THTTPSend.Create;
   m := TStringList.Create;
   try
-    http.ProxyHost := cqrini.ReadString('Program', 'Proxy', '');
-    http.ProxyPort := cqrini.ReadString('Program', 'Port', '');
-    http.ProxyUser := cqrini.ReadString('Program', 'User', '');
-    http.ProxyPass := cqrini.ReadString('Program', 'Passwd', '');
+    ApplyProxySettings(http);
     if (call = '') then
     begin
       ErrMsg := 'Callsign field empty!';
@@ -3696,10 +3690,7 @@ begin
   http := THTTPSend.Create;
   m := TStringList.Create;
   try
-    http.ProxyHost := cqrini.ReadString('Program', 'Proxy', '');
-    http.ProxyPort := cqrini.ReadString('Program', 'Port', '');
-    http.ProxyUser := cqrini.ReadString('Program', 'User', '');
-    http.ProxyPass := cqrini.ReadString('Program', 'Passwd', '');
+    ApplyProxySettings(http);
     if not http.HTTPMethod('GET', QRZLoginUrl(UserName, cqrini.ReadString('CallBook', 'CbQRZPass', ''),
       'Cqrlog_' + uVersion.cVERSION)) then
       ErrMsg := '(' + IntToStr(http.ResultCode) + '):' + http.ResultString
@@ -3758,10 +3749,7 @@ begin
   http := THTTPSend.Create;
   m := TStringList.Create;
   try
-    http.ProxyHost := cqrini.ReadString('Program', 'Proxy', '');
-    http.ProxyPort := cqrini.ReadString('Program', 'Port', '');
-    http.ProxyUser := cqrini.ReadString('Program', 'User', '');
-    http.ProxyPass := cqrini.ReadString('Program', 'Passwd', '');
+    ApplyProxySettings(http);
     req := 'https://ssl.qrzcq.com/xml?username=' + UrlEncode(cqrini.ReadString(
       'CallBook', 'CbQRZCQUser', '')) + '&password=' + UrlEncode(cqrini.ReadString(
       'CallBook', 'CbQRZCQPass', '')) + '&agent=Cqrlog_'+UrlEncode(uVersion.cVERSION);
@@ -3805,10 +3793,7 @@ begin
   http := THTTPSend.Create;
   m := TStringList.Create;
   try
-    http.ProxyHost := cqrini.ReadString('Program', 'Proxy', '');
-    http.ProxyPort := cqrini.ReadString('Program', 'Port', '');
-    http.ProxyUser := cqrini.ReadString('Program', 'User', '');
-    http.ProxyPass := cqrini.ReadString('Program', 'Passwd', '');
+    ApplyProxySettings(http);
     if Token <> '' then
       http.Headers.Add('Authorization: Bearer ' + Token);
     if Body <> '' then
@@ -4355,10 +4340,7 @@ begin
   http   := THTTPSend.Create;
   m      := TStringList.Create;
   try
-    HTTP.ProxyHost := cqrini.ReadString('Program','Proxy','');
-    HTTP.ProxyPort := cqrini.ReadString('Program','Port','');
-    HTTP.ProxyUser  := cqrini.ReadString('Program','User','');
-    HTTP.ProxyPass  := cqrini.ReadString('Program','Passwd','');
+    ApplyProxySettings(HTTP);
     //called on the GUI thread (version checks, the AMSAT report when a
     //satellite QSO is saved): not the 90 s Synapse default of a dead server
     HTTP.Timeout := 15000;

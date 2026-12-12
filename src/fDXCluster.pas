@@ -246,7 +246,7 @@ implementation
 { TfrmDXCluster }
 
 uses dUtils, fDXClusterList, dData, dDXCluster, fMain, fTRXControl, fNewQSO, fBandMap,
-     uMyIni, fPreferences, uSpotStore, uBandMapStore, uDebugLog, sqldb, uHamQTHApi;
+     uMyIni, fPreferences, uSpotStore, uBandMapStore, uDebugLog, sqldb, uHamQTHApi, uHttpProxy;
 
 const
   //Courier New 12 (see cDefaultMonoFont) is too large on Windows
@@ -1730,10 +1730,7 @@ begin
     sp.Clear;
     ThInfo := 'Connecting ...';
     Synchronize(@frmDXCluster.SynWeb);
-    HTTP.ProxyHost := cqrini.ReadString('Program','Proxy','');
-    HTTP.ProxyPort := cqrini.ReadString('Program','Port','');
-    HTTP.ProxyUser  := cqrini.ReadString('Program','User','');
-    HTTP.ProxyPass  := cqrini.ReadString('Program','Passwd','');
+    ApplyProxySettings(HTTP);
     if not HTTP.HTTPMethod('GET',C_HAMQTH_API+'spots?limit='+limit) then
     begin
       frmDXCluster.StopAllConnections;

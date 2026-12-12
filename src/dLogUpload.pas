@@ -78,7 +78,7 @@ var
 implementation
   {$R *.lfm}
 
-uses dData, dDXCluster, uMyIni, dSqlUpload, dUtils, uHamQTHApi, uSqlDialect, uSqliteSchema;
+uses dData, dDXCluster, uMyIni, dSqlUpload, dUtils, uHamQTHApi, uSqlDialect, uSqliteSchema, uHttpProxy;
 
 procedure TdmLogUpload.DataModuleCreate(Sender: TObject);
 var
@@ -139,10 +139,7 @@ begin
   HTTP  := THTTPSend.Create;
   l     := TStringList.Create;
   try
-    HTTP.ProxyHost := cqrini.ReadString('Program','Proxy','');
-    HTTP.ProxyPort := cqrini.ReadString('Program','Port','');
-    HTTP.ProxyUser  := cqrini.ReadString('Program','User','');
-    HTTP.ProxyPass  := cqrini.ReadString('Program','Passwd','');
+    ApplyProxySettings(HTTP);
 
     for i:=0 to data.Count-1 do
     begin
