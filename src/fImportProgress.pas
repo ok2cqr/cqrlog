@@ -114,62 +114,59 @@ type
   //against the log. Declared in the same unit as TfrmImportProgress so it can reach the
   //form's private parsing helpers (CommonImport/WriteErrorRecord) - in FPC objfpc mode
   //"private" visibility is per-unit. All GUI access goes through Synchronize.
-  TLoTWImportThread = class(TThread)
-  private
+  //What the LoTW and eQSL import threads share: the progress shown on the
+  //form, the download counter and the dialogs at the end.
+  TQslImportThread = class(TThread)
+  protected
     FForm        : TfrmImportProgress;
     FConn        : TInternalConnection;
     FSyncStr     : String;
     FErrorCount  : Integer;
-    FImportExtra : Boolean;
     FDownloadBytes : Int64;
     FLastShownBytes : Int64;
-    FBands       : TStringList; //LoTW band -> CQRLOG band, filled through SyncLogBand
-    FBandIn, FBandOut : String;
-    procedure SyncLogBand;
-    function  LogBand(const AdifBand : String) : String;
+    function  ServiceName : String; virtual; abstract; //'LoTW' / 'eQSL'
+    function  ErrorFile : String; virtual; abstract;   //not matched QSOs, in UsrHomeDir
     procedure SyncComment;
     procedure SyncCount;
     procedure SyncCloseForm;
     procedure SyncErrorsDlg;
-    procedure SyncBadHeaderDlg;
     procedure SyncDisableOnlineLog;
     procedure SyncEnableOnlineLog;
     procedure NetStatus(Sender: TObject; Reason: THookSocketReason; const Value: string);
+  public
+    constructor Create(AForm: TfrmImportProgress);
+  end;
+
+  TLoTWImportThread = class(TQslImportThread)
+  private
+    FImportExtra : Boolean;
+    FBands       : TStringList; //LoTW band -> CQRLOG band, filled through SyncLogBand
+    FBandIn, FBandOut : String;
+    procedure SyncLogBand;
+    function  LogBand(const AdifBand : String) : String;
+    procedure SyncBadHeaderDlg;
     function  DownloadReport : Boolean;
     procedure RunImport;
     procedure ProcessBatch(var recs: TLotwRecArray; cnt: Integer; var confirmed, errors: Integer; el: TStringList);
   protected
+    function  ServiceName : String; override;
+    function  ErrorFile : String; override;
     procedure Execute; override;
-  public
-    constructor Create(AForm: TfrmImportProgress);
   end;
 
   //Background worker thread for downloading the eQSL inbox and importing/matching it
   //against the log. Mirrors TLoTWImportThread (see notes above) but with eQSL semantics:
   //two-step download (HTML page -> parse .adi filename -> download ADIF), a +-60 min match
   //window, and the eqsl_qsl_rcvd/eqsl_qslrdate columns. All GUI access goes through Synchronize.
-  TeQSLImportThread = class(TThread)
+  TeQSLImportThread = class(TQslImportThread)
   private
-    FForm        : TfrmImportProgress;
-    FConn        : TInternalConnection;
-    FSyncStr     : String;
-    FErrorCount  : Integer;
-    FDownloadBytes : Int64;
-    FLastShownBytes : Int64;
-    procedure SyncComment;
-    procedure SyncCount;
-    procedure SyncCloseForm;
-    procedure SyncErrorsDlg;
-    procedure SyncDisableOnlineLog;
-    procedure SyncEnableOnlineLog;
-    procedure NetStatus(Sender: TObject; Reason: THookSocketReason; const Value: string);
     function  DownloadReport : Boolean;
     procedure RunImport;
     procedure ProcessBatch(var recs: TLotwRecArray; cnt: Integer; var confirmed, errors: Integer; el: TStringList);
   protected
+    function  ServiceName : String; override;
+    function  ErrorFile : String; override;
     procedure Execute; override;
-  public
-    constructor Create(AForm: TfrmImportProgress);
   end;
 
 procedure TfrmImportProgress.FormActivate(Sender: TObject);
@@ -769,39 +766,75 @@ Begin
              s.Add('<APP_CQRLOG_ERROR:'+l+'>'+tmp);
 
 end;
-constructor TLoTWImportThread.Create(AForm: TfrmImportProgress);
+
+constructor TQslImportThread.Create(AForm: TfrmImportProgress);
 begin
   inherited Create(True);
   FForm := AForm;
   FreeOnTerminate := True
 end;
 
-procedure TLoTWImportThread.SyncComment;
+procedure TQslImportThread.SyncComment;
 begin
   FForm.pBarProg.Visible   := False;
   FForm.lblComment.Caption := FSyncStr;
   FForm.Repaint
 end;
 
-procedure TLoTWImportThread.SyncCount;
+procedure TQslImportThread.SyncCount;
 begin
   FForm.lblCount.Caption := FSyncStr;
   FForm.Repaint
 end;
 
-procedure TLoTWImportThread.SyncCloseForm;
+procedure TQslImportThread.SyncCloseForm;
 begin
   FForm.tmrImport.Enabled := False;
   FForm.ModalResult := mrOk
 end;
 
-procedure TLoTWImportThread.SyncErrorsDlg;
+procedure TQslImportThread.SyncErrorsDlg;
 begin
   if Application.MessageBox(PChar(IntToStr(FErrorCount)+' QSO(s) were not found in your log.'+LineEnding+
-                           'QSO(s) are stored to '+dmData.UsrHomeDir + C_LErrorFile +
+                           'QSO(s) are stored to '+dmData.UsrHomeDir + ErrorFile +
                            LineEnding+LineEnding+'Do you want to show the file?'),
                            'Question ....',mb_YesNo+mb_IconQuestion)=idYes then
-    frmAdifImport.OpenInTextEditor(dmData.UsrHomeDir + C_LErrorFile)
+    frmAdifImport.OpenInTextEditor(dmData.UsrHomeDir + ErrorFile)
+end;
+
+procedure TQslImportThread.SyncDisableOnlineLog;
+begin
+  dmLogUpload.DisableOnlineLogSupport
+end;
+
+procedure TQslImportThread.SyncEnableOnlineLog;
+begin
+  dmLogUpload.EnableOnlineLogSupport(False)
+end;
+
+procedure TQslImportThread.NetStatus(Sender: TObject; Reason: THookSocketReason; const Value: string);
+begin
+  if Reason = HR_ReadCount then
+  begin
+    FDownloadBytes := FDownloadBytes + StrToInt(Value);
+    //throttle GUI updates - refresh at most every 64 kB instead of on every socket read
+    if FDownloadBytes - FLastShownBytes >= 65536 then
+    begin
+      FLastShownBytes := FDownloadBytes;
+      FSyncStr := 'Downloading from ' + ServiceName + ' ... ' + IntToStr(FDownloadBytes) + ' bytes';
+      Synchronize(@SyncComment)
+    end
+  end
+end;
+
+function TLoTWImportThread.ServiceName : String;
+begin
+  Result := 'LoTW'
+end;
+
+function TLoTWImportThread.ErrorFile : String;
+begin
+  Result := C_LErrorFile
 end;
 
 procedure TLoTWImportThread.SyncBadHeaderDlg;
@@ -811,31 +844,6 @@ begin
                            'Do you want to show the file?',
                            'Error ...',mb_YesNo+mb_IconQuestion) = idYes then
     frmAdifImport.OpenInTextEditor(FForm.FileName)
-end;
-
-procedure TLoTWImportThread.SyncDisableOnlineLog;
-begin
-  dmLogUpload.DisableOnlineLogSupport
-end;
-
-procedure TLoTWImportThread.SyncEnableOnlineLog;
-begin
-  dmLogUpload.EnableOnlineLogSupport(False)
-end;
-
-procedure TLoTWImportThread.NetStatus(Sender: TObject; Reason: THookSocketReason; const Value: string);
-begin
-  if Reason = HR_ReadCount then
-  begin
-    FDownloadBytes := FDownloadBytes + StrToInt(Value);
-    //throttle GUI updates - refresh at most every 64 kB instead of on every socket read
-    if FDownloadBytes - FLastShownBytes >= 65536 then
-    begin
-      FLastShownBytes := FDownloadBytes;
-      FSyncStr := 'Downloading from LoTW ... ' + IntToStr(FDownloadBytes) + ' bytes';
-      Synchronize(@SyncComment)
-    end
-  end
 end;
 
 function TLoTWImportThread.DownloadReport : Boolean;
@@ -1268,64 +1276,14 @@ begin
   Close
 end;
 
-constructor TeQSLImportThread.Create(AForm: TfrmImportProgress);
+function TeQSLImportThread.ServiceName : String;
 begin
-  inherited Create(True);
-  FForm := AForm;
-  FreeOnTerminate := True
+  Result := 'eQSL'
 end;
 
-procedure TeQSLImportThread.SyncComment;
+function TeQSLImportThread.ErrorFile : String;
 begin
-  FForm.pBarProg.Visible   := False;
-  FForm.lblComment.Caption := FSyncStr;
-  FForm.Repaint
-end;
-
-procedure TeQSLImportThread.SyncCount;
-begin
-  FForm.lblCount.Caption := FSyncStr;
-  FForm.Repaint
-end;
-
-procedure TeQSLImportThread.SyncCloseForm;
-begin
-  FForm.tmrImport.Enabled := False;
-  FForm.ModalResult := mrOk
-end;
-
-procedure TeQSLImportThread.SyncErrorsDlg;
-begin
-  if Application.MessageBox(PChar(IntToStr(FErrorCount)+' QSO(s) were not found in your log.'+LineEnding+
-                           'QSO(s) are stored to '+dmData.UsrHomeDir + C_EErrorFile +
-                           LineEnding+LineEnding+'Do you want to show the file?'),
-                           'Question ....',mb_YesNo+mb_IconQuestion)=idYes then
-    frmAdifImport.OpenInTextEditor(dmData.UsrHomeDir + C_EErrorFile)
-end;
-
-procedure TeQSLImportThread.SyncDisableOnlineLog;
-begin
-  dmLogUpload.DisableOnlineLogSupport
-end;
-
-procedure TeQSLImportThread.SyncEnableOnlineLog;
-begin
-  dmLogUpload.EnableOnlineLogSupport(False)
-end;
-
-procedure TeQSLImportThread.NetStatus(Sender: TObject; Reason: THookSocketReason; const Value: string);
-begin
-  if Reason = HR_ReadCount then
-  begin
-    FDownloadBytes := FDownloadBytes + StrToInt(Value);
-    //throttle GUI updates - refresh at most every 64 kB instead of on every socket read
-    if FDownloadBytes - FLastShownBytes >= 65536 then
-    begin
-      FLastShownBytes := FDownloadBytes;
-      FSyncStr := 'Downloading from eQSL ... ' + IntToStr(FDownloadBytes) + ' bytes';
-      Synchronize(@SyncComment)
-    end
-  end
+  Result := C_EErrorFile
 end;
 
 //Two-step eQSL inbox download: GET the DownloadInBox.cfm page, parse the .adi filename out
