@@ -26,30 +26,8 @@ type
     btnPgUp: TButton;
     btnPgDn: TButton;
     lblToShowMouseOverTextCwKeys: TLabel;
-    procedure btnF10MouseEnter(Sender: TObject);
-    procedure btnF10MouseLeave(Sender: TObject);
-    procedure btnF1MouseEnter(Sender: TObject);
-    procedure btnF1MouseLeave(Sender: TObject);
-    procedure btnF2MouseEnter(Sender: TObject);
-    procedure btnF2MouseLeave(Sender: TObject);
-    procedure btnF3MouseEnter(Sender: TObject);
-    procedure btnF3MouseLeave(Sender: TObject);
-    procedure btnF4MouseEnter(Sender: TObject);
-    procedure btnF4MouseLeave(Sender: TObject);
-    procedure btnF5MouseEnter(Sender: TObject);
-    procedure btnF5MouseLeave(Sender: TObject);
-    procedure btnF6MouseEnter(Sender: TObject);
-    procedure btnF6MouseLeave(Sender: TObject);
-    procedure btnF7MouseEnter(Sender: TObject);
-    procedure btnF7MouseLeave(Sender: TObject);
-    procedure btnF8MouseEnter(Sender: TObject);
-    procedure btnF8MouseLeave(Sender: TObject);
-    procedure btnF9MouseEnter(Sender: TObject);
-    procedure btnF9MouseLeave(Sender: TObject);
-    procedure btnPgDnMouseEnter(Sender: TObject);
-    procedure btnPgDnMouseLeave(Sender: TObject);
-    procedure btnPgUpMouseEnter(Sender: TObject);
-    procedure btnPgUpMouseLeave(Sender: TObject);
+    procedure btnMouseEnter(Sender: TObject);
+    procedure btnMouseLeave(Sender: TObject);
     procedure FrameResize(Sender: TObject);
     procedure btnClicked(Sender: TObject);
   private
@@ -101,154 +79,26 @@ begin
    end
 end;
 
-procedure TfraCWKeys.btnF1MouseEnter(Sender: TObject);
+//the message a key sends, with the macros filled in from the New QSO window
+procedure TfraCWKeys.btnMouseEnter(Sender: TObject);
+var
+  cwkey : String;
 begin
-  self.lblToShowMouseOverTextCwKeys.Caption:=dmUtils.GetCWMessage('F1',frmNewQSO.edtCall.Text,
-      frmNewQSO.edtHisRST.Text, frmNewQSO.edtContestSerialSent.Text,frmNewQSO.edtContestExchangeMessageSent.Text,
-      frmNewQSO.edtContestSerialReceived.Text,frmNewQSO.edtContestExchangeMessageReceived.Text,
-      frmNewQSO.edtName.Text,frmNewQSO.lblGreeting.Caption,'');
+  cwkey := copy((Sender as TButton).Name,4,4);
+  case cwkey of
+    'PgUp' : lblToShowMouseOverTextCwKeys.Caption := 'cw keyspeed +2 wpm';
+    'PgDn' : lblToShowMouseOverTextCwKeys.Caption := 'cw keyspeed -2 wpm'
+    else
+      lblToShowMouseOverTextCwKeys.Caption := dmUtils.GetCWMessage(cwkey,frmNewQSO.edtCall.Text,
+        frmNewQSO.edtHisRST.Text, frmNewQSO.edtContestSerialSent.Text,frmNewQSO.edtContestExchangeMessageSent.Text,
+        frmNewQSO.edtContestSerialReceived.Text,frmNewQSO.edtContestExchangeMessageReceived.Text,
+        frmNewQSO.edtName.Text,frmNewQSO.lblGreeting.Caption,'')
+  end
 end;
 
-procedure TfraCWKeys.btnF10MouseEnter(Sender: TObject);
+procedure TfraCWKeys.btnMouseLeave(Sender: TObject);
 begin
-  self.lblToShowMouseOverTextCwKeys.Caption:=dmUtils.GetCWMessage('F10',frmNewQSO.edtCall.Text,
-      frmNewQSO.edtHisRST.Text, frmNewQSO.edtContestSerialSent.Text,frmNewQSO.edtContestExchangeMessageSent.Text,
-      frmNewQSO.edtContestSerialReceived.Text,frmNewQSO.edtContestExchangeMessageReceived.Text,
-      frmNewQSO.edtName.Text,frmNewQSO.lblGreeting.Caption,'');
-end;
-
-procedure TfraCWKeys.btnF10MouseLeave(Sender: TObject);
-begin
-    self.lblToShowMouseOverTextCwKeys.Caption:='';
-end;
-
-procedure TfraCWKeys.btnF1MouseLeave(Sender: TObject);
-begin
-  self.lblToShowMouseOverTextCwKeys.Caption:='';
-end;
-
-procedure TfraCWKeys.btnF2MouseEnter(Sender: TObject);
-begin
-  self.lblToShowMouseOverTextCwKeys.Caption:=dmUtils.GetCWMessage('F2',frmNewQSO.edtCall.Text,
-      frmNewQSO.edtHisRST.Text, frmNewQSO.edtContestSerialSent.Text,frmNewQSO.edtContestExchangeMessageSent.Text,
-      frmNewQSO.edtContestSerialReceived.Text,frmNewQSO.edtContestExchangeMessageReceived.Text,
-      frmNewQSO.edtName.Text,frmNewQSO.lblGreeting.Caption,'');
-end;
-
-procedure TfraCWKeys.btnF2MouseLeave(Sender: TObject);
-begin
-  self.lblToShowMouseOverTextCwKeys.Caption:='';
-end;
-
-procedure TfraCWKeys.btnF3MouseEnter(Sender: TObject);
-begin
-  self.lblToShowMouseOverTextCwKeys.Caption:=dmUtils.GetCWMessage('F3',frmNewQSO.edtCall.Text,
-      frmNewQSO.edtHisRST.Text, frmNewQSO.edtContestSerialSent.Text,frmNewQSO.edtContestExchangeMessageSent.Text,
-      frmNewQSO.edtContestSerialReceived.Text,frmNewQSO.edtContestExchangeMessageReceived.Text,
-      frmNewQSO.edtName.Text,frmNewQSO.lblGreeting.Caption,'');
-end;
-
-procedure TfraCWKeys.btnF3MouseLeave(Sender: TObject);
-begin
-  self.lblToShowMouseOverTextCwKeys.Caption:='';
-end;
-
-procedure TfraCWKeys.btnF4MouseEnter(Sender: TObject);
-begin
-  self.lblToShowMouseOverTextCwKeys.Caption:=dmUtils.GetCWMessage('F4',frmNewQSO.edtCall.Text,
-     frmNewQSO.edtHisRST.Text, frmNewQSO.edtContestSerialSent.Text,frmNewQSO.edtContestExchangeMessageSent.Text,
-     frmNewQSO.edtContestSerialReceived.Text,frmNewQSO.edtContestExchangeMessageReceived.Text,
-      frmNewQSO.edtName.Text,frmNewQSO.lblGreeting.Caption,'');
-end;
-
-procedure TfraCWKeys.btnF4MouseLeave(Sender: TObject);
-begin
-  self.lblToShowMouseOverTextCwKeys.Caption:='';
-end;
-
-procedure TfraCWKeys.btnF5MouseEnter(Sender: TObject);
-begin
-  self.lblToShowMouseOverTextCwKeys.Caption:=dmUtils.GetCWMessage('F5',frmNewQSO.edtCall.Text,
-      frmNewQSO.edtHisRST.Text, frmNewQSO.edtContestSerialSent.Text,frmNewQSO.edtContestExchangeMessageSent.Text,
-      frmNewQSO.edtContestSerialReceived.Text,frmNewQSO.edtContestExchangeMessageReceived.Text,
-      frmNewQSO.edtName.Text,frmNewQSO.lblGreeting.Caption,'');
-end;
-
-procedure TfraCWKeys.btnF5MouseLeave(Sender: TObject);
-begin
-  self.lblToShowMouseOverTextCwKeys.Caption:='';
-end;
-
-procedure TfraCWKeys.btnF6MouseEnter(Sender: TObject);
-begin
-  self.lblToShowMouseOverTextCwKeys.Caption:=dmUtils.GetCWMessage('F6',frmNewQSO.edtCall.Text,
-      frmNewQSO.edtHisRST.Text, frmNewQSO.edtContestSerialSent.Text,frmNewQSO.edtContestExchangeMessageSent.Text,
-      frmNewQSO.edtContestSerialReceived.Text,frmNewQSO.edtContestExchangeMessageReceived.Text,
-      frmNewQSO.edtName.Text,frmNewQSO.lblGreeting.Caption,'');
-end;
-
-procedure TfraCWKeys.btnF6MouseLeave(Sender: TObject);
-begin
-  self.lblToShowMouseOverTextCwKeys.Caption:='';
-end;
-
-procedure TfraCWKeys.btnF7MouseEnter(Sender: TObject);
-begin
-  self.lblToShowMouseOverTextCwKeys.Caption:=dmUtils.GetCWMessage('F7',frmNewQSO.edtCall.Text,
-      frmNewQSO.edtHisRST.Text, frmNewQSO.edtContestSerialSent.Text,frmNewQSO.edtContestExchangeMessageSent.Text,
-      frmNewQSO.edtContestSerialReceived.Text,frmNewQSO.edtContestExchangeMessageReceived.Text,
-      frmNewQSO.edtName.Text,frmNewQSO.lblGreeting.Caption,'');
-end;
-
-procedure TfraCWKeys.btnF7MouseLeave(Sender: TObject);
-begin
-    self.lblToShowMouseOverTextCwKeys.Caption:='';
-end;
-
-procedure TfraCWKeys.btnF8MouseEnter(Sender: TObject);
-begin
-  self.lblToShowMouseOverTextCwKeys.Caption:=dmUtils.GetCWMessage('F8',frmNewQSO.edtCall.Text,
-      frmNewQSO.edtHisRST.Text, frmNewQSO.edtContestSerialSent.Text,frmNewQSO.edtContestExchangeMessageSent.Text,
-      frmNewQSO.edtContestSerialReceived.Text,frmNewQSO.edtContestExchangeMessageReceived.Text,
-      frmNewQSO.edtName.Text,frmNewQSO.lblGreeting.Caption,'');
-end;
-
-procedure TfraCWKeys.btnF8MouseLeave(Sender: TObject);
-begin
-    self.lblToShowMouseOverTextCwKeys.Caption:='';
-end;
-
-procedure TfraCWKeys.btnF9MouseEnter(Sender: TObject);
-begin
-  self.lblToShowMouseOverTextCwKeys.Caption:=dmUtils.GetCWMessage('F9',frmNewQSO.edtCall.Text,
-      frmNewQSO.edtHisRST.Text, frmNewQSO.edtContestSerialSent.Text,frmNewQSO.edtContestExchangeMessageSent.Text,
-      frmNewQSO.edtContestSerialReceived.Text,frmNewQSO.edtContestExchangeMessageReceived.Text,
-      frmNewQSO.edtName.Text,frmNewQSO.lblGreeting.Caption,'');
-end;
-
-procedure TfraCWKeys.btnF9MouseLeave(Sender: TObject);
-begin
-    self.lblToShowMouseOverTextCwKeys.Caption:='';
-end;
-
-procedure TfraCWKeys.btnPgDnMouseEnter(Sender: TObject);
-begin
-  self.lblToShowMouseOverTextCwKeys.Caption:='cw keyspeed -2 wpm';
-end;
-
-procedure TfraCWKeys.btnPgDnMouseLeave(Sender: TObject);
-begin
-    self.lblToShowMouseOverTextCwKeys.Caption:='';
-end;
-
-procedure TfraCWKeys.btnPgUpMouseEnter(Sender: TObject);
-begin
-  self.lblToShowMouseOverTextCwKeys.Caption:='cw keyspeed +2 wpm';
-end;
-
-procedure TfraCWKeys.btnPgUpMouseLeave(Sender: TObject);
-begin
-  self.lblToShowMouseOverTextCwKeys.Caption:='';
+  lblToShowMouseOverTextCwKeys.Caption := ''
 end;
 
 procedure TfraCWKeys.btnClicked(Sender : TObject);
@@ -283,32 +133,22 @@ begin
 end;
 
 procedure TfraCWKeys.UpdateFKeyLabels;
-var n,f:integer;
+var
+  n, i : Integer;
+  Default : String;
 begin
-    if (frmContest.Showing) and ( not (cqrini.ReadBool('CW','S&P',True))) then //if contest and run mode keys are F11-F20
-      n:=11
-     else
-      n:=1;
-
-  btnF1.Caption  := cqrini.ReadString('CW','CapF'+IntToStr(n),'CQ');
-  inc(n);
-  btnF2.Caption  := cqrini.ReadString('CW','CapF'+IntToStr(n),'F2');
-  inc(n);
-  btnF3.Caption  := cqrini.ReadString('CW','CapF'+IntToStr(n),'F3');
-  inc(n);
-  btnF4.Caption  := cqrini.ReadString('CW','CapF'+IntToStr(n),'F4');
-  inc(n);
-  btnF5.Caption  := cqrini.ReadString('CW','CapF'+IntToStr(n),'F5');
-  inc(n);
-  btnF6.Caption  := cqrini.ReadString('CW','CapF'+IntToStr(n),'F6');
-  inc(n);
-  btnF7.Caption  := cqrini.ReadString('CW','CapF'+IntToStr(n),'F7');
-  inc(n);
-  btnF8.Caption  := cqrini.ReadString('CW','CapF'+IntToStr(n),'F8');
-  inc(n);
-  btnF9.Caption  := cqrini.ReadString('CW','CapF'+IntToStr(n),'F9');
-  inc(n);
-  btnF10.Caption  := cqrini.ReadString('CW','CapF'+IntToStr(n),'F10')
+  if (frmContest.Showing) and ( not (cqrini.ReadBool('CW','S&P',True))) then //if contest and run mode keys are F11-F20
+    n := 11
+  else
+    n := 1;
+  for i := 1 to 10 do
+  begin
+    if i = 1 then
+      Default := 'CQ'
+    else
+      Default := 'F'+IntToStr(i);
+    (FindComponent('btnF'+IntToStr(i)) as TButton).Caption := cqrini.ReadString('CW','CapF'+IntToStr(n+i-1),Default)
+  end
 end;
 
 end.

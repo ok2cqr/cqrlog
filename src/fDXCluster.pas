@@ -96,7 +96,6 @@ type
     procedure acProgPrefExecute(Sender : TObject);
     procedure Button2Click(Sender: TObject);
     procedure btnPreferencesClick(Sender : TObject);
-    procedure edtF2Exit(Sender: TObject);
     procedure edtFExit(Sender: TObject);
     procedure FormActivate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
@@ -176,6 +175,7 @@ type
     HistCmd      : array [0..4] of string;
     HistPtr      : integer;
 
+    function  FKeyEdit(n : Integer) : TEdit;
     procedure WebDbClick(where:longint;mb:TmouseButton;ms:TShiftState);
     procedure TelDbClick(where:longint;mb:TmouseButton;ms:TShiftState);
     procedure SpotDbClick(Spot:String);
@@ -411,23 +411,18 @@ begin
   popPreferences.PopUp(p.x, p.y)
 end;
 
-procedure TfrmDXCluster.edtF2Exit(Sender: TObject);
+//edtF1..edtF10, the commands sent by Shift+F1..F10
+function TfrmDXCluster.FKeyEdit(n : Integer) : TEdit;
 begin
-
+  Result := FindComponent('edtF'+IntToStr(n)) as TEdit
 end;
 
 procedure TfrmDXCluster.edtFExit(Sender: TObject);
+var
+  i : Integer;
 begin
-   cqrini.WriteString('DXCluster','F1key',edtF1.Text);
-   cqrini.WriteString('DXCluster','F2key',edtF2.Text);
-   cqrini.WriteString('DXCluster','F3key',edtF3.Text);
-   cqrini.WriteString('DXCluster','F4key',edtF4.Text);
-   cqrini.WriteString('DXCluster','F5key',edtF5.Text);
-   cqrini.WriteString('DXCluster','F6key',edtF6.Text);
-   cqrini.WriteString('DXCluster','F7key',edtF7.Text);
-   cqrini.WriteString('DXCluster','F8key',edtF8.Text);
-   cqrini.WriteString('DXCluster','F9key',edtF9.Text);
-   cqrini.WriteString('DXCluster','F10key',edtF10.Text);
+  for i := 1 to 10 do
+    cqrini.WriteString('DXCluster','F'+IntToStr(i)+'key',FKeyEdit(i).Text)
 end;
 
 procedure TfrmDXCluster.acProgPrefExecute(Sender : TObject);
@@ -563,58 +558,24 @@ end;
 
 procedure TfrmDXCluster.FormKeyUp(Sender: TObject; var Key: Word;
   Shift: TShiftState);
+var
+  cmd : String;
 begin
   if key = VK_ESCAPE then
                   begin
                     frmNewQSO.ReturnToNewQSO;
                     key := 0
                   end;
+  //Shift+F1..F10 sends the command typed in edtF1..edtF10
   if (Key >= VK_F1) and (Key <= VK_F10) and (ConTelnet = True) and (Shift = [ssShift])  then
-   begin
-      case key of
-        VK_F1     :Begin
-                    if edtF1.Text<>'' then SendCommand(edtF1.Text);
-                      key := 0
-                   end;
-        VK_F2     :Begin
-                    if edtF2.Text<>'' then SendCommand(edtF2.Text);
-                      key := 0
-                   end;
-        VK_F3     :Begin
-                    if edtF3.Text<>'' then SendCommand(edtF3.Text);
-                      key := 0
-                   end;
-        VK_F4     :Begin
-                    if edtF4.Text<>'' then SendCommand(edtF4.Text);
-                      key := 0
-                   end;
-        VK_F5     :Begin
-                    if edtF5.Text<>'' then SendCommand(edtF5.Text);
-                      key := 0
-                   end;
-        VK_F6     :Begin
-                    if edtF6.Text<>'' then SendCommand(edtF6.Text);
-                      key := 0
-                   end;
-        VK_F7     :Begin
-                    if edtF7.Text<>'' then SendCommand(edtF7.Text);
-                      key := 0
-                   end;
-        VK_F8     :Begin
-                    if edtF8.Text<>'' then SendCommand(edtF8.Text);
-                      key := 0
-                   end;
-        VK_F9     :Begin
-                    if edtF9.Text<>'' then SendCommand(edtF9.Text);
-                      key := 0
-                   end;
-        VK_F10    :Begin
-                    if edtF10.Text<>'' then SendCommand(edtF10.Text);
-                      key := 0
-                   end;
-      end;
-  end;
+  begin
+    cmd := FKeyEdit(Key-VK_F1+1).Text;
+    if cmd <> '' then
+      SendCommand(cmd);
+    key := 0
+  end
 end;
+
 procedure TfrmDXCluster.WebDbClick(where:longint;mb:TmouseButton;ms:TShiftState);
 var
   spot : String = '';
@@ -814,17 +775,11 @@ begin
 end;
 
 procedure TfrmDXCluster.tabFkeysShow(Sender: TObject);
+var
+  i : Integer;
 begin
-        edtF1.Text:=cqrini.ReadString('DXCluster', 'F1key', '');
-        edtF2.Text:=cqrini.ReadString('DXCluster', 'F2key', '');
-        edtF3.Text:=cqrini.ReadString('DXCluster', 'F3key', '');
-        edtF4.Text:=cqrini.ReadString('DXCluster', 'F4key', '');
-        edtF5.Text:=cqrini.ReadString('DXCluster', 'F5key', '');
-        edtF6.Text:=cqrini.ReadString('DXCluster', 'F6key', '');
-        edtF7.Text:=cqrini.ReadString('DXCluster', 'F7key', '');
-        edtF8.Text:=cqrini.ReadString('DXCluster', 'F8key', '');
-        edtF9.Text:=cqrini.ReadString('DXCluster', 'F9key', '');
-        edtF10.Text:=cqrini.ReadString('DXCluster', 'F10key', '');
+  for i := 1 to 10 do
+    FKeyEdit(i).Text := cqrini.ReadString('DXCluster','F'+IntToStr(i)+'key','')
 end;
 
 procedure TfrmDXCluster.tmrAutoConnectTimer(Sender: TObject);

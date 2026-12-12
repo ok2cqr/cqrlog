@@ -16,8 +16,8 @@ object fraCWKeys: TfraCWKeys
     Width = 136
     Caption = 'F1'
     OnClick = btnClicked
-    OnMouseEnter = btnF1MouseEnter
-    OnMouseLeave = btnF1MouseLeave
+    OnMouseEnter = btnMouseEnter
+    OnMouseLeave = btnMouseLeave
     TabOrder = 0
   end
   object btnF2: TButton
@@ -27,8 +27,8 @@ object fraCWKeys: TfraCWKeys
     Width = 136
     Caption = 'F2'
     OnClick = btnClicked
-    OnMouseEnter = btnF2MouseEnter
-    OnMouseLeave = btnF2MouseLeave
+    OnMouseEnter = btnMouseEnter
+    OnMouseLeave = btnMouseLeave
     TabOrder = 1
   end
   object btnF3: TButton
@@ -38,8 +38,8 @@ object fraCWKeys: TfraCWKeys
     Width = 136
     Caption = 'F3'
     OnClick = btnClicked
-    OnMouseEnter = btnF3MouseEnter
-    OnMouseLeave = btnF3MouseLeave
+    OnMouseEnter = btnMouseEnter
+    OnMouseLeave = btnMouseLeave
     TabOrder = 2
   end
   object btnF4: TButton
@@ -49,8 +49,8 @@ object fraCWKeys: TfraCWKeys
     Width = 136
     Caption = 'F4'
     OnClick = btnClicked
-    OnMouseEnter = btnF4MouseEnter
-    OnMouseLeave = btnF4MouseLeave
+    OnMouseEnter = btnMouseEnter
+    OnMouseLeave = btnMouseLeave
     TabOrder = 3
   end
   object btnF5: TButton
@@ -60,8 +60,8 @@ object fraCWKeys: TfraCWKeys
     Width = 136
     Caption = 'F5'
     OnClick = btnClicked
-    OnMouseEnter = btnF5MouseEnter
-    OnMouseLeave = btnF5MouseLeave
+    OnMouseEnter = btnMouseEnter
+    OnMouseLeave = btnMouseLeave
     TabOrder = 4
   end
   object btnPgUp: TButton
@@ -71,8 +71,8 @@ object fraCWKeys: TfraCWKeys
     Width = 136
     Caption = 'PgUp'
     OnClick = btnClicked
-    OnMouseEnter = btnPgUpMouseEnter
-    OnMouseLeave = btnPgUpMouseLeave
+    OnMouseEnter = btnMouseEnter
+    OnMouseLeave = btnMouseLeave
     TabOrder = 5
   end
   object btnF6: TButton
@@ -82,8 +82,8 @@ object fraCWKeys: TfraCWKeys
     Width = 136
     Caption = 'F6'
     OnClick = btnClicked
-    OnMouseEnter = btnF6MouseEnter
-    OnMouseLeave = btnF6MouseLeave
+    OnMouseEnter = btnMouseEnter
+    OnMouseLeave = btnMouseLeave
     TabOrder = 6
   end
   object btnF7: TButton
@@ -93,8 +93,8 @@ object fraCWKeys: TfraCWKeys
     Width = 136
     Caption = 'F7'
     OnClick = btnClicked
-    OnMouseEnter = btnF7MouseEnter
-    OnMouseLeave = btnF7MouseLeave
+    OnMouseEnter = btnMouseEnter
+    OnMouseLeave = btnMouseLeave
     TabOrder = 7
   end
   object btnF8: TButton
@@ -104,8 +104,8 @@ object fraCWKeys: TfraCWKeys
     Width = 136
     Caption = 'F8'
     OnClick = btnClicked
-    OnMouseEnter = btnF8MouseEnter
-    OnMouseLeave = btnF8MouseLeave
+    OnMouseEnter = btnMouseEnter
+    OnMouseLeave = btnMouseLeave
     TabOrder = 8
   end
   object btnF9: TButton
@@ -115,8 +115,8 @@ object fraCWKeys: TfraCWKeys
     Width = 136
     Caption = 'F9'
     OnClick = btnClicked
-    OnMouseEnter = btnF9MouseEnter
-    OnMouseLeave = btnF9MouseLeave
+    OnMouseEnter = btnMouseEnter
+    OnMouseLeave = btnMouseLeave
     TabOrder = 9
   end
   object btnF10: TButton
@@ -126,8 +126,8 @@ object fraCWKeys: TfraCWKeys
     Width = 136
     Caption = 'F10'
     OnClick = btnClicked
-    OnMouseEnter = btnF10MouseEnter
-    OnMouseLeave = btnF10MouseLeave
+    OnMouseEnter = btnMouseEnter
+    OnMouseLeave = btnMouseLeave
     TabOrder = 10
   end
   object btnPgDn: TButton
@@ -137,8 +137,8 @@ object fraCWKeys: TfraCWKeys
     Width = 136
     Caption = 'PgDn'
     OnClick = btnClicked
-    OnMouseEnter = btnPgDnMouseEnter
-    OnMouseLeave = btnPgDnMouseLeave
+    OnMouseEnter = btnMouseEnter
+    OnMouseLeave = btnMouseLeave
     TabOrder = 11
   end
   object lblToShowMouseOverTextCwKeys: TLabel

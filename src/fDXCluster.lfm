@@ -592,6 +592,7 @@ object frmDXCluster: TfrmDXCluster
         Height = 34
         Top = 329
         Width = 500
+        OnExit = edtFExit
         TabOrder = 9
       end
       object lblShift: TLabel
