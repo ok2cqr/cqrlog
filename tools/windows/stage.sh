@@ -1,7 +1,9 @@
 #!/bin/sh
 # Lays out a Windows installation of CQRLOG for tools/windows/cqrlog.iss:
 #
-#   <out>/bin/              cqrlog.exe, sqlite3.dll, OpenSSL 3, hamlib (rigctld, rotctld, ...)
+#   <out>/bin/              cqrlog.exe, sqlite3.dll, OpenSSL 3, hamlib (rigctld, rotctld, ...),
+#                           the MariaDB client (libmariadb.dll, vcruntime140.dll)
+#   <out>/lib/plugin/       authentication plugins of the MariaDB client
 #   <out>/share/cqrlog/     data files, the same set as `make install` on Linux
 #   <out>/licenses/         licences of the bundled third-party parts
 #   <out>/COPYING.txt       CQRLOG licence, shown by the installer
@@ -43,6 +45,19 @@ OPENSSL_ZIP=openssl-$OPENSSL_VER.zip
 OPENSSL_URL=https://download.firedaemon.com/FireDaemon-OpenSSL/$OPENSSL_ZIP
 OPENSSL_SHA256=4526dede16e734b270873920ff5c49b3902bdc00c63dd8fb140e76d225553c98
 
+#MariaDB Connector/C for logs on an existing MySQL/MariaDB server. It has no
+#Windows binaries of its own any more; the server's zip carries libmariadb.dll,
+#its client plugins and the vcruntime140.dll they need (MSVC build).
+#SHA-256 from https://downloads.mariadb.org/rest-api/mariadb/12.3/
+MARIADB_VER=12.3.4
+MARIADB_ZIP=mariadb-$MARIADB_VER-winx64.zip
+MARIADB_URL=https://downloads.mariadb.org/rest-api/mariadb/$MARIADB_VER/$MARIADB_ZIP
+MARIADB_SHA256=178020ae8ff7d0caf77b5a3ad7e33e574e13001352d31b02503f97224e4b1f77
+#caching_sha2_password and sha256_password for MySQL 8+, client_ed25519 and
+#parsec for MariaDB accounts using them, dialog/gssapi/windows for the rest
+MARIADB_PLUGINS="caching_sha2_password sha256_password client_ed25519 parsec
+                 dialog auth_gssapi_client authentication_windows_client"
+
 if [ $# -ne 2 ]; then
   echo "usage: $0 <cqrlog.exe> <output dir>" >&2
   exit 2
@@ -78,17 +93,23 @@ fetch() {
 fetch "$SQLITE_URL" "$SQLITE_ZIP" "$SQLITE_SHA256"
 fetch "$HAMLIB_URL" "$HAMLIB_ZIP" "$HAMLIB_SHA256"
 fetch "$OPENSSL_URL" "$OPENSSL_ZIP" "$OPENSSL_SHA256"
+fetch "$MARIADB_URL" "$MARIADB_ZIP" "$MARIADB_SHA256"
 
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
 unzip -q "$CACHE/$SQLITE_ZIP" -d "$TMP/sqlite"
 unzip -q "$CACHE/$HAMLIB_ZIP" -d "$TMP/hamlib"
 unzip -q "$CACHE/$OPENSSL_ZIP" -d "$TMP/openssl"
+MDB=mariadb-$MARIADB_VER-winx64
+unzip -q "$CACHE/$MARIADB_ZIP" "$MDB/lib/libmariadb.dll" "$MDB/lib/plugin/*" \
+      "$MDB/bin/vcruntime140.dll" "$MDB/COPYING" "$MDB/THIRDPARTY" -d "$TMP/mariadb"
+MDB=$TMP/mariadb/$MDB
 HL=$TMP/hamlib/hamlib-w64-$HAMLIB_VER
 
 rm -rf "$OUT"
 D=$OUT/share/cqrlog
-mkdir -p "$OUT/bin" "$OUT/licenses/hamlib" "$D/help/img" "$D/voice_keyer"
+mkdir -p "$OUT/bin" "$OUT/lib/plugin" "$OUT/licenses/hamlib" "$OUT/licenses/mariadb" \
+         "$D/help/img" "$D/voice_keyer"
 
 cp "$EXE" "$OUT/bin/cqrlog.exe"
 cp "$TMP/sqlite/sqlite3.dll" "$OUT/bin/"
@@ -99,6 +120,20 @@ cp "$HL/COPYING.txt" "$HL/COPYING.LIB.txt" "$HL/LICENSE.txt" "$HL/README.w64-bin
    "$OUT/licenses/hamlib/"
 cp "$TMP/openssl/x64/bin/libssl-3-x64.dll" "$TMP/openssl/x64/bin/libcrypto-3-x64.dll" "$OUT/bin/"
 cp "$TMP/openssl/LICENSE.txt" "$OUT/licenses/openssl.txt"
+cp "$MDB/lib/libmariadb.dll" "$MDB/bin/vcruntime140.dll" "$OUT/bin/"
+for p in $MARIADB_PLUGINS; do
+  cp "$MDB/lib/plugin/$p.dll" "$OUT/lib/plugin/"
+done
+cp "$MDB/COPYING" "$MDB/THIRDPARTY" "$OUT/licenses/mariadb/"
+#the zip has the server's GPL only; Connector/C is LGPL 2.1, the same text
+#as Hamlib's COPYING.LIB
+cp "$HL/COPYING.LIB.txt" "$OUT/licenses/mariadb/COPYING.LIB.txt"
+printf '%s\n' \
+  'libmariadb.dll and lib\plugin are MariaDB Connector/C, LGPL 2.1 (COPYING.LIB.txt),' \
+  'taken from the MariaDB Server '"$MARIADB_VER"' zip for Windows (COPYING, THIRDPARTY).' \
+  'vcruntime140.dll is the Microsoft Visual C++ runtime the MariaDB build ships,' \
+  'redistributable under the Visual Studio licence terms.' \
+  > "$OUT/licenses/mariadb/README.txt"
 printf 'SQLite is in the public domain: https://www.sqlite.org/copyright.html\n' \
    > "$OUT/licenses/sqlite.txt"
 

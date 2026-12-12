@@ -88,7 +88,12 @@ function TfrmDbSqlSel.BaseHeight : Integer;
 begin
   Result := C_HEIGHT;
   if rbSqlite.Visible then
-    Inc(Result, rbSqlite.Height + rbFolder.BorderSpacing.Top)
+    Inc(Result, rbSqlite.Height + rbFolder.BorderSpacing.Top);
+  //Windows: no MySQL in the user folder, no local server set up by us
+  if not rbFolder.Visible then
+    Dec(Result, rbFolder.Height + rbFolder.BorderSpacing.Top);
+  if not rbLocal.Visible then
+    Dec(Result, rbLocal.Height + rbLocal.BorderSpacing.Top)
 end;
 
 procedure TfrmDbSqlSel.rbSqliteClick(Sender: TObject);
@@ -105,6 +110,10 @@ end;
 //when the dialog is shown Early
 procedure TfrmDbSqlSel.RunMySqlSetup;
 begin
+  //the scripts are bash: on Windows the server is only connected to
+  {$IFDEF WINDOWS}
+  exit;
+  {$ENDIF}
   if rbLocal.Checked then
   begin
     MakeScript1;
@@ -334,8 +343,10 @@ begin
     loc := False;
     Acon := True;
     Rmbr := True;
+    {$IFNDEF WINDOWS}
     if not Early then
       MakeScript2;
+    {$ENDIF}
   end;
   if rbLocal.Checked then
   begin
@@ -473,6 +484,25 @@ begin
     rbFolder.BorderSpacing.Top := 12;
     rbFolder.Checked := True
   end;
+  {$IFDEF WINDOWS}
+  //an existing server only: starting one in the user folder or creating
+  //its user needs bash, sudo and a terminal
+  rbFolder.Visible := False;
+  rbLocal.Visible  := False;
+  rbExternal.AnchorSideLeft.Control := Self;
+  rbExternal.BorderSpacing.Left := rbSqlite.BorderSpacing.Left;
+  if Early then
+    rbExternal.AnchorSideTop.Control := rbSqlite
+  else begin
+    rbExternal.AnchorSideTop.Control := lblQuestion;
+    rbExternal.BorderSpacing.Top := 12;
+    rbExternal.Checked := True
+  end;
+  rbExternal.Caption  := 'an existing MySQL or MariaDB server';
+  gbLocalUser.Caption := 'MySQL server and user';
+  rbSqlite.Hint := StringReplace(rbSqlite.Hint, '~/.config/cqrlog/logs',
+                     GetAppConfigDir(False) + 'logs', []);
+  {$ENDIF}
   frmDbSqlSel.Height := BaseHeight;
   if (TdmUtils.isSnap or TdmUtils.InFlatpak or TdmUtils.isMacOS) then
   begin
@@ -489,6 +519,8 @@ begin
     ActiveControl := rbFolder
   else if rbLocal.Checked then
     ActiveControl := rbLocal
+  else if rbExternal.Checked then
+    ActiveControl := rbExternal
 end;
 
 

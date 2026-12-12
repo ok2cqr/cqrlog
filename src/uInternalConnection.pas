@@ -16,7 +16,7 @@ interface
 
 uses
   Classes, SysUtils, sqldb, mysql57dyn, mysql57conn, uConnectionInfo,
-  uSqlDialect, uSqliteConnection;
+  uSqlDialect, uSqliteConnection, uMySqlClient;
 
 type
   TinternalConnection = class
@@ -96,7 +96,7 @@ var
   begin
     Conn.CharSet      := 'utf8mb4'; //as dData.OpenConnections: emoji need 4 bytes
     Conn.HostName     := _ConnectionInfo.HostName;
-    Conn.Params.Text  := 'Port=' + _ConnectionInfo.Port + LineEnding + sslParam;
+    Conn.Params.Text  := 'Port=' + _ConnectionInfo.Port + LineEnding + sslParam + MySqlPluginDirParam;
     Conn.UserName     := _ConnectionInfo.UserName;
     Conn.Password     := _ConnectionInfo.Password;
     Conn.DatabaseName := 'information_schema';
