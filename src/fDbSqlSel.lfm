@@ -18,7 +18,7 @@ object frmDbSqlSel: TfrmDbSqlSel
     AnchorSideRight.Control = Owner
     AnchorSideRight.Side = asrBottom
     Left = 6
-    Height = 137
+    Height = 148
     Top = 180
     Width = 489
     Anchors = [akTop, akLeft, akRight]
@@ -26,7 +26,7 @@ object frmDbSqlSel: TfrmDbSqlSel
     BorderSpacing.Top = 12
     BorderSpacing.Right = 6
     Caption = 'Define Local SQL user'
-    ClientHeight = 110
+    ClientHeight = 121
     ClientWidth = 479
     ParentBackground = False
     TabOrder = 7
@@ -585,21 +585,21 @@ object frmDbSqlSel: TfrmDbSqlSel
   end
   object pnlInfo: TPanel
     AnchorSideLeft.Control = Owner
-    AnchorSideTop.Control = rbExternal
+    AnchorSideTop.Control = gbLocalUser
     AnchorSideTop.Side = asrBottom
     AnchorSideRight.Control = Owner
     AnchorSideRight.Side = asrBottom
     AnchorSideBottom.Side = asrBottom
     Left = 8
-    Height = 89
-    Top = 304
-    Width = 441
-    Anchors = []
+    Height = 56
+    Top = 340
+    Width = 487
+    Anchors = [akTop]
     BorderSpacing.Left = 30
     BorderSpacing.Top = 12
     BorderSpacing.Right = 30
-    ClientHeight = 89
-    ClientWidth = 441
+    ClientHeight = 56
+    ClientWidth = 487
     TabOrder = 5
     Visible = False
     object lblInfo: TLabel
