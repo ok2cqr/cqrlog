@@ -240,6 +240,8 @@ type
     procedure ShowHamQTHInBrowser(call : String);
     procedure ShowUsrUrl;
     procedure OpenInApp(what : String);
+    function  ConfiguredBrowser : String;
+    procedure OpenInBrowser(const Url : String);
     procedure LoadRigsToComboBox(CurrentRigId : String; RigCtlBinaryPath : String; RigComboBox : TComboBox);
     procedure GetSerialPorts(Ports : TStringList);
     procedure LoadSerialPortsToComboBox(Current : String; SerialComboBox : TComboBox);
@@ -3306,7 +3308,7 @@ begin
     SetCurrentDir(dmData.HomeDir + 'call_data' + PathDelim + call + PathDelim);
     prg := cqrini.ReadString('ExtView', PlatformKey('img'), 'eog');
     if prg = '' then
-      RunProgram(cqrini.ReadString('Program', PlatformKey('WebBrowser'), MyDefaultBrowser), [qsl])
+      OpenWithDesktop(qsl)
     else
       RunProgram(prg, [qsl])
   finally
@@ -3333,35 +3335,13 @@ begin
 end;
 
 procedure TdmUtils.ShowQRZInBrowser(call: string);
-var
-  AProcess: TProcess;
 begin
-  AProcess := TProcess.Create(nil);
-  try
-    AProcess.Executable := cqrini.ReadString('Program', PlatformKey('WebBrowser'), MyDefaultBrowser);
-    AProcess.Parameters.Add('https://www.qrz.com/db/' + GetIDCall(call));
-    if dmData.DebugLevel>=1 then Writeln('AProcess.Executable: ',AProcess.Executable,' Parameters: ',AProcess.Parameters.Text);
-    AProcess.Execute
-  finally
-    AProcess.Free
-  end;
+  OpenInBrowser('https://www.qrz.com/db/' + GetIDCall(call))
 end;
 
 procedure TdmUtils.ShowLocatorMapInBrowser(locator: string);
-var
-  AProcess: TProcess;
-  myloc: string = '';
 begin
-  myloc := cqrini.ReadString('Station', 'LOC', '');
-  AProcess := TProcess.Create(nil);
-  try
-    AProcess.Executable := cqrini.ReadString('Program', PlatformKey('WebBrowser'), MyDefaultBrowser);
-    AProcess.Parameters.Add('https://www.k7fry.com/grid/?qth=' + locator + '&from=' + myloc);
-    if dmData.DebugLevel>=1 then Writeln('AProcess.Executable: ',AProcess.Executable,' Parameters: ',AProcess.Parameters.Text);
-    AProcess.Execute
-  finally
-    AProcess.Free
-  end;
+  OpenInBrowser('https://www.k7fry.com/grid/?qth=' + locator + '&from=' + cqrini.ReadString('Station', 'LOC', ''))
 end;
 
 procedure TdmUtils.LoadBandsSettings;
@@ -3913,30 +3893,16 @@ begin
   end
 end;
 procedure TdmUtils.ShowHamQTHInBrowser(call: string);
-var
-  AProcess: TProcess;
 begin
-  AProcess := TProcess.Create(nil);
-  try
-    AProcess.Executable  := cqrini.ReadString('Program', PlatformKey('WebBrowser'), MyDefaultBrowser);
-    AProcess.Parameters.Add('https://www.hamqth.com/' + GetIDCall(call));
-    if dmData.DebugLevel>=1 then
-      Writeln('AProcess.Executable: ',AProcess.Executable,' Parameters: ',AProcess.Parameters.Text);
-    AProcess.Execute
-  finally
-    AProcess.Free
-  end;
+  OpenInBrowser('https://www.hamqth.com/' + GetIDCall(call))
 end;
 procedure TdmUtils.ShowUsrUrl;
 var
-  AProcess: TProcess;
   cmd       :String;
 begin
   cmd := cqrini.ReadString('NewQSO', 'UsrBtn', 'https://www.qrzcq.com/call/$CALL');
   if (cmd<>'') then
    begin
-      AProcess := TProcess.Create(nil);
-      try
           cmd := StringReplace(cmd,'$CALL',frmNewQSO.edtCall.Text,[rfReplaceAll]);
           cmd := StringReplace(cmd,'$BAND',dmUtils.GetBandFromFreq(frmNewQSO.cmbFreq.Text),[rfReplaceAll]);
           cmd := StringReplace(cmd,'$MODE',frmNewQSO.cmbMode.Text,[rfReplaceAll]);
@@ -3945,14 +3911,7 @@ begin
           if not(frmNewQSO.fEditQSO or frmNewQSO.fViewQSO) then
              cmd := StringReplace(cmd,'$MYLOC',frmNewQSO.CurrentMyLoc,[rfReplaceAll])
             else  cmd := StringReplace(cmd,'$MYLOC',frmNewQSO.EditViewMyLoc,[rfReplaceAll]);
-        AProcess.Executable  := cqrini.ReadString('Program', PlatformKey('WebBrowser'), MyDefaultBrowser);
-        AProcess.Parameters.Add(cmd);
-        if dmData.DebugLevel>=1 then
-        Writeln('AProcess.Executable: ',AProcess.Executable,' Parameters: ',AProcess.Parameters.Text);
-        AProcess.Execute
-      finally
-        AProcess.Free
-      end;
+        OpenInBrowser(cmd)
    end;
 end;
 
@@ -4027,12 +3986,37 @@ begin
   Result := Round(0.621371192 * qra);
 end;
 
+//the browser set in Preferences, '' for the system default. Preferences
+//used to fill in the browser found at start, so that one means default too
+function TdmUtils.ConfiguredBrowser : String;
+begin
+  Result := Trim(cqrini.ReadString('Program', PlatformKey('WebBrowser'), ''));
+  if Result = MyDefaultBrowser then
+    Result := ''
+end;
+
+//a web page in the browser from Preferences, or in the system's default one
+procedure TdmUtils.OpenInBrowser(const Url : String);
+var
+  Browser : String;
+begin
+  Browser := ConfiguredBrowser;
+  if dmData.DebugLevel>=1 then Writeln('OpenInBrowser: ',Url,' with ',Browser);
+  if Browser = '' then
+    OpenURL(Url)
+  else
+    RunProgram(Browser, [Url])
+end;
+
 procedure TdmUtils.OpenInApp(what: string);
 begin
   if ((pos('.HTML',upcase(what))>0) or (pos('.HTM',upcase(what))>0)) //because possible "hashtag in link-problem"
     then
      Begin
-      RunProgram(cqrini.ReadString('Program', PlatformKey('WebBrowser'), MyDefaultBrowser), [what]);
+      if ConfiguredBrowser <> '' then
+        RunProgram(ConfiguredBrowser, [what])
+      else
+        RunProgram(MyDefaultBrowser, [what]);
      end
    else
     begin
@@ -4415,7 +4399,7 @@ Begin
   //dropping hashtags away from html file:// paths. Then user may define browser path/name that
   //usually works with hashtag html file paths.
 
-  b := cqrini.ReadString('Program', PlatformKey('WebBrowser'), '');
+  b := ConfiguredBrowser;
      if (b<>'') then
       try
        Begin

@@ -1211,7 +1211,7 @@ begin
   cqrini.WriteInteger('Program', 'GraylineGBeamLineWidth',StrToInt(edtGCBeamWidth.Caption));
   cqrini.WriteInteger('Program', 'GraylineGBeamLineLength',StrToInt(edtGCBeamLength.Caption));
 
-  if  edtWebBrowser.Text = '' then  edtWebBrowser.Text:= dmUtils.MyDefaultBrowser; //may not be empty string
+  //empty: the system's default browser (dmUtils.OpenInBrowser)
   cqrini.WriteString('Program', dmUtils.PlatformKey('WebBrowser'), edtWebBrowser.Text);
 
   cqrini.WriteBool('Program', 'CheckDXCCTabs', chkNewDXCCTables.Checked);
@@ -1792,6 +1792,12 @@ begin
   ActPageIdx := 0; //tabProgram
   Label17.Caption:='';
   {$IFDEF WINDOWS}
+  //no terminal on Windows: stdout goes to a file (uWinStdIO), and the
+  //serial ports are COMx
+  lblDebug.Caption   := 'The messages go to '+GetAppConfigDir(False)+'cqrlog-console.log';
+  lblDeviceR.Caption := 'Device (e.g. COM3):';
+  lblDevice1.Caption := 'Device (e.g. COM3):';
+  lblDevice2.Caption := 'Device (e.g. COM3):';
   //the colour boxes are owner drawn: on Windows ItemHeight = 28 from the lfm
   //is also the height of the closed box, which made them tall and touching.
   //0 lets the widgetset size them from the font, as for the other combo boxes
@@ -2910,8 +2916,10 @@ procedure TfrmPreferences.edtWebBrowserExit(Sender: TObject);
 var
    f,p :string;
 begin
-  f:= edtWebBrowser.Text;
-  if (f = '') or (f[length(f)] = '/') then
+  f:= Trim(edtWebBrowser.Text);
+  if f = '' then
+    exit; //the system's default browser
+  if f[length(f)] = '/' then
       Begin
        edtWebBrowser.Text :='';
        ShowMessage('File:'+f+' is not found!'+LineEnding+'Check file name,'+LineEnding+'or give full path.')
@@ -3027,7 +3035,7 @@ begin
   edtGCBeamLength.Caption:= IntToStr(cqrini.ReadInteger('Program', 'GraylineGBeamLineLength',1500));
   chkNewVersionCheck.Checked := cqrini.ReadBool('Program','VersionCheck', True);
 
-  edtWebBrowser.Text := cqrini.ReadString('Program', dmUtils.PlatformKey('WebBrowser'), dmUtils.MyDefaultBrowser);
+  edtWebBrowser.Text := dmUtils.ConfiguredBrowser;
   chkNewDXCCTables.Checked := cqrini.ReadBool('Program', 'CheckDXCCTabs', True);
   chkShowDeleted.Checked := cqrini.ReadBool('Program', 'ShowDeleted', False);
   chkSunUTC.Checked := cqrini.ReadBool('Program', 'SunUTC', False);

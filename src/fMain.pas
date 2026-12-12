@@ -1374,7 +1374,6 @@ begin
 end;
 procedure TfrmMain.eQSLView(QSODate,QSOTime,CallsignFrom,QSOBand,QSOMode:String);
 var
-  AProcess: TProcess;
   url,      //        https://www.eQSL.cc/qslcard/GeteQSL.cfm
   Username, //        The callsign of the recipient of the eQSL
   Password, //        The password of the user's account
@@ -1414,31 +1413,13 @@ begin
            '&QSOMode='+QSOMode;
 
   if dmData.DebugLevel>=1 then Writeln(url);
-  AProcess := TProcess.Create(nil);
-  try
-    AProcess.Executable := cqrini.ReadString('Program', dmUtils.PlatformKey('WebBrowser'), dmUtils.MyDefaultBrowser);
-    AProcess.Parameters.Add(url);
-    if dmData.DebugLevel>=1 then Writeln('AProcess.Executable: ',AProcess.Executable,' Parameters: ',AProcess.Parameters.Text);
-    AProcess.Execute
-  finally
-    AProcess.Free
-  end
+  dmUtils.OpenInBrowser(url)
 
 end;
 
 procedure TfrmMain.mnuIK3AQRClick(Sender: TObject);
-var
-  AProcess: TProcess;
 begin
-  AProcess := TProcess.Create(nil);
-  try
-    AProcess.Executable := cqrini.ReadString('Program', dmUtils.PlatformKey('WebBrowser'), dmUtils.MyDefaultBrowser);
-    AProcess.Parameters.Add('https://www.ik3qar.it/manager/man_result.php?call=' + dmData.qCQRLOG.Fields[4].AsString);
-    if dmData.DebugLevel>=1 then Writeln('AProcess.Executable: ',AProcess.Executable,' Parameters: ',AProcess.Parameters.Text);
-    AProcess.Execute
-  finally
-    AProcess.Free
-  end
+  dmUtils.OpenInBrowser('https://www.ik3qar.it/manager/man_result.php?call=' + dmData.qCQRLOG.Fields[4].AsString)
 end;
 
 procedure TfrmMain.mnuHelpIndexClick(Sender: TObject);

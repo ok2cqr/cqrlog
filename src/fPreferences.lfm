@@ -43,7 +43,7 @@ object frmPreferences: TfrmPreferences
         Width = 232
         BorderSpacing.Left = 3
         BorderSpacing.Top = 3
-        Caption = 'Web browser for cqrlog (if not default)'
+        Caption = 'Web browser (empty = system default)'
         ParentColor = False
       end
       object gbInternet: TGroupBox

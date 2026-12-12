@@ -5314,19 +5314,9 @@ begin
 end;
 
 procedure TfrmNewQSO.mnuIK3QARClick(Sender: TObject);
-var
-   AProcess: TProcess;
 begin
-  AProcess := TProcess.Create(nil);
-  try
-    AProcess.Executable := cqrini.ReadString('Program', dmUtils.PlatformKey('WebBrowser'), dmUtils.MyDefaultBrowser);
-    AProcess.Parameters.Add('https://www.ik3qar.it/manager/man_result.php?call='+
-                            dmData.qQSOBefore.Fields[4].AsString);
-    if dmData.DebugLevel>=1 then Writeln('AProcess.Executable: ',AProcess.Executable,' Parameters: ',AProcess.Parameters.Text);
-    AProcess.Execute
-  finally
-    AProcess.Free
-  end
+  dmUtils.OpenInBrowser('https://www.ik3qar.it/manager/man_result.php?call='+
+                            dmData.qQSOBefore.Fields[4].AsString)
 end;
 
 procedure TfrmNewQSO.mnuHamQthClick(Sender : TObject);
