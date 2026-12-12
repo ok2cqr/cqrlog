@@ -16,7 +16,11 @@ endif
 FPCFLAGS   ?= -dnuse_ddata -O1 -vw $(MACFLAGS)
 UNITPATHS   = -Fu. -Fulegacy -Futests
 OUTPUT      = -FUlib -FEtests
-BIN         = tests/dxcctests
+# The Windows CI job (01-build.yml) runs the suite with GNU make from Git Bash
+ifeq ($(OS),Windows_NT)
+EXEEXT      = .exe
+endif
+BIN         = tests/dxcctests$(EXEEXT)
 LOGDIFF    = tools/logdiff
 BENCH      = tools/bench
 SELFCHECK   = tests/data/logdiff-selfcheck.csv

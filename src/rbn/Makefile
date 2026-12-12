@@ -15,7 +15,11 @@ endif
 FPCFLAGS   ?= -O1 -vw $(MACFLAGS)
 UNITPATHS   = -Fu. -Futests
 OUTPUT      = -FUlib -FEtests
-BIN         = tests/rbntests
+# The Windows CI job (01-build.yml) runs the suite with GNU make from Git Bash
+ifeq ($(OS),Windows_NT)
+EXEEXT      = .exe
+endif
+BIN         = tests/rbntests$(EXEEXT)
 SOURCES     = $(wildcard *.pas) $(wildcard tests/*.pas) tests/rbntests.lpr
 
 .PHONY: all test clean

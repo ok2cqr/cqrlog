@@ -160,7 +160,8 @@ var
   qra, azim : String;
 begin
   DistanceFromLocator('JN89HE', 'JN89HE', qra, azim);
-  AssertEquals('1', qra)  //REG1 rounding: trunc(km) + 1
+  AssertEquals('1', qra);  //REG1 rounding: trunc(km) + 1
+  AssertEquals('0', azim)  //was 0/0: EInvalidOp on Win64, 180 with x87
 end;
 
 procedure TLocatorTest.DistanceBrnoBerlin;
