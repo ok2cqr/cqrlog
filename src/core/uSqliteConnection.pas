@@ -531,6 +531,16 @@ procedure TCqrSqliteConnection.DoInternalConnect;
 begin
   inherited DoInternalConnect;
 
+  //sqlite3conn prepares with the legacy sqlite3_prepare. A statement prepared
+  //that way is not re-prepared when another connection changes the schema
+  //(opening a log recreates the views on MainCon): the first query of every
+  //other connection then fails with "database schema has changed", and a
+  //query kept prepared fails for good, as "not an error" from the second
+  //run on. sqlite3_prepare_v2 has the same signature and re-prepares by
+  //itself. The library sets the pointer again whenever it is loaded, so it
+  //is redirected on every connect, before any statement of this connection
+  Pointer(sqlite3_prepare) := Pointer(sqlite3_prepare_v2);
+
   if sqlite3_libversion_number() < cMinSqliteVersion then
   begin
     DoInternalDisconnect;

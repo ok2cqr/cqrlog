@@ -34,6 +34,8 @@ type
     FT1, FT2, FOtherTr : TSQLTransaction;
     FQ1, FQ2 : TSQLQuery;
     function Rows : Integer;
+    procedure ChangeSchemaOnOther;
+    function CountOnCon : Integer;
   protected
     procedure SetUp; override;
     procedure TearDown; override;
@@ -49,6 +51,8 @@ type
     procedure OpenGridAllowsWriteAfterOtherCommit;
     procedure SecondReconnectWithPreparedQuery;
     procedure SecondReconnectWithOpenQuery;
+    procedure QueryAfterOtherChangedSchema;
+    procedure PreparedQueryAfterOtherChangedSchema;
   end;
 
 implementation
@@ -243,6 +247,61 @@ begin
   FQ2.ExecSQL;
   FT2.Commit;
   AssertEquals(502, Rows);
+  FQ1.UnPrepare
+end;
+
+//what opening a log does on MainCon (views, upgrades) while dbDXC, RbnMonCon
+//and the others already know the old schema
+procedure TSqliteTransactionsTest.ChangeSchemaOnOther;
+begin
+  FOther.ExecuteDirect('DROP VIEW IF EXISTS v');
+  FOther.ExecuteDirect('CREATE VIEW v AS SELECT n FROM t');
+  FOtherTr.Commit
+end;
+
+function TSqliteTransactionsTest.CountOnCon : Integer;
+begin
+  FQ1.Close;
+  FQ1.SQL.Text := 'SELECT count(*) FROM t';
+  FQ1.Open;
+  Result := FQ1.Fields[0].AsInteger;
+  FQ1.Close;
+  FT1.Rollback
+end;
+
+//the first query of a connection after another one changed the schema
+//failed with "database schema has changed" (DX cluster spots)
+procedure TSqliteTransactionsTest.QueryAfterOtherChangedSchema;
+begin
+  FCon.ExecNoTransaction('INSERT INTO t VALUES (1)');
+  AssertEquals(1, CountOnCon);
+  ChangeSchemaOnOther;
+  AssertEquals(1, CountOnCon)
+end;
+
+//a query kept prepared failed for good after a schema change: once with
+//"database schema has changed", then with "not an error" (RBN spots)
+procedure TSqliteTransactionsTest.PreparedQueryAfterOtherChangedSchema;
+var
+  i : Integer;
+begin
+  FCon.ExecNoTransaction('INSERT INTO t VALUES (1), (2), (3)');
+  FQ1.SQL.Text := 'SELECT count(*) FROM t WHERE n > :n';
+  FQ1.Prepare;
+  FQ1.Params[0].AsInteger := 1;
+  FQ1.Open;
+  AssertEquals(2, FQ1.Fields[0].AsInteger);
+  FQ1.Close;
+  FT1.Rollback;
+  ChangeSchemaOnOther;
+  for i := 1 to 2 do
+  begin
+    FQ1.Params[0].AsInteger := 1;
+    FQ1.Open;
+    AssertEquals('run ' + IntToStr(i), 2, FQ1.Fields[0].AsInteger);
+    FQ1.Close;
+    FT1.Rollback
+  end;
   FQ1.UnPrepare
 end;
 
