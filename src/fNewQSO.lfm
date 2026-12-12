@@ -3082,6 +3082,7 @@ object frmNewQSO: TfrmNewQSO
           Width = 53
           Anchors = [akTop, akRight]
           BorderSpacing.Left = 4
+          BorderSpacing.Right = 8
           Caption = 'Auto'
           Checked = True
           State = cbChecked

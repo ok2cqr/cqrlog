@@ -10374,7 +10374,6 @@ object frmPreferences: TfrmPreferences
       'Propagation'
     )
     ItemHeight = 24
-    ScrollWidth = 158
     TabOrder = 2
     OnClick = lbPreferencesClick
   end
