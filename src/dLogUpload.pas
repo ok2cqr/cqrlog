@@ -78,7 +78,7 @@ var
 implementation
   {$R *.lfm}
 
-uses dData, dDXCluster, uMyIni, dSqlUpload, dUtils, uHamQTHApi, uSqlDialect, uSqliteSchema, uHttpProxy;
+uses dData, dDXCluster, uMyIni, dSqlUpload, dUtils, dSatellite, uHamQTHApi, uSqlDialect, uSqliteSchema, uHttpProxy;
 
 procedure TdmLogUpload.DataModuleCreate(Sender: TObject);
 var
@@ -487,6 +487,18 @@ begin
     Result := Result + GetAdifValue('CQZ',Q1.FieldByName('waz').AsString);
     Result := Result + GetAdifValue('STATE',Q1.FieldByName('state').AsString);
     Result := Result + GetAdifValue('CNTY',Q1.FieldByName('county').AsString);
+
+    //without these a satellite QSO is a plain one in the online log
+    Result := Result + GetAdifValue('PROP_MODE',Q1.FieldByName('prop_mode').AsString);
+    Result := Result + GetAdifValue('SAT_NAME',Q1.FieldByName('satellite').AsString);
+    if (Q1.FieldByName('prop_mode').AsString = 'SAT') then
+    begin
+      data := dmSatellite.GetSatMode(CurrToStr(Q1.FieldByName('freq').AsCurrency),
+                                     CurrToStr(Q1.FieldByName('rxfreq').AsCurrency));
+      Result := Result + GetAdifValue('SAT_MODE',data)
+    end;
+    if (Q1.FieldByName('rxfreq').AsCurrency > 0) then
+      Result := Result + GetAdifValue('FREQ_RX',CurrToStr(Q1.FieldByName('rxfreq').AsCurrency));
 
     if Q1.FieldByName('lotw_qsls').AsString<>'' then
     begin
