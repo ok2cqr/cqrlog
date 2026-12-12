@@ -1,0 +1,63 @@
+name: Windows installer
+
+# Builds cqrlog.exe natively, lays out the installation with
+# tools/windows/stage.sh and wraps it with Inno Setup (tools/windows/cqrlog.iss).
+# Called by 02-packages.yml (test builds from branches) and 03-release.yml
+# (the draft release); it can also be run by hand from the Actions tab.
+on:
+  workflow_call:
+  workflow_dispatch:
+
+jobs:
+  windows:
+    runs-on: windows-latest
+
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+    # ctyfiles and the other data files go into the installer as they are
+    - name: Keep line endings
+      run: git config --global core.autocrlf false
+
+    - uses: actions/checkout@v4
+
+    - name: Install Lazarus
+      uses: gcarreno/setup-lazarus@v3
+      with:
+        lazarus-version: stable
+        with-cache: false
+
+    # Git Bash has no unzip, which stage.sh uses
+    - name: Install unzip and Inno Setup
+      run: choco install unzip innosetup --no-progress -y
+
+    - name: Build cqrlog.exe
+      run: |
+        lazbuild --version
+        lazbuild --ws=win32 src/cqrlog.lpi
+        ls -l src/cqrlog.exe
+
+    # sqlite3.dll, OpenSSL, the MariaDB client and Hamlib, checked against the
+    # SHA-256 sums in stage.sh
+    - name: Stage the installation
+      env:
+        CQR_WIN_CACHE: ${{ runner.temp }}/cqrlog-windows
+      run: tools/windows/stage.sh src/cqrlog.exe build/win-stage
+
+    # PowerShell: Git Bash would turn the /D switches into paths. Absolute
+    # paths, as Inno Setup reads relative ones from the script's folder.
+    - name: Build the installer
+      shell: pwsh
+      run: |
+        $iscc = (Get-Command iscc.exe -ErrorAction SilentlyContinue).Source
+        if (-not $iscc) { $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" }
+        & $iscc "/DStageDir=$PWD\build\win-stage" "/DOutputDir=$PWD\build" tools\windows\cqrlog.iss
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        Get-ChildItem build\*.exe
+
+    - uses: actions/upload-artifact@v4
+      with:
+        name: windows
+        path: build/cqrlog-*-win64-setup.exe

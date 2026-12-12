@@ -9,6 +9,9 @@ permissions:
   contents: write
 
 jobs:
+  windows:
+    uses: ./.github/workflows/07-windows.yml
+
   appimage:
     # Oldest supported runner: the AppImage only runs on systems with
     # a glibc at least as new as the one it was built against
@@ -72,7 +75,7 @@ jobs:
 
   build_release:
     name: build_release
-    needs: [ appimage, deb, rpm ]
+    needs: [ appimage, deb, rpm, windows ]
     runs-on: ubuntu-26.04
 
     steps:
@@ -103,5 +106,6 @@ jobs:
             cqrlog_*.deb
             cqrlog-*.rpm
             CQRLOG-*-QT5-*.AppImage
+            cqrlog-*-win64-setup.exe
         env:
           GITHUB_TOKEN: ${{ github.token }}

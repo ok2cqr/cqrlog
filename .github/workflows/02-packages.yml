@@ -1,4 +1,4 @@
-name: Test packages (deb, rpm, flatpak)
+name: Test packages (deb, rpm, flatpak, Windows)
 
 # Test packages from branches and pull requests; master builds without
 # packages (01-build.yml), releases are built from tags (03-release.yml)
@@ -14,6 +14,10 @@ on:
     branches: [ "master" ]
 
 jobs:
+  # Inno Setup installer, built by 07-windows.yml; artifact "windows"
+  windows:
+    uses: ./.github/workflows/07-windows.yml
+
   # The same build as the release bundle (04-flatpak.yml); install the
   # artifact with `flatpak install --user --reinstall cqrlog.flatpak`
   flatpak:

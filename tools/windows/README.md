@@ -21,10 +21,16 @@ It is installed with Inno Setup.
 3. Compile the installer on Windows with Inno Setup 6:
 
    ```
-   ISCC.exe /DStageDir=build\win-stage /DOutputDir=build tools\windows\cqrlog.iss
+   ISCC.exe /DStageDir=%CD%\build\win-stage /DOutputDir=%CD%\build tools\windows\cqrlog.iss
    ```
 
+   Inno Setup reads relative paths from the script's folder, hence `%CD%`.
    The result is `cqrlog-<version>-win64-setup.exe`.
+
+GitHub Actions does all three in `.github/workflows/07-windows.yml`: the
+installer is the `windows` artifact of the test packages (02-packages.yml, any
+branch but master), goes into the draft release (03-release.yml) and can be
+built by hand from the Actions tab.
 
 ## What goes where
 
