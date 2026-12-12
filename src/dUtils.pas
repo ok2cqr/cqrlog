@@ -2668,6 +2668,10 @@ end;
 
 //a name with a directory must exist, a bare name is looked up on PATH
 //(with .exe on Windows)
+{$IFDEF WINDOWS}
+function WindowsToolPath(const ToolName : String) : String; forward;
+{$ENDIF}
+
 function ResolveProgramPath(const Name : String) : String;
 begin
   if ExtractFilePath(Name) <> '' then
@@ -2677,8 +2681,19 @@ begin
     else
       Result := ''
   end
-  else
-    Result := FindDefaultExecutablePath(Name)
+  else begin
+    Result := FindDefaultExecutablePath(Name);
+    {$IFDEF WINDOWS}
+    //the installers of TQSL and Hamlib do not put their folder on PATH,
+    //so a bare "tqsl.exe" in a setting was not found
+    if Result = '' then
+    begin
+      Result := WindowsToolPath(ChangeFileExt(Name, ''));
+      if not FileExists(Result) then
+        Result := ''
+    end
+    {$ENDIF}
+  end
 end;
 
 function TdmUtils.PrepareProcess(AProcess : TProcess; const CommandLine : String;

@@ -438,6 +438,16 @@ begin
     UpdateSignUploadButtons;
     exit
   end;
+  //the default command line carries a placeholder; tqsl only said
+  //"Station Location (your qth name) could not be found" after the export
+  if Pos('your qth name', LowerCase(tmp)) > 0 then
+  begin
+    mStat.Lines.Add('Replace "your qth name" in the tqsl command line with the name');
+    mStat.Lines.Add('of your Station Location in TQSL.');
+    AutoExportSignFailed;
+    UpdateSignUploadButtons;
+    exit
+  end;
   mStat.Lines.Add('Starting export to adif ...');
   mStat.Repaint;
   res := ExportToAdif;
