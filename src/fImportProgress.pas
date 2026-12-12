@@ -99,23 +99,27 @@ uses dData, dUtils, fImportTest, dDXCC, uMyini, dLogUpload, dMembership, dSatell
      uInternalConnection, uDbUtils, dSqlImpExp, dSqlRef, dSqlQso, uHttpProxy;
 
 type
-  //One parsed LoTW QSO record, buffered so a whole batch can be matched against the log
-  //with a single SQL query instead of one query per record (critical for a remote DB).
-  //lo/hi is the accepted log-time window in minutes-of-day (+-5 min, with the same
-  //00:xx / 23:5x edge handling the original per-QSO code used).
-  TLotwRec = record
+  //One parsed LoTW/eQSL QSO record, buffered so a whole batch can be matched against
+  //the log with a single SQL query instead of one query per record (critical for a
+  //remote DB). lo/hi is the accepted log-time window in minutes-of-day.
+  TQslRec = record
     call, band, mode, modeorig, submodeorig, qsodate, time_on, qslr, qslrdate,
     cqz, ituz, iota, grid, state, county, qsorecord : String;
     lo, hi : Integer;
   end;
-  TLotwRecArray = array of TLotwRec;
+  TQslRecArray = array of TQslRec;
 
-  //Background worker thread for downloading the LoTW report and importing/matching it
-  //against the log. Declared in the same unit as TfrmImportProgress so it can reach the
-  //form's private parsing helpers (CommonImport/WriteErrorRecord) - in FPC objfpc mode
-  //"private" visibility is per-unit. All GUI access goes through Synchronize.
-  //What the LoTW and eQSL import threads share: the progress shown on the
-  //form, the download counter and the dialogs at the end.
+  //A log row the batch query returned; loc/state/county only for LoTW
+  TQslCand = record
+    callsign, qsodate, band, time_on, mode, qslr, loc, state, county, id : String;
+  end;
+
+  //Background worker threads that download the LoTW / eQSL report and match it
+  //against the log. Declared in the same unit as TfrmImportProgress so they can reach
+  //the form's private parsing helpers (CommonImport/WriteErrorRecord) - in FPC objfpc
+  //mode "private" visibility is per-unit. All GUI access goes through Synchronize.
+  //The base class reads and matches the report; the descendants say what differs:
+  //the download, the columns, the time window and the extra fields.
   TQslImportThread = class(TThread)
   protected
     FForm        : TfrmImportProgress;
@@ -126,6 +130,16 @@ type
     FLastShownBytes : Int64;
     function  ServiceName : String; virtual; abstract; //'LoTW' / 'eQSL'
     function  ErrorFile : String; virtual; abstract;   //not matched QSOs, in UsrHomeDir
+    function  QslMark : Char; virtual; abstract;       //'L' / 'E' in the log
+    procedure PrepareImport; virtual;
+    procedure NormalizeRecord(var r : TQslRec); virtual;
+    procedure SetTimeWindow(var r : TQslRec); virtual; abstract;
+    function  CandidatesSql(const Keys : String) : String; virtual; abstract;
+    //"update cqrlog_main set ..." confirming r on log row c, without the where
+    function  ConfirmSql(const r : TQslRec; const c : TQslCand) : String; virtual; abstract;
+    function  NewQsoList : TStringList; virtual; abstract; //nil when not shown
+    procedure ImportSucceeded; virtual; abstract;
+    procedure BadHeader; virtual; abstract;
     procedure SyncComment;
     procedure SyncCount;
     procedure SyncCloseForm;
@@ -133,10 +147,14 @@ type
     procedure SyncDisableOnlineLog;
     procedure SyncEnableOnlineLog;
     procedure NetStatus(Sender: TObject; Reason: THookSocketReason; const Value: string);
+    procedure ProcessBatch(var recs: TQslRecArray; cnt: Integer; var confirmed, errors: Integer; el: TStringList);
+    procedure RunImport;
   public
     constructor Create(AForm: TfrmImportProgress);
   end;
 
+  //LoTW: one download, +-5 min, lotw_qslr/lotw_qslrdate and optionally the zones,
+  //IOTA, grid, state and county LoTW knows
   TLoTWImportThread = class(TQslImportThread)
   private
     FImportExtra : Boolean;
@@ -146,26 +164,38 @@ type
     function  LogBand(const AdifBand : String) : String;
     procedure SyncBadHeaderDlg;
     function  DownloadReport : Boolean;
-    procedure RunImport;
-    procedure ProcessBatch(var recs: TLotwRecArray; cnt: Integer; var confirmed, errors: Integer; el: TStringList);
   protected
     function  ServiceName : String; override;
     function  ErrorFile : String; override;
+    function  QslMark : Char; override;
+    procedure PrepareImport; override;
+    procedure NormalizeRecord(var r : TQslRec); override;
+    procedure SetTimeWindow(var r : TQslRec); override;
+    function  CandidatesSql(const Keys : String) : String; override;
+    function  ConfirmSql(const r : TQslRec; const c : TQslCand) : String; override;
+    function  NewQsoList : TStringList; override;
+    procedure ImportSucceeded; override;
+    procedure BadHeader; override;
     procedure Execute; override;
   end;
 
-  //Background worker thread for downloading the eQSL inbox and importing/matching it
-  //against the log. Mirrors TLoTWImportThread (see notes above) but with eQSL semantics:
-  //two-step download (HTML page -> parse .adi filename -> download ADIF), a +-60 min match
-  //window, and the eqsl_qsl_rcvd/eqsl_qslrdate columns. All GUI access goes through Synchronize.
+  //eQSL: two-step download (HTML page -> parse .adi filename -> download ADIF),
+  //+-60 min, eqsl_qsl_rcvd/eqsl_qslrdate set to the day of the import
   TeQSLImportThread = class(TQslImportThread)
   private
+    FToday : String;
     function  DownloadReport : Boolean;
-    procedure RunImport;
-    procedure ProcessBatch(var recs: TLotwRecArray; cnt: Integer; var confirmed, errors: Integer; el: TStringList);
   protected
     function  ServiceName : String; override;
     function  ErrorFile : String; override;
+    function  QslMark : Char; override;
+    procedure PrepareImport; override;
+    procedure SetTimeWindow(var r : TQslRec); override;
+    function  CandidatesSql(const Keys : String) : String; override;
+    function  ConfirmSql(const r : TQslRec; const c : TQslCand) : String; override;
+    function  NewQsoList : TStringList; override;
+    procedure ImportSucceeded; override;
+    procedure BadHeader; override;
     procedure Execute; override;
   end;
 
@@ -827,6 +857,253 @@ begin
   end
 end;
 
+procedure TQslImportThread.PrepareImport;
+begin
+end;
+
+procedure TQslImportThread.NormalizeRecord(var r : TQslRec);
+begin
+  r.qsodate := dmUtils.ADIFDateToDate(r.qsodate)
+end;
+
+//Match one batch of records against the log with a SINGLE query.
+//Instead of one SELECT per QSO (tens of thousands of round-trips to a remote DB), we fetch
+//the candidate log rows for the whole batch at once with a (callsign,qsodate,band) IN (...)
+//tuple list. Backed by the composite (callsign,qsodate,band) index that is part of the log
+//schema (db version 20), the server does one indexed lookup per tuple and returns only the
+//exact call+date+band matches (0-1 rows each, never the
+//hundreds of QSOs a single callsign may have). The remaining mode/time matching is
+//done in memory. A log row already marked with QslMark counts as found but is not
+//confirmed again.
+procedure TQslImportThread.ProcessBatch(var recs: TQslRecArray; cnt: Integer; var confirmed, errors: Integer; el: TStringList);
+
+  function FieldText(const Name : String) : String;
+  var
+    fld : TField;
+  begin
+    fld := FConn.Q.FindField(Name);
+    if fld = nil then
+      Result := ''
+    else
+      Result := fld.AsString
+  end;
+
+var
+  i, j, nc, logMin : Integer;
+  keys : String;
+  cand : array of TQslCand;
+  found : Boolean;
+  matched : TQslCand;
+  NewQsos : TStringList;
+begin
+  if cnt = 0 then Exit;
+
+  keys := '';
+  for i := 0 to cnt-1 do
+  begin
+    if i > 0 then keys := keys + ',';
+    keys := keys + dmSqlImpExp.SqlQsoKey(recs[i].call, recs[i].qsodate, recs[i].band)
+  end;
+
+  FConn.Q.Close;
+  FConn.Q.SQL.Text := CandidatesSql(keys);
+  FConn.Q.Open;
+  nc := 0;
+  SetLength(cand, 256);
+  while not FConn.Q.Eof do
+  begin
+    if nc >= Length(cand) then
+      SetLength(cand, Length(cand)*2);
+    //callsign,qsodate,band,time_on,mode,<qsl column>, ... ,id_cqrlog_main
+    cand[nc].callsign := FConn.Q.Fields[0].AsString;
+    cand[nc].qsodate  := FConn.Q.Fields[1].AsString;
+    cand[nc].band     := FConn.Q.Fields[2].AsString;
+    cand[nc].time_on  := FConn.Q.Fields[3].AsString;
+    cand[nc].mode     := FConn.Q.Fields[4].AsString;
+    cand[nc].qslr     := FConn.Q.Fields[5].AsString;
+    cand[nc].loc      := FieldText('loc');
+    cand[nc].state    := FieldText('state');
+    cand[nc].county   := FieldText('county');
+    cand[nc].id       := FConn.Q.FieldByName('id_cqrlog_main').AsString;
+    inc(nc);
+    FConn.Q.Next
+  end;
+  FConn.Q.Close;
+
+  NewQsos := NewQsoList;
+  for i := 0 to cnt-1 do
+  begin
+    found := False;
+    for j := 0 to nc-1 do
+    begin
+      if (cand[j].callsign = recs[i].call) and
+         (cand[j].qsodate  = recs[i].qsodate) and
+         (cand[j].band     = recs[i].band) and
+         ((cand[j].mode = recs[i].mode) or (cand[j].mode = recs[i].modeorig) or (cand[j].mode = recs[i].submodeorig)) then
+      begin
+        if Length(cand[j].time_on) >= 5 then
+          logMin := StrToIntDef(copy(cand[j].time_on,1,2),-1)*60 + StrToIntDef(copy(cand[j].time_on,4,2),0)
+        else
+          logMin := -1;
+        if (logMin >= recs[i].lo) and (logMin <= recs[i].hi) then
+        begin
+          found   := True;
+          matched := cand[j];
+          cand[j].qslr := QslMark; //mark used so a duplicate record in this batch won't re-confirm it
+          Break
+        end
+      end
+    end;
+
+    if found and (matched.qslr <> QslMark) then
+    begin
+      if NewQsos <> nil then
+        NewQsos.Add(recs[i].qsodate + ' ' + recs[i].call + ' ' + recs[i].band + ' ' + recs[i].mode);
+      FConn.Q2.Close;
+      FConn.Q2.SQL.Text := ConfirmSql(recs[i], matched) + ' where id_cqrlog_main = ' + matched.id;
+      FConn.Q2.ExecSQL;
+      inc(confirmed)
+    end;
+
+    if not found then
+    begin
+      FForm.WriteErrorRecord(QslMark,recs[i].call,recs[i].band,recs[i].modeorig,recs[i].submodeorig,recs[i].qsodate,
+                             recs[i].time_on,recs[i].qslr,recs[i].qslrdate,recs[i].cqz,recs[i].ituz,recs[i].iota,
+                             recs[i].grid,recs[i].state,recs[i].county,recs[i].qsorecord,el);
+      inc(errors)
+    end
+  end
+end;
+
+procedure TQslImportThread.RunImport;
+const
+  BATCH = 500;
+var
+  num      : Integer = 0;
+  qsln     : Integer = 0;
+  a        : String;
+  f        : TextFile;
+  PosEOH   : Word;
+  PosEOR   : Word;
+  qsorecord,call,band,mode,modeorig,submode,submodeorig,qsodate,time_on,
+  qslr,qslrdate,cqz,ituz,iota,grid,state,county : String;
+  ErrorCount  : Integer = 0;
+  l           : TStringList;
+  ignoreOnline: Boolean;
+  recs        : TQslRecArray;
+  rc          : Integer;
+begin
+  //config read once before the loop (was read per-QSO before)
+  PrepareImport;
+  ignoreOnline := cqrini.ReadBool('OnlineLog','IgnoreLoTWeQSL',False) and dmLogUpload.LogUploadEnabled;
+
+  FConn := GetNewInternalConnection();
+
+  l := TStringList.Create;
+  l.Add('<ADIF_VER:5>3.1.0');
+  l.Add('<CREATED_TIMESTAMP:15>'+FormatDateTime('YYYYMMDD hhmmss',dmUtils.GetDateTime(0)));
+  l.Add(ServiceName+' import errors from CQRLOG version '+dmData.VersionString);
+  l.Add('Copyright (C) '+FormatDateTime('YYYY',now)+' by Petr, OK2CQR and Martin, OK1RR');
+  l.Add('');
+  l.Add('Internet: https://cqrlog.ok2cqr.com');
+  l.Add('');
+  l.Add('<EOH>');
+  l.Add('');
+  AssignFile(f,FForm.FileName);
+  SetLength(recs,BATCH);
+
+  try
+    if ignoreOnline then
+      Synchronize(@SyncDisableOnlineLog);
+
+    FConn.T.StartTransaction;
+    Reset(f);
+    FSyncStr := 'Importing '+ServiceName+' Adif file ...';
+    Synchronize(@SyncComment);
+    PosEOH := 0;
+    PosEOR := 0;
+    while (PosEOH = 0) and (not eof(f)) do //Skip header
+    begin
+      Readln(f, a);
+      a      := UpperCase(a);
+      PosEOH := Pos('<EOH>', a)
+    end;
+    if PosEOH > 0 then //we have a valid adif header
+    begin
+      rc := 0;
+      while not eof(f) do
+      begin
+        call:=''; band:=''; mode:=''; modeorig:=''; submode:=''; submodeorig:='';
+        qsodate:=''; time_on:=''; qslr:=''; qslrdate:=''; cqz:=''; ituz:='';
+        iota:=''; grid:=''; state:=''; county:='';
+        PosEOR := 0;
+        while not ((PosEOR > 0) or eof(f)) do //read all records
+        begin
+          FForm.CommonImport(PosEOR,f,call,band,modeorig,mode,submodeorig,submode,qsodate,time_on,qslr,
+                        qslrdate,cqz,ituz,iota,grid,state,county,qsorecord);
+          //from now on the mode is converted to Cqrmode
+          if PosEOR > 0 then
+          begin
+            recs[rc].call        := call;
+            recs[rc].band        := band;
+            recs[rc].mode        := mode;
+            recs[rc].modeorig    := modeorig;
+            recs[rc].submodeorig := submodeorig;
+            recs[rc].qsodate     := qsodate;
+            recs[rc].time_on     := time_on;
+            recs[rc].qslr        := qslr;
+            recs[rc].qslrdate    := qslrdate;
+            recs[rc].cqz         := cqz;
+            recs[rc].ituz        := ituz;
+            recs[rc].iota        := iota;
+            recs[rc].grid        := grid;
+            recs[rc].state       := state;
+            recs[rc].county      := county;
+            recs[rc].qsorecord   := qsorecord;
+            NormalizeRecord(recs[rc]);
+            SetTimeWindow(recs[rc]);
+
+            inc(rc);
+            inc(num);
+            if rc = BATCH then
+            begin
+              ProcessBatch(recs,rc,qsln,ErrorCount,l);
+              rc := 0;
+              //commit periodically so row locks on cqrlog_main are released frequently and
+              //the main thread / bandmap / RBN threads don't block on a long-held transaction
+              FConn.T.CommitRetaining;
+              FSyncStr := IntToStr(num);
+              Synchronize(@SyncCount)
+            end
+          end
+        end
+      end;
+      if rc > 0 then
+        ProcessBatch(recs,rc,qsln,ErrorCount,l);
+      FConn.T.Commit;
+      ImportSucceeded;
+      FSyncStr := IntToStr(num);
+      Synchronize(@SyncCount);
+      if ErrorCount > 0 then
+      begin
+        l.SaveToFile(dmData.UsrHomeDir + ErrorFile);
+        FErrorCount := ErrorCount;
+        Synchronize(@SyncErrorsDlg)
+      end
+    end
+    else
+      BadHeader
+  finally
+    if FConn.T.Active then
+      FConn.T.Rollback;
+    l.Free;
+    CloseFile(f);
+    FreeAndNil(FConn);
+    if ignoreOnline then
+      Synchronize(@SyncEnableOnlineLog)
+  end
+end;
+
 function TLoTWImportThread.ServiceName : String;
 begin
   Result := 'LoTW'
@@ -835,6 +1112,11 @@ end;
 function TLoTWImportThread.ErrorFile : String;
 begin
   Result := C_LErrorFile
+end;
+
+function TLoTWImportThread.QslMark : Char;
+begin
+  Result := 'L'
 end;
 
 procedure TLoTWImportThread.SyncBadHeaderDlg;
@@ -920,260 +1202,70 @@ begin
     FBands.Values[AdifBand] := Result
 end;
 
-//Match one batch of LoTW records against the log with a SINGLE query.
-//Instead of one SELECT per QSO (tens of thousands of round-trips to a remote DB), we fetch
-//the candidate log rows for the whole batch at once with a (callsign,qsodate,band) IN (...)
-//tuple list. Backed by the composite (callsign,qsodate,band) index that is part of the log
-//schema (db version 20), the server does one indexed lookup per tuple and returns only the
-//exact call+date+band matches (0-1 rows each, never the
-//hundreds of QSOs a single callsign may have). The remaining mode/time (+-5 min) matching is
-//done in memory. The per-row UPDATE is unchanged from the previous version.
-procedure TLoTWImportThread.ProcessBatch(var recs: TLotwRecArray; cnt: Integer; var confirmed, errors: Integer; el: TStringList);
-type
-  TCandRow = record
-    callsign, qsodate, band, time_on, mode, lotw_qslr, loc, state, county, id : String;
-  end;
-var
-  i, j, nc, logMin : Integer;
-  keys : String;
-  cand : array of TCandRow;
-  found : Boolean;
-  mId, mQslr, mLoc, mState, mCounty : String;
+procedure TLoTWImportThread.PrepareImport;
 begin
-  if cnt = 0 then Exit;
+  FImportExtra := cqrini.ReadBool('LoTWImp','Import',True)
+end;
 
-  keys := '';
-  for i := 0 to cnt-1 do
+procedure TLoTWImportThread.NormalizeRecord(var r : TQslRec);
+begin
+  inherited NormalizeRecord(r);
+  r.band     := LogBand(r.band);
+  r.qslrdate := dmUtils.ADIFDateToDate(r.qslrdate)
+end;
+
+//+-5 min; the SQL pins the date, so the window stops at midnight
+procedure TLoTWImportThread.SetTimeWindow(var r : TQslRec);
+var
+  m : Integer;
+begin
+  m := StrToIntDef(copy(r.time_on,1,2),0)*60 + StrToIntDef(copy(r.time_on,3,2),0);
+  if copy(r.time_on,1,2)='00' then
+    r.lo := 0
+  else
+    r.lo := m - 5;
+  if m > (23*60+54) then
+    r.hi := 23*60+59
+  else
+    r.hi := m + 5
+end;
+
+function TLoTWImportThread.CandidatesSql(const Keys : String) : String;
+begin
+  Result := dmSqlImpExp.SqlQsosForLotwImport(Keys)
+end;
+
+function TLoTWImportThread.ConfirmSql(const r : TQslRec; const c : TQslCand) : String;
+begin
+  Result := 'update cqrlog_main set lotw_qslr = ' + QuotedStr('L') +
+            ',lotw_qslrdate = ' + QuotedStr(r.qslrdate);
+  if FImportExtra then
   begin
-    if i > 0 then keys := keys + ',';
-    keys := keys + dmSqlImpExp.SqlQsoKey(recs[i].call, recs[i].qsodate, recs[i].band)
-  end;
-
-  FConn.Q.Close;
-  FConn.Q.SQL.Text := dmSqlImpExp.SqlQsosForLotwImport(keys);
-  FConn.Q.Open;
-  nc := 0;
-  SetLength(cand, 256);
-  while not FConn.Q.Eof do
-  begin
-    if nc >= Length(cand) then
-      SetLength(cand, Length(cand)*2);
-    cand[nc].callsign  := FConn.Q.Fields[0].AsString;
-    cand[nc].qsodate   := FConn.Q.Fields[1].AsString;
-    cand[nc].band      := FConn.Q.Fields[2].AsString;
-    cand[nc].time_on   := FConn.Q.Fields[3].AsString;
-    cand[nc].mode      := FConn.Q.Fields[4].AsString;
-    cand[nc].lotw_qslr := FConn.Q.Fields[5].AsString;
-    cand[nc].loc       := FConn.Q.Fields[6].AsString;
-    cand[nc].state     := FConn.Q.Fields[7].AsString;
-    cand[nc].county    := FConn.Q.Fields[8].AsString;
-    cand[nc].id        := FConn.Q.Fields[9].AsString;
-    inc(nc);
-    FConn.Q.Next
-  end;
-  FConn.Q.Close;
-
-  for i := 0 to cnt-1 do
-  begin
-    found := False;
-    mId := ''; mQslr := ''; mLoc := ''; mState := ''; mCounty := '';
-    for j := 0 to nc-1 do
-    begin
-      if (cand[j].callsign = recs[i].call) and
-         (cand[j].qsodate  = recs[i].qsodate) and
-         (cand[j].band     = recs[i].band) and
-         ((cand[j].mode = recs[i].mode) or (cand[j].mode = recs[i].modeorig) or (cand[j].mode = recs[i].submodeorig)) then
-      begin
-        if Length(cand[j].time_on) >= 5 then
-          logMin := StrToIntDef(copy(cand[j].time_on,1,2),-1)*60 + StrToIntDef(copy(cand[j].time_on,4,2),0)
-        else
-          logMin := -1;
-        if (logMin >= recs[i].lo) and (logMin <= recs[i].hi) then
-        begin
-          found  := True;
-          mQslr  := cand[j].lotw_qslr;
-          mLoc   := cand[j].loc;
-          mState := cand[j].state;
-          mCounty:= cand[j].county;
-          mId    := cand[j].id;
-          cand[j].lotw_qslr := 'L'; //mark used so a duplicate LoTW record in this batch won't re-confirm it
-          Break
-        end
-      end
-    end;
-
-    if found and (mQslr <> 'L') then
-    begin
-      if FForm.LoTWShowNew then
-        FForm.LoTWQSOList.Add(recs[i].qsodate + ' ' + recs[i].call + ' ' + recs[i].band + ' ' + recs[i].mode);
-      FConn.Q2.Close;
-      FConn.Q2.SQL.Clear;
-      FConn.Q2.SQL.Add('update cqrlog_main set lotw_qslr = ' + QuotedStr('L'));
-      FConn.Q2.SQL.Add(',lotw_qslrdate = ' + QuotedStr(recs[i].qslrdate));
-      if FImportExtra then
-      begin
-        if recs[i].cqz  <> '' then FConn.Q2.SQL.Add(',waz = ' + QuotedStr(recs[i].cqz));
-        if recs[i].ituz <> '' then FConn.Q2.SQL.Add(',itu = ' + QuotedStr(recs[i].ituz));
-        if recs[i].iota <> '' then FConn.Q2.SQL.Add(',iota = ' + QuotedStr(recs[i].iota));
-        if (recs[i].grid   <> '') and (mLoc = '')    then FConn.Q2.SQL.Add(',loc = ' + QuotedStr(recs[i].grid));
-        if (recs[i].state  <> '') and (mState = '')  then FConn.Q2.SQL.Add(',state = ' + QuotedStr(recs[i].state));
-        if (recs[i].county <> '') and (mCounty = '') then FConn.Q2.SQL.Add(',county = ' + QuotedStr(recs[i].county))
-      end;
-      FConn.Q2.SQL.Add(' where id_cqrlog_main = ' + mId);
-      FConn.Q2.ExecSQL;
-      inc(confirmed)
-    end;
-
-    if not found then
-    begin
-      FForm.WriteErrorRecord('L',recs[i].call,recs[i].band,recs[i].modeorig,recs[i].submodeorig,recs[i].qsodate,
-                             recs[i].time_on,recs[i].qslr,recs[i].qslrdate,recs[i].cqz,recs[i].ituz,recs[i].iota,
-                             recs[i].grid,recs[i].state,recs[i].county,recs[i].qsorecord,el);
-      inc(errors)
-    end
+    if r.cqz  <> '' then Result := Result + ',waz = '  + QuotedStr(r.cqz);
+    if r.ituz <> '' then Result := Result + ',itu = '  + QuotedStr(r.ituz);
+    if r.iota <> '' then Result := Result + ',iota = ' + QuotedStr(r.iota);
+    if (r.grid   <> '') and (c.loc = '')    then Result := Result + ',loc = '    + QuotedStr(r.grid);
+    if (r.state  <> '') and (c.state = '')  then Result := Result + ',state = '  + QuotedStr(r.state);
+    if (r.county <> '') and (c.county = '') then Result := Result + ',county = ' + QuotedStr(r.county)
   end
 end;
 
-procedure TLoTWImportThread.RunImport;
-const
-  BATCH = 500;
-var
-  num      : Integer = 0;
-  qsln     : Integer = 0;
-  a        : String;
-  f        : TextFile;
-  PosEOH   : Word;
-  PosEOR   : Word;
-  qsorecord,call,band,mode,modeorig,submode,submodeorig,qsodate,time_on,
-  qslr,qslrdate,cqz,ituz,iota,grid,state,county : String;
-  ErrorCount  : Integer = 0;
-  l           : TStringList;
-  ignoreOnline: Boolean;
-  recs        : TLotwRecArray;
-  rc          : Integer;
-  lotwMin     : Integer;
+function TLoTWImportThread.NewQsoList : TStringList;
 begin
-  //config read once before the loop (was read per-QSO before)
-  FImportExtra := cqrini.ReadBool('LoTWImp','Import',True);
-  ignoreOnline := cqrini.ReadBool('OnlineLog','IgnoreLoTWeQSL',False) and dmLogUpload.LogUploadEnabled;
+  if FForm.LoTWShowNew then
+    Result := FForm.LoTWQSOList
+  else
+    Result := nil
+end;
 
-  FConn := GetNewInternalConnection();
+procedure TLoTWImportThread.ImportSucceeded;
+begin
+  FForm.LoTWSuccess := True
+end;
 
-  l := TStringList.Create;
-  l.Add('<ADIF_VER:5>3.1.0');
-  l.Add('<CREATED_TIMESTAMP:15>'+FormatDateTime('YYYYMMDD hhmmss',dmUtils.GetDateTime(0)));
-  l.Add('LoTW import errors from CQRLOG version '+dmData.VersionString);
-  l.Add('Copyright (C) '+FormatDateTime('YYYY',now)+' by Petr, OK2CQR and Martin, OK1RR');
-  l.Add('');
-  l.Add('Internet: https://cqrlog.ok2cqr.com');
-  l.Add('');
-  l.Add('<EOH>');
-  l.Add('');
-  AssignFile(f,FForm.FileName);
-  SetLength(recs,BATCH);
-
-  try
-    if ignoreOnline then
-      Synchronize(@SyncDisableOnlineLog);
-
-    FConn.T.StartTransaction;
-    Reset(f);
-    FSyncStr := 'Importing LoTW Adif file ...';
-    Synchronize(@SyncComment);
-    PosEOH := 0;
-    PosEOR := 0;
-    while (PosEOH = 0) and (not eof(f)) do //Skip header
-    begin
-      Readln(f, a);
-      a      := UpperCase(a);
-      PosEOH := Pos('<EOH>', a)
-    end;
-    if PosEOH > 0 then //we have valid lotw adif output
-    begin
-      rc := 0;
-      while not eof(f) do
-      begin
-        call:=''; band:=''; mode:=''; modeorig:=''; submode:=''; submodeorig:='';
-        qsodate:=''; time_on:=''; qslr:=''; qslrdate:=''; cqz:=''; ituz:='';
-        iota:=''; grid:=''; state:=''; county:='';
-        PosEOR := 0;
-        while not ((PosEOR > 0) or eof(f)) do //read all records
-        begin
-          FForm.CommonImport(PosEOR,f,call,band,modeorig,mode,submodeorig,submode,qsodate,time_on,qslr,
-                        qslrdate,cqz,ituz,iota,grid,state,county,qsorecord);
-          //from now on the mode is converted to Cqrmode
-          if PosEOR > 0 then
-          begin
-            band     := LogBand(band);
-            qsodate  := dmUtils.ADIFDateToDate(qsodate);
-            qslrdate := dmUtils.ADIFDateToDate(qslrdate);
-            lotwMin  := StrToIntDef(copy(time_on,1,2),0)*60 + StrToIntDef(copy(time_on,3,2),0);
-
-            recs[rc].call        := call;
-            recs[rc].band        := band;
-            recs[rc].mode        := mode;
-            recs[rc].modeorig    := modeorig;
-            recs[rc].submodeorig := submodeorig;
-            recs[rc].qsodate     := qsodate;
-            recs[rc].time_on     := time_on;
-            recs[rc].qslr        := qslr;
-            recs[rc].qslrdate    := qslrdate;
-            recs[rc].cqz         := cqz;
-            recs[rc].ituz        := ituz;
-            recs[rc].iota        := iota;
-            recs[rc].grid        := grid;
-            recs[rc].state       := state;
-            recs[rc].county      := county;
-            recs[rc].qsorecord   := qsorecord;
-            //accepted log-time window in minutes-of-day (same edge handling as the original)
-            if copy(time_on,1,2)='00' then
-              recs[rc].lo := 0
-            else
-              recs[rc].lo := lotwMin - 5;
-            if lotwMin > (23*60+54) then
-              recs[rc].hi := 23*60+59
-            else
-              recs[rc].hi := lotwMin + 5;
-
-            inc(rc);
-            inc(num);
-            if rc = BATCH then
-            begin
-              ProcessBatch(recs,rc,qsln,ErrorCount,l);
-              rc := 0;
-              //commit periodically so row locks on cqrlog_main are released frequently and
-              //the main thread / bandmap / RBN threads don't block on a long-held transaction
-              FConn.T.CommitRetaining;
-              FSyncStr := IntToStr(num);
-              Synchronize(@SyncCount)
-            end
-          end
-        end
-      end;
-      if rc > 0 then
-        ProcessBatch(recs,rc,qsln,ErrorCount,l);
-      FConn.T.Commit;
-      FForm.LoTWSuccess := True;
-      FSyncStr := IntToStr(num);
-      Synchronize(@SyncCount);
-      if ErrorCount > 0 then
-      begin
-        l.SaveToFile(dmData.UsrHomeDir + C_LErrorFile);
-        FErrorCount := ErrorCount;
-        Synchronize(@SyncErrorsDlg)
-      end
-    end
-    else
-      Synchronize(@SyncBadHeaderDlg)
-  finally
-    if FConn.T.Active then
-      FConn.T.Rollback;
-    l.Free;
-    CloseFile(f);
-    FreeAndNil(FConn);
-    if ignoreOnline then
-      Synchronize(@SyncEnableOnlineLog)
-  end
+procedure TLoTWImportThread.BadHeader;
+begin
+  Synchronize(@SyncBadHeaderDlg)
 end;
 
 procedure TfrmImportProgress.ImportQSLMgrs;
@@ -1286,6 +1378,11 @@ begin
   Result := C_EErrorFile
 end;
 
+function TeQSLImportThread.QslMark : Char;
+begin
+  Result := 'E'
+end;
+
 //Two-step eQSL inbox download: GET the DownloadInBox.cfm page, parse the .adi filename out
 //of the returned HTML, then GET the actual ADIF file. Mirrors the old main-thread code from
 //feQSLDownload.btnDownloadClick, moved here so the UI stays responsive.
@@ -1378,238 +1475,54 @@ begin
   end
 end;
 
-//Match one batch of eQSL records against the log with a SINGLE query, the same way
-//TLoTWImportThread.ProcessBatch does (see its note). eQSL differences: matches/updates the
-//eqsl_qsl_rcvd / eqsl_qslrdate columns, a record already marked 'E' counts as found but is not
-//re-confirmed, the match time window is +-60 min, and no extra fields are imported.
-procedure TeQSLImportThread.ProcessBatch(var recs: TLotwRecArray; cnt: Integer; var confirmed, errors: Integer; el: TStringList);
-type
-  TCandRow = record
-    callsign, qsodate, band, time_on, mode, eqsl_qslr, id : String;
-  end;
-var
-  i, j, nc, logMin : Integer;
-  keys, nowStr : String;
-  cand : array of TCandRow;
-  found : Boolean;
-  mId, mRcvd : String;
+procedure TeQSLImportThread.PrepareImport;
 begin
-  if cnt = 0 then Exit;
-
-  keys := '';
-  for i := 0 to cnt-1 do
-  begin
-    if i > 0 then keys := keys + ',';
-    keys := keys + dmSqlImpExp.SqlQsoKey(recs[i].call, recs[i].qsodate, recs[i].band)
-  end;
-
-  FConn.Q.Close;
-  FConn.Q.SQL.Text := dmSqlImpExp.SqlQsosForEqslImport(keys);
-  FConn.Q.Open;
-  nc := 0;
-  SetLength(cand, 256);
-  while not FConn.Q.Eof do
-  begin
-    if nc >= Length(cand) then
-      SetLength(cand, Length(cand)*2);
-    cand[nc].callsign  := FConn.Q.Fields[0].AsString;
-    cand[nc].qsodate   := FConn.Q.Fields[1].AsString;
-    cand[nc].band      := FConn.Q.Fields[2].AsString;
-    cand[nc].time_on   := FConn.Q.Fields[3].AsString;
-    cand[nc].mode      := FConn.Q.Fields[4].AsString;
-    cand[nc].eqsl_qslr := FConn.Q.Fields[5].AsString;
-    cand[nc].id        := FConn.Q.Fields[6].AsString;
-    inc(nc);
-    FConn.Q.Next
-  end;
-  FConn.Q.Close;
-
-  nowStr := dmUtils.DateInRightFormat(now);
-
-  for i := 0 to cnt-1 do
-  begin
-    found := False;
-    mId := ''; mRcvd := '';
-    for j := 0 to nc-1 do
-    begin
-      if (cand[j].callsign = recs[i].call) and
-         (cand[j].qsodate  = recs[i].qsodate) and
-         (cand[j].band     = recs[i].band) and
-         ((cand[j].mode = recs[i].mode) or (cand[j].mode = recs[i].modeorig) or (cand[j].mode = recs[i].submodeorig)) then
-      begin
-        if Length(cand[j].time_on) >= 5 then
-          logMin := StrToIntDef(copy(cand[j].time_on,1,2),-1)*60 + StrToIntDef(copy(cand[j].time_on,4,2),0)
-        else
-          logMin := -1;
-        if (logMin >= recs[i].lo) and (logMin <= recs[i].hi) then
-        begin
-          found := True;
-          mRcvd := cand[j].eqsl_qslr;
-          mId   := cand[j].id;
-          cand[j].eqsl_qslr := 'E'; //mark used so a duplicate eQSL record in this batch won't re-confirm it
-          Break
-        end
-      end
-    end;
-
-    if found and (mRcvd <> 'E') then
-    begin
-      if FForm.eQSLShowNew then
-        FForm.eQSLQSOList.Add(recs[i].qsodate + ' ' + recs[i].call + ' ' + recs[i].band + ' ' + recs[i].mode);
-      FConn.Q2.Close;
-      FConn.Q2.SQL.Clear;
-      FConn.Q2.SQL.Add('update cqrlog_main set eqsl_qsl_rcvd = ' + QuotedStr('E'));
-      FConn.Q2.SQL.Add(',eqsl_qslrdate = ' + QuotedStr(nowStr));
-      FConn.Q2.SQL.Add(' where id_cqrlog_main = ' + mId);
-      FConn.Q2.ExecSQL;
-      inc(confirmed)
-    end;
-
-    if not found then
-    begin
-      FForm.WriteErrorRecord('E',recs[i].call,recs[i].band,recs[i].modeorig,recs[i].submodeorig,recs[i].qsodate,
-                             recs[i].time_on,recs[i].qslr,recs[i].qslrdate,recs[i].cqz,recs[i].ituz,recs[i].iota,
-                             recs[i].grid,recs[i].state,recs[i].county,recs[i].qsorecord,el);
-      inc(errors)
-    end
-  end
+  FToday := dmUtils.DateInRightFormat(now)
 end;
 
-procedure TeQSLImportThread.RunImport;
-const
-  BATCH = 500;
+//+-60 min; the SQL pins the date, so the window stops at midnight
+procedure TeQSLImportThread.SetTimeWindow(var r : TQslRec);
 var
-  num      : Integer = 0;
-  qsln     : Integer = 0;
-  f        : TextFile;
-  PosEOH   : Word;
-  PosEOR   : Word;
-  qsorecord,call,band,mode,modeorig,submode,submodeorig,qsodate,time_on,
-  qslr,qslrdate,cqz,ituz,iota,grid,state,county : String;
-  ErrorCount  : Integer = 0;
-  l           : TStringList;
-  ignoreOnline: Boolean;
-  recs        : TLotwRecArray;
-  rc          : Integer;
-  eqslMin     : Integer;
+  m : Integer;
 begin
-  ignoreOnline := cqrini.ReadBool('OnlineLog','IgnoreLoTWeQSL',False) and dmLogUpload.LogUploadEnabled;
+  m := StrToIntDef(copy(r.time_on,1,2),0)*60 + StrToIntDef(copy(r.time_on,3,2),0);
+  if copy(r.time_on,1,2)='00' then
+    r.lo := 0
+  else
+    r.lo := m - 60;
+  if copy(r.time_on,1,2)='23' then
+    r.hi := 23*60+59
+  else
+    r.hi := m + 60
+end;
 
-  FConn := GetNewInternalConnection();
+function TeQSLImportThread.CandidatesSql(const Keys : String) : String;
+begin
+  Result := dmSqlImpExp.SqlQsosForEqslImport(Keys)
+end;
 
-  l := TStringList.Create;
-  l.Add('<ADIF_VER:5>3.1.0');
-  l.Add('<CREATED_TIMESTAMP:15>'+FormatDateTime('YYYYMMDD hhmmss',dmUtils.GetDateTime(0)));
-  l.Add('eQSL import errors from CQRLOG version '+dmData.VersionString);
-  l.Add('Copyright (C) '+FormatDateTime('YYYY',now)+' by Petr, OK2CQR and Martin, OK1RR');
-  l.Add('');
-  l.Add('Internet: https://cqrlog.ok2cqr.com');
-  l.Add('');
-  l.Add('<EOH>');
-  l.Add('');
-  AssignFile(f,FForm.FileName);
-  SetLength(recs,BATCH);
+function TeQSLImportThread.ConfirmSql(const r : TQslRec; const c : TQslCand) : String;
+begin
+  Result := 'update cqrlog_main set eqsl_qsl_rcvd = ' + QuotedStr('E') +
+            ',eqsl_qslrdate = ' + QuotedStr(FToday)
+end;
 
-  try
-    if ignoreOnline then
-      Synchronize(@SyncDisableOnlineLog);
+function TeQSLImportThread.NewQsoList : TStringList;
+begin
+  if FForm.eQSLShowNew then
+    Result := FForm.eQSLQSOList
+  else
+    Result := nil
+end;
 
-    FConn.T.StartTransaction;
-    Reset(f);
-    FSyncStr := 'Importing eQSL Adif file ...';
-    Synchronize(@SyncComment);
-    PosEOH := 0;
-    PosEOR := 0;
-    while (PosEOH = 0) and (not eof(f)) do //Skip header
-    begin
-      Readln(f, qsorecord);
-      qsorecord := UpperCase(qsorecord);
-      PosEOH    := Pos('<EOH>', qsorecord)
-    end;
-    if PosEOH > 0 then //we have a valid adif header
-    begin
-      rc := 0;
-      while not eof(f) do
-      begin
-        call:=''; band:=''; mode:=''; modeorig:=''; submode:=''; submodeorig:='';
-        qsodate:=''; time_on:=''; qslr:=''; qslrdate:=''; cqz:=''; ituz:='';
-        iota:=''; grid:=''; state:=''; county:='';
-        PosEOR := 0;
-        while not ((PosEOR > 0) or eof(f)) do //read all records
-        begin
-          FForm.CommonImport(PosEOR,f,call,band,modeorig,mode,submodeorig,submode,qsodate,time_on,qslr,
-                        qslrdate,cqz,ituz,iota,grid,state,county,qsorecord);
-          //from now on the mode is converted to Cqrmode
-          if PosEOR > 0 then
-          begin
-            qsodate := dmUtils.ADIFDateToDate(qsodate);
-            eqslMin := StrToIntDef(copy(time_on,1,2),0)*60 + StrToIntDef(copy(time_on,3,2),0);
+procedure TeQSLImportThread.ImportSucceeded;
+begin
+  FForm.eQSLSuccess := True
+end;
 
-            recs[rc].call        := call;
-            recs[rc].band        := band;
-            recs[rc].mode        := mode;
-            recs[rc].modeorig    := modeorig;
-            recs[rc].submodeorig := submodeorig;
-            recs[rc].qsodate     := qsodate;
-            recs[rc].time_on     := time_on;
-            recs[rc].qslr        := qslr;
-            recs[rc].qslrdate    := qslrdate;
-            recs[rc].cqz         := cqz;
-            recs[rc].ituz        := ituz;
-            recs[rc].iota        := iota;
-            recs[rc].grid        := grid;
-            recs[rc].state       := state;
-            recs[rc].county      := county;
-            //accepted log-time window in minutes-of-day (+-60 min, with the same 00:xx / 23:xx
-            //edge handling the original per-QSO code used - the SQL pins the date so we can not
-            //cross midnight in either direction)
-            if copy(time_on,1,2)='00' then
-              recs[rc].lo := 0
-            else
-              recs[rc].lo := eqslMin - 60;
-            if copy(time_on,1,2)='23' then
-              recs[rc].hi := 23*60+59
-            else
-              recs[rc].hi := eqslMin + 60;
-
-            inc(rc);
-            inc(num);
-            if rc = BATCH then
-            begin
-              ProcessBatch(recs,rc,qsln,ErrorCount,l);
-              rc := 0;
-              //commit periodically so row locks on cqrlog_main are released frequently
-              FConn.T.CommitRetaining;
-              FSyncStr := IntToStr(num);
-              Synchronize(@SyncCount)
-            end
-          end
-        end
-      end;
-      if rc > 0 then
-        ProcessBatch(recs,rc,qsln,ErrorCount,l);
-      FConn.T.Commit;
-      FForm.eQSLSuccess := True;
-      FSyncStr := IntToStr(num);
-      Synchronize(@SyncCount);
-      if ErrorCount > 0 then
-      begin
-        l.SaveToFile(dmData.UsrHomeDir + C_EErrorFile);
-        FErrorCount := ErrorCount;
-        Synchronize(@SyncErrorsDlg)
-      end
-    end
-    else
-      FForm.eQSLErrMsg := 'Invalid adif file header - the downloaded file does not look like an eQSL report.'
-  finally
-    if FConn.T.Active then
-      FConn.T.Rollback;
-    l.Free;
-    CloseFile(f);
-    FreeAndNil(FConn);
-    if ignoreOnline then
-      Synchronize(@SyncEnableOnlineLog)
-  end
+procedure TeQSLImportThread.BadHeader;
+begin
+  FForm.eQSLErrMsg := 'Invalid adif file header - the downloaded file does not look like an eQSL report.'
 end;
 
 procedure TfrmImportProgress.RemoveDupes;
