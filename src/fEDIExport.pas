@@ -159,8 +159,9 @@ begin
   try
     prg := cqrini.ReadString('ExtView', dmUtils.PlatformKey('txt'), '');
     if prg<>'' then
-      dmUtils.RunOnBackground(prg + ' ' + AnsiQuotedStr(edtFileName.Text, '"'))
-     else ShowMessage('No external text viewer defined!'+#10+'See: prefrences/External viewers');
+      dmUtils.RunProgram(prg, [edtFileName.Text])
+     else //no viewer set: the application the system opens text files with
+       dmUtils.OpenWithDesktop(edtFileName.Text);
   finally
    //done
   end;

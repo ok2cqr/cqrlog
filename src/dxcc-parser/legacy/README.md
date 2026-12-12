@@ -1,18 +1,10 @@
 # legacy/
 
-Symlinks to the two units this work replaces:
+The two units the DXCC parser replaced, kept as the reference the tests
+compare the new engine against:
 
-- `odbec.pas` -> `../../odbec.pas`
-- `znacmech.pas` -> `../../znacmech.pas`
+- `odbec.pas` — the custom collation of the table index
+- `znacmech.pas` — the old prefix engine
 
-They exist so the test runner can compile the legacy engine **from source**
-with `-dnuse_ddata`.
-
-Pointing `-Fu` straight at `src/` does not work: a normal CQRLOG build leaves
-`src/znacmech.ppu` behind, compiled *without* that define, and FPC happily
-reuses the stale unit — which then drags in `dData`, and with it the whole LCL.
-A directory that contains only the sources forces a real recompile into
-`lib/`, and leaves `src/` untouched.
-
-These are symlinks, not copies, so the tests always run against the real
-current source.
+CQRLOG itself no longer uses them. The test runner compiles them with
+`-dnuse_ddata`, so `znacmech` does not pull in `dData` and the LCL.

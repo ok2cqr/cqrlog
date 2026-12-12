@@ -19,7 +19,7 @@ uses
   Classes, SysUtils, LResources, Forms, Controls, Graphics, Dialogs, ExtCtrls,
   DBGrids, StdCtrls, Buttons, ComCtrls, Grids, inifiles,
   LCLType, httpsend, Menus, ActnList, process, db,
-  uCWKeying, ipc, baseunix, dLogUpload, blcksock, dateutils,
+  uCWKeying, {$IFDEF UNIX}ipc, baseunix,{$ENDIF} dLogUpload, blcksock, dateutils,
   fMonWsjtx, fWorkedGrids,fPropDK0WCY, fAdifImport, RegExpr,
   FileUtil, LazFileUtils, sqldb, strutils;
 
@@ -698,7 +698,6 @@ type
     procedure CloseAllWindows;
     procedure SaveSpotSnapshot;
     procedure LoadSpotSnapshot;
-    procedure onExcept(Sender: TObject; E: Exception);
     procedure DisplayCoordinates(latitude, Longitude : Currency);
     procedure DrawGrayline;
 
@@ -767,7 +766,6 @@ type
     procedure GetCallInfo(callTOinfo,mode,rsts:string);    //used with wsjtx remote
 
     procedure OnBandMapClick(Sender:TObject;Call,Mode : String;Freq:Currency);
-    procedure AppIdle(Sender: TObject; var Handled: Boolean);
     procedure ShowQSO;
     procedure NewQSO;
     procedure ClearAll;
@@ -853,7 +851,7 @@ implementation
 
 { TfrmNewQSO }
 
-uses dUtils, fChangeLocator, fChangeOperator, dDXCC, dDXCluster, dData, dSqlQsl, dSqlRef, dSqlQso, fMain, fSelectDXCC, fGrayline,
+uses uSqlDialect, dUtils, fChangeLocator, fChangeOperator, dDXCC, dDXCluster, dData, dSqlQsl, dSqlRef, dSqlQso, fMain, fSelectDXCC, fGrayline,
      fTRXControl, fPreferences, fSplash, fDXCluster, fDXCCStat,fQSLMgr, fSendSpot,
      fQSODetails, fWAZITUStat, fDOKStat, fIOTAStat, fGraphStat, fImportProgress, fBandMap,
      fLongNote, fRefCall, fKeyTexts, fCWType, fExportProgress, fPropagation, fCallAttachment,
@@ -929,7 +927,6 @@ begin
   if  edtCall.Text <> callTOinfo then  //call (and web info) maybe there already ok from pevious status packet
   begin
     edtCall.Text := '';//clean grid like double ESC does
-    Sleep(200); //to be sure edtCallChange has time to run;
     old_ccall := '';
     old_cfreq := '';
     old_cmode := '';
@@ -1644,7 +1641,7 @@ begin
   BringToFront;
   if not StartRun then
    Begin   //run "when cqrlog is starting" -script
-    RunST('start.sh');
+    RunST('start');
     StartRun := true;
    end;
 end;
@@ -2004,6 +2001,7 @@ begin
 end;
 
 procedure TfrmNewQSO.tmrFldigiTimer(Sender: TObject);
+{$IFDEF UNIX}
     type
       PMyMsgBuf = ^TMyMsgBuf;
       TMyMsgBuf = record
@@ -2165,6 +2163,13 @@ begin
  end; //else fldigixmlrpc
 
 end;
+{$ELSE}
+begin
+  //no SysV message queues on Windows: fldigi only over XML-RPC
+  if FldigiXmlRpc then
+    frmxfldigi.TimTime
+end;
+{$ENDIF}
 
 procedure TfrmNewQSO.tmrADIFTimer(Sender: TObject);
 var
@@ -2180,6 +2185,7 @@ begin
   fixed:=false;
   tmrADIF.Enabled:=false;
   chkDuplicates:=false;
+  try
   if ADIFsock.WaitingData > 0 then
   Begin
    if dmData.DebugLevel>=1 then Writeln('rmtADIF has data. JS8CALL mode is now ',IsJS8Callrmt);
@@ -2327,7 +2333,11 @@ begin
        end; //lasterror=0
     end;  // while waiting data
   end;  //if waiting data
-  tmrADIF.Enabled:=true;
+  finally
+    //an exception while saving left remote ADIF logging off for good
+    if Assigned(ADIFsock) then
+      tmrADIF.Enabled:=true
+  end
 end;
 
 procedure TfrmNewQSO.tmrRadioTimer(Sender: TObject);
@@ -2671,10 +2681,14 @@ begin
        WsjtxDecodeRunning := true;   //do not jump here if already running
        tmrWsjtx.Enabled:= false;
      end;
+  //one exception (the LAN database dropped while saving, a short packet)
+  //left the flag set and the timer off: remote logging stopped silently
+  try
   if Wsjtxsock.WaitingData > 0 then
   Begin
   MyCall := UpperCase(cqrini.ReadString('Station', 'Call', ''));
-  while Wsjtxsock.WaitingData > 0 do     //test for clear all datagrams ready at one go
+  //GetCallInfo/WaitWeb pump messages; leaving remote mode there frees the socket
+  while Assigned(Wsjtxsock) and (Wsjtxsock.WaitingData > 0) do     //test for clear all datagrams ready at one go
   begin
   Buf := Wsjtxsock.RecvPacket(1000);
   if WsjtxSock.lasterror=0 then
@@ -2865,7 +2879,6 @@ begin
             if not CallFromSpot then
                Begin
                   edtCall.Text := '';//clean grid like double ESC does
-                  Sleep(200); //to be sure edtCallChange has time to run;
                   old_ccall := '';
                   old_cfreq := '';
                   old_cmode := '';
@@ -3031,7 +3044,7 @@ begin
            if ParNum = 2 then  // time offset  (not used in cqrlog)
            begin
              ParNum := int32Buf(index);
-             if dmData.DebugLevel>=1 then Writeln('offset :', int32Buf(index))
+             if dmData.DebugLevel>=1 then Writeln('offset :', ParNum) //int32Buf would read on
            end;
           //--------------------------------------------CALL--------
           call:= trim(StrBuf(index)); //to be sure...
@@ -3039,7 +3052,6 @@ begin
           if  edtCall.Text <> call then  //call (and web info) maybe there already ok from status packet
                            Begin
                              edtCall.Text := '';
-                             Sleep(200); //to be sure edtCallChange has time to run;
                              edtCall.Text := call;
                              c_lock:=False;
                              edtCallExit(nil);    //<--------this will fetch web info
@@ -3260,9 +3272,12 @@ begin
      end;  //if WsjtxSock.lasterror=0 then
    end;  // while datagrams in buffer
   end; //waiting data
-  WsjtxDecodeRunning := false;
-  tmrWsjtx.Enabled:=true;
-
+  finally
+    WsjtxDecodeRunning := false;
+    //not after "Close": DisableRemoteMode has freed the socket
+    if mnuRemoteModeWsjt.Checked and Assigned(WsjtxSock) then
+      tmrWsjtx.Enabled:=true
+  end
 end;
 {
   The latest UDP message protocol as always is documented in the latest revision of the NetworkMessage.hpp header file:
@@ -3314,9 +3329,9 @@ procedure TfrmNewQSO.btnSaveClick(Sender: TObject);
 var
   tmp    : Integer;
   myloc  : String;
-  id     : LongInt = 0;
   Delete : Boolean = False;
   ShowMain : Boolean = False;
+  EditPaused : Boolean = False;
   date     : TDate;
   RxFreq   : Double = 0;
   key      : word = $24; //Home-key
@@ -3418,6 +3433,10 @@ begin
 
   if fEditQSO then
   begin
+    //IgnoreEdit: no triggers while the edit is written. Clearing the queue
+    //afterwards, as before, also dropped QSOs that were not uploaded yet
+    EditPaused := (not fromNewQSO) and dmLogUpload.PauseOnlineLog('IgnoreEdit');
+    try
     dmData.EditQSO(dmUtils.StrToDateFormat(edtDate.Text),
                    edtStartTime.Text,
                    edtEndTime.Text,
@@ -3456,13 +3475,16 @@ begin
                    edtContestExchangeMessageReceived.Text,
                    edtContestExchangeMessageSent.Text,
                    edtContestName.Text,
-                   Op);
+                   Op)
+    finally
+      dmLogUpload.ResumeOnlineLog(EditPaused)
+    end;
     if (old_call<>edtCall.Text) or (old_mode<>cmbMode.Text) or (StrToFloat(old_freq)<>StrToFloat(cmbFreq.Text)) or
        (old_date<>StrToDate(edtDate.Text)) or (old_time<>edtStartTime.Text) or (old_rsts<>edtHisRST.Text) or
        (old_rstr<>edtMyRST.Text) then
     begin
-      dmData.RemoveeQSLUploadedFlag(id);
-      dmData.RemoveLoTWUploadedFlag(id)
+      dmData.RemoveeQSLUploadedFlag(editedQSOId);
+      dmData.RemoveLoTWUploadedFlag(editedQSOId)
     end
   end
   else
@@ -3561,12 +3583,7 @@ begin
   end;
   if fEditQSO and (not fromNewQSO) then
   begin
-    dmData.RefreshMainDatabase(id);
-    if cqrini.ReadBool('OnlineLog','IgnoreEdit',False) then
-     Begin
-       dmLogUpload.DisableOnlineLogSupport;
-       dmLogUpload.EnableOnlineLogSupport;
-     end;
+    dmData.RefreshMainDatabase(editedQSOId);
   end;
   if not AnyRemoteOn then
                        UnsetEditLabel;
@@ -3574,7 +3591,6 @@ begin
 
   was_call := edtCall.Text;
   edtCall.Text := ''; //calls ClearAll  (except when EDITQSO to be sure that callsign changes do not clear all)
-  Sleep(200); //to be sure edtCallChange has time to run;
 
   if (cqrini.ReadBool('NewQSO','RefreshAfterSave', True) and frmMain.Showing) then
     begin
@@ -4188,8 +4204,11 @@ begin
     else
       CreateAutoBackup()
   end;
-  RunST('stop.sh'); //run "when cqrlog is closing" -script
-  sleep(1000); //give scirpt time to use rigctld if that is needed
+  if FileExists(dmData.HomeDir + dmUtils.ScriptFile('stop')) then
+  begin
+    RunST('stop'); //run "when cqrlog is closing" -script
+    sleep(1000) //give scirpt time to use rigctld if that is needed
+  end;
   if  AnyRemoteOn then DisableRemoteMode;
   CloseAllWindows;
   SaveSettings;
@@ -4772,7 +4791,7 @@ begin
   end
   else begin
     sbNewQSO.Visible := True;
-    acShowStatBar.Checked := False
+    acShowStatBar.Checked := True
   end
 end;
 
@@ -4931,10 +4950,10 @@ begin
     ShowModal;
     if ModalResult = mrOK then
     begin
-      if old = dmData.qLogList.Fields[1].AsString then exit;
+      if old = dmData.LogList.Fields[1].AsString then exit;
 
-      LogId   := dmData.qLogList.Fields[0].AsInteger;
-      LogName := dmData.qLogList.Fields[1].AsString;
+      LogId   := dmData.LogList.Fields[0].AsInteger;
+      LogName := dmData.LogList.Fields[1].AsString;
 
       frmDXCluster.DisconnectAndClear;
       CloseAllWindows;         //fixes issue #163
@@ -4957,7 +4976,14 @@ begin
 
       frmNewQSO.Caption := dmUtils.GetNewQSOCaption('New QSO');
       LoadSettings;
-      ShowFields
+      //as after the start: CloseDatabases closed the recent QSO grid, and
+      //ClearAll reopens it (Preferences -> New QSO -> Show recent QSOs)
+      //for the new log
+      ClearAll;
+      ShowFields;
+      //as after the start: a new log has no settings yet
+      if cqrini.ReadString('Station','Call','') = '' then
+        NewLogSplash
     end
   finally
     Free
@@ -6125,7 +6151,7 @@ begin
             end;
             key := #0
           end;
-    #96 : begin  // CTRL+w
+    #96 : begin  // ` (the ~ key): send spot; CTRL+W is the action's shortcut
             acSendSpot.Execute;
             Key := #0
           end;
@@ -6803,6 +6829,10 @@ begin
   end;
   if c_SyncText = '' then //we should have data from callbook
   begin
+    //the operator may have saved or cleared the QSO and typed another call
+    //while the lookup ran; its name, IOTA, QSL via ... would land there
+    if dmUtils.GetIDCall(c_callsign) <> dmUtils.GetIDCall(edtCall.Text) then
+      exit;
     c_callsign := dmUtils.GetIDCall(c_callsign);
     mCallBook.Lines.Add(c_callsign);
     mCallBook.Lines.Add(c_address);
@@ -6834,42 +6864,44 @@ begin
       end
     end;
 
-    if (edtName.Text = '') or AlwaysReplace then
+    //the call is checked above; comparing the ID call with edtCall.Text here
+    //skipped these fields for OK1ABC/P
+    if (c_nick <> '') and ((edtName.Text = '') or AlwaysReplace) then
       edtName.Text := c_nick; //operator's name
-    if ((edtQTH.Text = '') or AlwaysReplace) and (c_callsign = edtCall.Text) then
+    if (c_qth <> '') and ((edtQTH.Text = '') or AlwaysReplace) then
       edtQTH.Text := c_qth;  //qth
 
-    if ((edtGrid.Text='') or AlwaysReplace) and dmUtils.IsLocOK(c_grid) and (c_callsign = edtCall.Text) then
+    if ((edtGrid.Text='') or AlwaysReplace) and dmUtils.IsLocOK(c_grid) then
     begin
       edtGrid.Text := c_grid;
       edtGridExit(nil)
     end;  //grid
 
-    if (cmbIOTA.Text='') or AlwaysReplace then
+    if (c_iota <> '') and ((cmbIOTA.Text='') or AlwaysReplace) then
     begin
       cmbIOTA.Text := c_iota;
       cmbIOTAExit(nil)
     end;
 
-    if ((c_state <> '') and (edtState.Text = '') or AlwaysReplace or ReplaceZonesEtc) and (c_callsign = edtCall.Text) then
-    begin
+    //an empty state/county from the callbook used to wipe what the previous
+    //QSOs had filled in ("and" binds before "or")
+    if (c_state <> '') and ((edtState.Text = '') or AlwaysReplace or ReplaceZonesEtc) then
       edtState.Text := c_state;
-      if ((c_county <> '') and (edtCounty.Text='')) or AlwaysReplace or ReplaceZonesEtc then
-      begin
-        if ((edtState.Text<>'') and (c_county <> '')) then //chk c_county.Might be empty because above if-and-or-or  passes it wnen empty
-          edtCounty.Text := edtState.Text+','+c_county
-          else
-          edtCounty.Text := c_county
-      end
+    if (c_county <> '') and ((edtCounty.Text='') or AlwaysReplace or ReplaceZonesEtc) then
+    begin
+      if (edtState.Text<>'') then
+        edtCounty.Text := edtState.Text+','+c_county
+      else
+        edtCounty.Text := c_county
     end;  //county
 
-    if (c_itu<>'') and ReplaceZonesEtc and (c_callsign = edtCall.Text) and (c_itu<>'0')then
+    if (c_itu<>'') and ReplaceZonesEtc and (c_itu<>'0')then
     begin
       edtITU.Text    := c_itu;
       lblITU.Caption := c_itu
     end;
 
-    if (c_waz<>'') and ReplaceZonesEtc and (c_callsign = edtCall.Text) and (c_waz<>'0') then
+    if (c_waz<>'') and ReplaceZonesEtc and (c_waz<>'0') then
     begin
       edtWAZ.Text    := c_waz;
       lblWAZ.Caption := c_waz
@@ -6935,11 +6967,6 @@ begin
   CheckStateClub
 end;
 
-procedure TfrmNewQSO.AppIdle(Sender: TObject; var Handled: Boolean);
-begin
-  Handled := True
-end;
-
 procedure TfrmNewQSO.NewQSOFromSpot(call,freq,mode : String;FromRbn : Boolean = False);
 var
   etmp : Extended;
@@ -6954,7 +6981,9 @@ begin
     cbOffline.Checked := False;
     etmp := dmUtils.MyStrToFloat(freq);
     etmp := etmp/1000;
-    freq := FloatToStrF(etmp,ffFixed,10,8);
+    //the same 10 Hz precision as the rig frequency; eight decimals did not
+    //fit the box, which then showed only the trailing zeros
+    freq := FormatFloat(empty_freq,etmp);
     FromDXC      := True;
     edtCall.Text := call;
     cmbFreq.Text := freq;
@@ -7299,6 +7328,7 @@ var
   ModRst,
   HMLoc :String;
   f    : Currency;
+  rx   : Currency;
   freq : String;
 begin
   HelloMsg:='';
@@ -7306,8 +7336,9 @@ begin
   begin
     if TryStrToCurr(cmbFreq.Text,f) then
     begin
-      if (cqrini.ReadBool('DXCluster','SpotRX',False)) then
-        f := StrToCurr(edtRXFreq.Text);
+      //"Spot RX" without an RX frequency (no split) spots the TX one
+      if (cqrini.ReadBool('DXCluster','SpotRX',False)) and TryStrToCurr(edtRXFreq.Text,rx) and (rx > 0) then
+        f := rx;
       f := f*1000;
       call:=  edtCall.Text;
       rst_s := edtHisRST.Text;
@@ -7327,7 +7358,7 @@ begin
     try
       call := rows.Fields[0].AsString;
       freq := FloatToStrF(rows.Fields[1].AsCurrency*1000,ffFixed,8,1);
-      if (cqrini.ReadBool('DXCluster','SpotRX',False)) then
+      if (cqrini.ReadBool('DXCluster','SpotRX',False)) and (rows.Fields[2].AsCurrency > 0) then
         freq := FloatToStrF(rows.Fields[2].AsCurrency*1000,ffFixed,8,1)
     finally
       dmSqlQso.CloseRows
@@ -7379,38 +7410,16 @@ end;
 
 procedure TfrmNewQSO.RunST(script: String);   //run start stop script
 var
-   AProcess: TProcess;
-   index     : integer;
-   paramList : TStringList;
+  FileName : String;
 begin
-  if not FileExists(dmData.HomeDir + script) then
-  exit;
-  AProcess := TProcess.Create(nil);
-  try
-    AProcess.Executable := 'bash';
-    index:=0;
-    paramList := TStringList.Create;
-    paramList.Delimiter := ' ';
-    paramList.DelimitedText := dmData.HomeDir + script;
-    AProcess.Parameters.Clear;
-    while index < paramList.Count do
-    begin
-      AProcess.Parameters.Add(paramList[index]);
-      inc(index);
-    end;
-    paramList.Free;
-    if dmData.DebugLevel>=1 then Writeln('AProcess.Executable: ',AProcess.Executable,' Parameters: ',AProcess.Parameters.Text);
-    AProcess.Execute
-  finally
-    AProcess.Free
-  end
+  FileName := dmData.HomeDir + dmUtils.ScriptFile(script);
+  if FileExists(FileName) then
+    dmUtils.RunScript(FileName, [])
 end;
 
 procedure TfrmNewQSO.RunVK(key_pressed: String);
-const
-  cVoiceKeyer = 'voice_keyer/voice_keyer.sh';
 var
-   AProcess: TProcess;
+  VoiceKeyer : String;
 begin
   if cqrini.ReadBool('TRX' + frmTRXControl.RigInUse, dmUtils.PlatformKey('RigVoice'), False) then ///use Hamlib's \send_voice command instead.
   Begin
@@ -7418,20 +7427,9 @@ begin
     exit;
   end;
 
-  if not FileExists(dmData.HomeDir + cVoiceKeyer) then 
-  exit;
-  
-  AProcess := TProcess.Create(nil);
-  try
-    AProcess.Executable := 'bash';
-    AProcess.Parameters.Clear;
-    AProcess.Parameters.Add(dmData.HomeDir + cVoiceKeyer);
-    AProcess.Parameters.Add(key_pressed);
-    if dmData.DebugLevel>=1 then Writeln('AProcess.Executable: ',AProcess.Executable,' Parameters: ',AProcess.Parameters.Text);
-    AProcess.Execute
-  finally
-    AProcess.Free
-  end
+  VoiceKeyer := dmData.HomeDir + dmUtils.ScriptFile('voice_keyer' + PathDelim + 'voice_keyer');
+  if FileExists(VoiceKeyer) then
+    dmUtils.RunScript(VoiceKeyer, [key_pressed])
 end;
 
 procedure TfrmNewQSO.InitializeCW;
@@ -7545,6 +7543,16 @@ begin
     ShowModal
   finally
     Free
+  end;
+
+  if (DbBackend = dbSQLite) and (dmData.SqliteFile <> '') then
+  try
+    dmData.BackupSqliteLog(path1, path2, call, cqrini.ReadInteger('Backup', 'BackupType', 0) > 0,
+                           cqrini.ReadBool('Backup', 'Compress', True))
+  except
+    on E : Exception do
+      Application.MessageBox(PChar('Backup of the log file failed:' + LineEnding + E.Message),
+                             'Error ...', mb_ok + mb_IconError)
   end
 end;
 
@@ -7780,8 +7788,8 @@ begin
   cbOffline.Enabled     := False;
   btnSave.Enabled       := False;  //disable manual saving when remote is on
   tmrADIF.Interval      := 250;    //rate to read qsos from UDP (msec)
-  if run and FileExists(ExtractWord(1,path,[' '])) then
-    dmUtils.RunOnBackground(AnsiQuotedStr(path, '"'))
+  if run and dmUtils.CommandExists(path) then
+    dmUtils.RunProgram(path, [])
 end;
 
 
@@ -7844,18 +7852,6 @@ Begin
      old_call:='';
      old_adif:=adif; // to prevent ChangeDXCC going True on qso save (a sort of fix ??? hooo...)
      btnSave.Click;
-end;
-
-procedure TfrmNewQSO.onExcept(Sender: TObject; E: Exception);
-begin
-  with TfrmException.Create(self) do
-  try
-    memErrorMessage.Lines.Add('Error in ' + E.UnitName);
-    memErrorMessage.Lines.Add(E.Message);
-    ShowModal
-  finally
-    Free
-  end
 end;
 
 procedure TfrmNewQSO.DisplayCoordinates(latitude, Longitude : Currency);

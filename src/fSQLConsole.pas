@@ -87,12 +87,33 @@ begin
   LoadSQLCommands
 end;
 
+//statements that give a result set; everything else is executed
+function ReturnsRows(const Sql : String) : Boolean;
+var
+  s : String;
+  i : Integer;
+begin
+  s := UpperCase(TrimLeft(Sql));
+  //a leading "(" as in (select ...) union (select ...)
+  while (s <> '') and (s[1] = '(') do
+    s := TrimLeft(Copy(s, 2, Length(s)));
+  i := 1;
+  while (i <= Length(s)) and (s[i] in ['A'..'Z']) do
+    Inc(i);
+  s := Copy(s, 1, i - 1);
+  Result := (s = 'SELECT') or (s = 'SHOW') or (s = 'DESCRIBE') or (s = 'DESC') or
+            (s = 'EXPLAIN') or (s = 'WITH') or (s = 'PRAGMA') or (s = 'VALUES') or
+            (s = 'CHECK') or (s = 'ANALYZE')
+end;
+
 procedure TfrmSQLConsole.acExecuteExecute(Sender: TObject);
 var
-  err : Boolean = False;
-  t   : TDateTime;
+  err  : Boolean = False;
+  rows : Boolean = False;
+  t    : TDateTime;
   h,m,s,ms : Word;
 begin
+  t := now; //set before anything can fail, the time below is shown anyway
   try
     dmData.qSQLConsole.Close;
     mSQL.Text := trim(mSQL.Text);
@@ -104,24 +125,27 @@ begin
     if dmData.trSQLConsole.Active then
       dmData.trSQLConsole.Rollback;
     dmData.trSQLConsole.StartTransaction;
-    t := now;
-    if (Pos('UPDATE',UpperCase(mSQL.Text)) > 0) or (Pos('DELETE',UpperCase(mSQL.Text)) > 0) or
-       (Pos('REPAIR TABLE',UpperCase(mSQL.Text))>0) or (Pos('OPTIMIZE TABLE',UpperCase(mSQL.Text))>0) or
-       (Pos('DROP',UpperCase(mSQL.Text))>0) or (Pos('TRUNCATE',UpperCase(mSQL.Text))>0) or
-       (Pos('CREATE',UpperCase(mSQL.Text))>0) then
-      dmData.qSQLConsole.ExecSQL
-    else
+    //by the first word: a SELECT with "update" in a value or a column called
+    //"deleted" used to be run as a command and showed nothing
+    rows := ReturnsRows(mSQL.Text);
+    if rows then
       dmData.qSQLConsole.Open
+    else
+      dmData.qSQLConsole.ExecSQL
   except
     on E : exception do
     begin
+      err := True;
       Application.MessageBox(PChar('SQL error:'+E.Message),'Error ...',mb_ok + mb_IconError);
-      dmData.trSQLConsole.Rollback
+      if dmData.trSQLConsole.Active then
+        dmData.trSQLConsole.Rollback
     end
   end;
-  if not err then
+  //a commit closes the dataset of its transaction, so a result stays in an
+  //open read transaction until the next command or until the window closes
+  if not (err or rows) then
     dmData.trSQLConsole.Commit;
-  t := t - now;
+  t := now - t;
   DecodeTime(t,h,m,s,ms);
   lblTime.Caption := 'It takes about '+IntToStr(m)+' minutes '+IntToStr(s)+ 'seconds '+
                      IntToStr(ms)+' milliseconds'
@@ -203,6 +227,8 @@ procedure TfrmSQLConsole.FormClose(Sender: TObject;
   var CloseAction: TCloseAction);
 begin
   dmData.qSQLConsole.Close;
+  if dmData.trSQLConsole.Active then
+    dmData.trSQLConsole.Rollback;
   dmUtils.SaveWindowPos(frmSQLConsole);
   SaveSQLCommands
 end;
@@ -279,8 +305,10 @@ procedure TfrmSQLConsole.LoadSQLCommands;
 var
   i : Integer = 0;
 begin
+  //a line end would break the ini file: stored as TAB, which SQL reads as
+  //white space as well
   for i:=1 to 50 do
-    aSQL[i] := trim(cqrini.ReadString('SQLConsole',IntToStr(i),''));
+    aSQL[i] := trim(StringReplace(cqrini.ReadString('SQLConsole',IntToStr(i),''),#9,LineEnding,[rfReplaceAll]));
   mSQL.Text := aSQL[1];
   aSQLPos   := 1
 end;
@@ -290,7 +318,8 @@ var
   i : Integer = 0;
 begin
   for i:=1 to 50 do
-    cqrini.WriteString('SQLConsole',IntToStr(i),aSQL[i]);
+    cqrini.WriteString('SQLConsole',IntToStr(i),
+      StringReplace(StringReplace(aSQL[i],#13#10,#9,[rfReplaceAll]),#10,#9,[rfReplaceAll]));
   cqrini.SaveToDisk
 end;
 

@@ -1,9 +1,10 @@
 program cqrlog;
 
 {$mode objfpc}{$H+}
+{$IFDEF WINDOWS}{$APPTYPE GUI}{$ENDIF}
 uses
   uQtWorkaround,
-  cmem,cthreads,uScrollBars,
+  {$IFDEF UNIX}cmem,cthreads,{$ENDIF}{$IFDEF WINDOWS}uWinStdIO,{$ENDIF}uScrollBars,
   Interfaces, // this includes the LCL widgetset
   Forms, sysutils, Classes, fMain, fPreferences, dUtils, fNewQSO, dialogs,
   fChangeLocator, fChangeOperator, dData, dDXCC, fMarkQSL, fDXCCStat, fSort,
@@ -12,10 +13,10 @@ uses
   fFreq, fChangeFreq, fAdifImport, fSplash, fSearch, fQTHProfiles,
   fNewQTHProfile, fEnterFreq, fExportProgress, fNewDXCluster, fDXCluster,
   fDXClusterList, dDXCluster, fWorking, fSerialPort, fQSLMgr, fSendSpot,
-  fQSODetails, fUpgrade, fWAZITUStat, fIOTAStat, fClubSettings, fLoadClub,
+  fQSODetails, fWAZITUStat, fIOTAStat, fClubSettings, fLoadClub,
   fRefCall, fGraphStat, fBandMap, fBandMapWatch, fLongNote, fDatabaseUpdate,
   fExLabelPrint, fImportLoTWWeb, fLoTWExport, fGroupEdit, fDefaultFreq,
-  fCustomStat, fKeyTexts, fCWType, fSplitSettings, MemDSLaz, SDFLaz,
+  fKeyTexts, fCWType, fSplitSettings, MemDSLaz, SDFLaz,
   turbopoweripro, fShowStations, uMyIni, fPropagation, fSQLConsole,
   fCallAttachment, fEditDetails, fQSLViewer, fCWKeys, fSCP, fDBConnect, fNewLog,
   fRebuildMembStat, uVersion, fAbout, fChangelog, fBigSquareStat, feQSLDownload,
@@ -26,22 +27,47 @@ uses
   fNewCommentToCall, fFindCommentToCall, frExportPref, fExportPref,
   fWorkedGrids, fPropDK0WCY, fRemind, fContest, fMonWsjtx, fXfldigi,
   dMembership, dSatellite, dSqlUserData, dSqlUpload, dSqlQsl, dSqlRef, dSqlImpExp, dSqlStat, dSqlQso, dSqlSchema, uRigControl, uRotControl, azidis3, aziloc, fDOKStat,
-  fCabrilloExport, uDbUtils, dQTHProfile, uConnectionInfo, znacmech, gline2, uDebugLog,
+  fCabrilloExport, uDbUtils, dQTHProfile, uConnectionInfo, gline2, uDebugLog,
   fDbSqlSel, fProgress, fDbError, fCountyStat, uBandMapStore, fBandMapGfx,
   uVersionCheck, fNewVersion;
 var
   Splash : TfrmSplash;
 
-{$IFDEF WINDOWS}{$R cqrlog.rc}{$ENDIF}
-
 {$R *.res}
 
 begin
+  //Numbers and dates go into SQL, ADIF and the hamlib protocol as text, so the
+  //separators must not follow the user's locale (Windows loads it; on Unix
+  //these are the FPC defaults already). ShortDateFormat is set in dData.
+  FormatSettings.DecimalSeparator  := '.';
+  FormatSettings.ThousandSeparator := ',';
+  FormatSettings.DateSeparator     := '-';
+  FormatSettings.TimeSeparator     := ':';
+  FormatSettings.ShortTimeFormat   := 'hh:nn';
+  FormatSettings.LongTimeFormat    := 'hh:nn:ss';
+
+  Application.CaseSensitiveOptions:=False;
+
+  {$IFDEF WINDOWS}
+  //a GUI exe has no stdout, in no thread; every Writeln would fail with I/O
+  //error 103 (see uWinStdIO). --debug output goes to a file in the config
+  //dir, otherwise nowhere
+  if not IsConsole then
+  begin
+    if Application.HasOption('debug') then
+    begin
+      ForceDirectories(GetAppConfigDir(False));
+      RedirectStdIO(GetAppConfigDir(False)+'cqrlog-console.log')
+    end
+    else
+      RedirectStdIO('')
+  end;
+  {$ENDIF}
+
   // Fix default BidiMode
   // see http://bugs.freepascal.org/view.php?id=22044
   Application.BidiMode:= bdLeftToRight;
 
-  Application.CaseSensitiveOptions:=False;
   if ((Application.HasOption('v','version')) or (Application.HasOption('h','help'))) then
      Begin
         Writeln('Cqrlog Ver:',cVERSION,' Date:',cBUILD_DATE);
@@ -73,7 +99,6 @@ begin
   application.ProcessMessages;
   Splash.Update;
   application.ProcessMessages;
-  Sleep(500);
   Application.CreateForm(TfrmNewQSO, frmNewQSO);
   Application.CreateForm(TdmSqlUserData, dmSqlUserData);
   Application.CreateForm(TdmSqlUpload, dmSqlUpload);
@@ -114,7 +139,6 @@ begin
 
   Splash.Update;
   application.ProcessMessages;
-  sleep(800);
   Splash.close;
   Splash.Release;
   Application.Run;

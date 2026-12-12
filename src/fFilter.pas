@@ -192,6 +192,27 @@ var
   i         : Integer = 0;
   Mask      : String = '';
   sDate     : String = '';
+  cont      : String = '';
+  n1, n2    : String;
+
+  //a number typed into the filter goes into the SQL as it is; "14,025" or a
+  //letter made Open fail with the grid already closed
+  function SqlNumber(Edit : TEdit; out Value : String) : Boolean;
+  var
+    f  : Double;
+    fs : TFormatSettings;
+  begin
+    fs := DefaultFormatSettings;
+    fs.DecimalSeparator := '.';
+    Value  := StringReplace(Trim(Edit.Text), ',', '.', []);
+    Result := TryStrToFloat(Value, f, fs);
+    if not Result then
+    begin
+      Application.MessageBox(PChar('"'+Edit.Text+'" is not a number!'),'Error ...',mb_ok+mb_IconError);
+      Edit.SetFocus
+    end
+  end;
+
 begin
   if chkRemember.Checked then saveFilter(dmData.HomeDir + C_FILTER_LAST_SETTINGS_FILE_NAME);
   //if empty date-to make it as today. NOTE that empty calendar.Text is not empty string, but Date is =0!
@@ -202,22 +223,25 @@ begin
                                 begin
                                   if rbExactlyCall.Checked then   tmp := ' (callsign = ' + QuotedStr(edtCallSign.Text)+') AND'
                                   else
-                                    tmp := ' (callsign LIKE ''%' + edtCallSign.Text + '%'') AND';
+                                    tmp := ' (callsign LIKE ' + QuotedStr('%' + edtCallSign.Text + '%') + ') AND';
                                 end;
 
   if (edtDXCC.Text <> '') then tmp := tmp + ' (dxcc_ref = '+ QuotedStr(edtDXCC.Text)+') AND';
 
   if   ((edtFreqFrom.Text <> '')
-   and (edtFreqTo.Text <> ''))     then tmp := tmp + ' (freq >= ' + edtFreqFrom.Text + ') AND '+
-                                                     ' (freq <= ' + edtFreqTo.Text + ') AND';
+   and (edtFreqTo.Text <> ''))     then
+  begin
+    if not (SqlNumber(edtFreqFrom, n1) and SqlNumber(edtFreqTo, n2)) then exit;
+    tmp := tmp + ' (freq >= ' + n1 + ') AND '+ ' (freq <= ' + n2 + ') AND'
+  end;
 
   if (cmbMode.Text <> '') then   tmp := tmp + ' (mode = ' + QuotedStr(cmbMode.Text)+') AND';
 
   if ( cmbContestName.Text <> '') then
                                       begin
                                         if cbIncConName.Checked then
-                                           tmp := tmp + ' (UPPER(contestname) LIKE ''%' +
-                                                         upcase(cmbContestName.Text) + '%'') AND'
+                                           tmp := tmp + ' (UPPER(contestname) LIKE ' + QuotedStr('%' +
+                                                         upcase(cmbContestName.Text) + '%') + ') AND'
                                           else
                                            tmp := tmp + ' (UPPER(contestname) = ' +
                                                         QuotedStr(upcase(cmbContestName.Text))+') AND';
@@ -241,14 +265,14 @@ begin
                                     if rbExactlyLoc.Checked then
                                       tmp := tmp + ' (loc = ' + QuotedStr(edtLocator.Text)+') AND'
                                     else
-                                      tmp := tmp + ' (loc LIKE ''%' + edtLocator.Text + '%'') AND';
+                                      tmp := tmp + ' (loc LIKE ' + QuotedStr('%' + edtLocator.Text + '%') + ') AND';
                                   end;
   if (edtQTH.Text <> '') then
                                   begin
                                     if rbExactlyQth.Checked then
                                       tmp := tmp + ' (qth = ' + QuotedStr(edtQTH.Text)+') AND'
                                     else
-                                      tmp := tmp + ' (qth LIKE ''%' + edtQTH.Text + '%'') AND';
+                                      tmp := tmp + ' (qth LIKE ' + QuotedStr('%' + edtQTH.Text + '%') + ') AND';
                                   end;
 
   if (edtQSLVia.Text <> '') then  tmp := tmp + ' (qsl_via = ' + QuotedStr(edtQSLVia.Text)+') AND';
@@ -256,7 +280,7 @@ begin
   if (cmbQSL_S.Text <> '') then
                                   begin
                                     if cmbQSL_S.Text = 'S' then
-                                      tmp := tmp + ' (qsl_s LIKE ''%' + cmbQSL_S.Text + '%'') AND'
+                                      tmp := tmp + ' (qsl_s LIKE ' + QuotedStr('%' + cmbQSL_S.Text + '%') + ') AND'
                                     else
                                      begin
                                       if cmbQSL_S.Text = 'Empty' then
@@ -277,14 +301,14 @@ begin
                                     if rbExactlyIOTA.Checked then
                                       tmp := tmp + ' (iota = ' + QuotedStr(edtIOTA.Text)+') AND'
                                      else
-                                      tmp := tmp + ' (iota LIKE ''%' + edtIOTA.Text + '%'') AND';
+                                      tmp := tmp + ' (iota LIKE ' + QuotedStr('%' + edtIOTA.Text + '%') + ') AND';
                                   end;
   if (edtDarcDok.Text <> '') then
                                 begin
                                   if rbExactlyDarcDok.Checked then
                                     tmp := tmp + ' (dok = ' + QuotedStr(edtDarcDok.Text)+') AND'
                                    else
-                                    tmp := tmp + ' (dok LIKE ''%' + edtDarcDok.Text + '%'') AND';
+                                    tmp := tmp + ' (dok LIKE ' + QuotedStr('%' + edtDarcDok.Text + '%') + ') AND';
                                 end;
 
 
@@ -297,33 +321,41 @@ begin
                                     if rbExactlyRem.Checked then
                                       tmp := tmp + ' (remarks = ' + QuotedStr(edtRemarks.Text)+') AND'
                                      else
-                                      tmp := tmp + ' (remarks LIKE ''%' + edtRemarks.Text + '%'') AND';
+                                      tmp := tmp + ' (remarks LIKE ' + QuotedStr('%' + edtRemarks.Text + '%') + ') AND';
                                   end;
   if (edtDiplom.Text <> '') then
                                   begin
                                     if rbExactlyDiplom.Checked then
                                       tmp := tmp + ' (award = ' + QuotedStr(edtDiplom.Text)+') AND'
                                      else
-                                      tmp := tmp + ' (award LIKE ''%' + edtDiplom.Text + '%'') AND';
+                                      tmp := tmp + ' (award LIKE ' + QuotedStr('%' + edtDiplom.Text + '%') + ') AND';
                                   end;
   if (edtMyLoc.Text <> '') then
                                   begin
                                     if rbExactlyMyLoc.Checked then
                                       tmp := tmp + ' (my_loc = ' + QuotedStr(edtMyLoc.Text)+') AND'
                                      else
-                                      tmp := tmp + ' (my_loc LIKE ''%' + edtMyLoc.Text + '%'') AND';
+                                      tmp := tmp + ' (my_loc LIKE ' + QuotedStr('%' + edtMyLoc.Text + '%') + ') AND';
                                   end;
 
-  if (edtWAZ.Text <> '') then  tmp := tmp + ' (waz = ' + edtWAZ.Text + ') AND';
+  if (edtWAZ.Text <> '') then
+  begin
+    if not SqlNumber(edtWAZ, n1) then exit;
+    tmp := tmp + ' (waz = ' + n1 + ') AND'
+  end;
 
-  if (edtITU.Text <> '') then tmp := tmp + ' (itu = ' + edtITU.Text + ') AND';
+  if (edtITU.Text <> '') then
+  begin
+    if not SqlNumber(edtITU, n1) then exit;
+    tmp := tmp + ' (itu = ' + n1 + ') AND'
+  end;
 
   if (edtCounty.Text <> '') then
                                   begin
                                     if rbExactlyCounty.Checked then
                                       tmp := tmp + ' (county = ' + QuotedStr(edtCounty.Text)+') AND'
                                      else
-                                      tmp := tmp + ' (county LIKE ''%' + edtCounty.Text + '%'') AND';
+                                      tmp := tmp + ' (county LIKE ' + QuotedStr('%' + edtCounty.Text + '%') + ') AND';
                                   end;
 
   if edtState.Text <> '' then tmp := tmp + ' (state = ' + QuotedStr(edtState.Text)+') AND';
@@ -353,8 +385,16 @@ begin
                                     begin
                                       SetLength(p,0);
                                       p := dmUtils.Explode(';',edtCont.Text);
+                                      //one IN group: a bare OR chain broke the AND precedence
+                                      cont := '';
                                       for i:=0 to Length(p)-1 do
-                                        tmp := tmp + ' (cont = '+QuotedStr(p[i])+') OR'
+                                        if Trim(p[i]) <> '' then
+                                        begin
+                                          if cont <> '' then cont := cont + ',';
+                                          cont := cont + QuotedStr(Trim(p[i]))
+                                        end;
+                                      if cont <> '' then
+                                        tmp := tmp + ' (cont IN ('+cont+')) AND'
                                     end
                                     else
                                       tmp := tmp + ' (cont = '+QuotedStr(edtCont.Text)+') AND'
@@ -376,25 +416,31 @@ begin
                                       tmp := tmp + ' (eqsl_qsl_rcvd <> '+QuotedStr('E')+') AND'
                                   end;
 
-  if ((edtPwrFrom.Text <> '') and (edtPwrTo.Text <> '')) then  tmp := tmp + ' (pwr >= ' + edtPwrFrom.Text + ') AND '+
-                                                                            ' (pwr <= ' + edtPwrTo.Text + ') AND';
+  if ((edtPwrFrom.Text <> '') and (edtPwrTo.Text <> '')) then
+  begin
+    if not (SqlNumber(edtPwrFrom, n1) and SqlNumber(edtPwrTo, n2)) then exit;
+    tmp := tmp + ' (pwr >= ' + n1 + ') AND '+ ' (pwr <= ' + n2 + ') AND'
+  end;
 
   if (cmbPropMode.Text <> '') then
                                   begin
                                     if rbExactlyPropMode.Checked then
                                       tmp := tmp + ' (prop_mode = ' + QuotedStr(cmbPropMode.Text)+') AND'
                                     else
-                                      tmp := tmp + ' (prop_mode LIKE ''%' + cmbPropMode.Text + '%'') AND';
+                                      tmp := tmp + ' (prop_mode LIKE ' + QuotedStr('%' + cmbPropMode.Text + '%') + ') AND';
                                   end;
   if (cmbSatName.Text <> '') then
                                   begin
                                     if rbExactlySatName.Checked then
                                       tmp := tmp + ' (satellite = ' + QuotedStr(cmbSatName.Text)+') AND'
                                     else
-                                      tmp := tmp + ' (satellite LIKE ''%' + cmbSatName.Text + '%'') AND';
+                                      tmp := tmp + ' (satellite LIKE ' + QuotedStr('%' + cmbSatName.Text + '%') + ') AND';
                                   end;
 
-  if cmbMembers.ItemIndex >0 then tmp := tmp + ' (club_nr'+IntToStr(cmbMembers.ItemIndex)+' <> '+
+  //the item starts with the club number; the list index differs from it
+  //when a club is not set (club 2 only was index 1, so club_nr1)
+  if cmbMembers.ItemIndex >0 then tmp := tmp + ' (club_nr'+
+                                               Copy(cmbMembers.Text,1,Pos(';',cmbMembers.Text)-1)+' <> '+
                                                QuotedStr('')+') AND';
 
   if (tmp <> '') then
@@ -501,6 +547,8 @@ begin
   dmUtils.InsertQSL_R(cmbQSL_R);
   cmbQSL_R.Items.Add('Empty');
 
+  //btClearClick calls FormShow again; the list was appended a second time
+  cmbMembers.Items.Clear;
   cmbMembers.Items.Add('');
   if dmMembership.Club1.Name <> '' then
     cmbMembers.Items.Add('1;'+dmMembership.Club1.Name+';'+dmMembership.Club1.LongName);
@@ -794,6 +842,7 @@ begin
       filini.WriteBool('remarks','exactly',rbExactlyRem.Checked);
       filini.WriteString('award','award',edtDiplom.Text);
       filini.WriteString('darc_dok','darc_dok',edtDarcDok.Text);
+      filini.WriteBool('darc_dok','exactly',rbExactlyDarcDok.Checked);
       filini.Writebool('award','exactly',rbExactlyDiplom.Checked);
       filini.WriteString('myloc','myloc',edtMyLoc.Text);
       filini.WriteBool('myloc','exactly',rbExactlyMyLoc.Checked);
@@ -854,7 +903,8 @@ var
       edtDiplom.Text          := filini.ReadString('award','award','');
       rbIncludeDiplom.Checked := not filini.Readbool('award','exactly',True);
       edtDarcDok.Text         := filini.ReadString('darc_dok','darc_dok','');
-      rbExactlyDarcDok.Checked:= not filini.Readbool('darc_dok','exactly',True);
+      rbIncludeDarcDok.Checked:= not filini.Readbool('darc_dok','exactly',True);
+      rbExactlyDarcDok.Checked:= not rbIncludeDarcDok.Checked;
       edtMyLoc.Text           := filini.ReadString('myloc','myloc','');
       rbIncludeMyLoc.Checked  := not filini.ReadBool('myloc','exactly',True);
       edtWAZ.Text             := filini.ReadString('waz','waz','');

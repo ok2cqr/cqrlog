@@ -85,8 +85,8 @@ begin
   try
     HTTP.ProxyHost := FProxyHost;
     HTTP.ProxyPort := FProxyPort;
-    HTTP.UserName  := FProxyUser;
-    HTTP.Password  := FProxyPass;
+    HTTP.ProxyUser := FProxyUser;
+    HTTP.ProxyPass := FProxyPass;
     HTTP.UserAgent := 'CQRLOG/' + cVERSION;
     HTTP.Timeout   := TIMEOUT_MS;
     HTTP.Sock.ConnectionTimeout := TIMEOUT_MS;

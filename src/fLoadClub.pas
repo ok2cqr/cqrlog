@@ -55,7 +55,7 @@ var
 implementation
 {$R *.lfm}
 
-uses dUtils, dData, uMyIni, dMembership, dSqlRef;
+uses dUtils, dData, uMyIni, dMembership, dSqlRef, uSqlDialect;
 
 { TfrmLoadClub }
 
@@ -136,7 +136,7 @@ begin
   if IOResult <> 0 then
   begin
     mLoad.Lines.Add('Can not open source file ' + SourceFile + ' for reading!');
-    CloseFile(sF);
+    //not CloseFile: the file is not open and closing it raised
     exit
   end;
 
@@ -291,7 +291,7 @@ begin
   if IOResult <> 0 then
   begin
     mLoad.Lines.Add('Can not open source file ' + SourceFile + ' for reading!');
-    CloseFile(sF);
+    //not CloseFile: the file is not open and closing it raised
     exit
   end;
   readln(sF,tmp); //head
@@ -307,7 +307,7 @@ begin
   Application.ProcessMessages;
   try try
     dmData.trQ.StartTransaction;
-    dmData.Q.SQL.Text:= 'TRUNCATE zipcode'+IntToStr(ZipNR);
+    dmData.Q.SQL.Text:= TruncateTable('zipcode'+IntToStr(ZipNR));
     if dmData.DebugLevel >=1 then Writeln(dmData.Q.SQL.Text);
     dmData.Q.ExecSQL;
     while not Eof(sF) do
@@ -315,6 +315,9 @@ begin
       inc(num);
       Readln(sF,tmp);
       data   := dmUtils.Explode(';',tmp);
+      //an empty or broken line (no ";") has no second field
+      if Length(data) < 2 then
+        Continue;
       if values <> '' then
         values := values + ',';
       values := values + '('+QuotedStr(data[0])+','+QuotedStr(data[1])+')';

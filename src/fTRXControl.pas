@@ -86,6 +86,7 @@ type
     procedure btnMemWriClick(Sender : TObject);
     procedure btnMemDwnClick(Sender : TObject);
     procedure btnMemUpClick(Sender : TObject);
+    procedure btnBandClick(Sender : TObject);
     procedure btnVFOAClick(Sender : TObject);
     procedure btnVFOBClick(Sender : TObject);
     procedure btPoffClick(Sender : TObject);
@@ -108,18 +109,6 @@ type
     procedure FormKeyDown(Sender : TObject; var Key : Word; Shift : TShiftState);
     procedure FormKeyUp(Sender : TObject; var Key : Word; Shift : TShiftState);
     procedure FormShow(Sender : TObject);
-    procedure btn10mClick(Sender : TObject);
-    procedure btn12mClick(Sender : TObject);
-    procedure btn15mClick(Sender : TObject);
-    procedure btn160mClick(Sender : TObject);
-    procedure btn17mClick(Sender : TObject);
-    procedure btn20mClick(Sender : TObject);
-    procedure btn2mClick(Sender : TObject);
-    procedure btn30mClick(Sender : TObject);
-    procedure btn40mClick(Sender : TObject);
-    procedure btn6mClick(Sender : TObject);
-    procedure btn70cmClick(Sender : TObject);
-    procedure btn80mClick(Sender : TObject);
     procedure btnAMClick(Sender : TObject);
     procedure btnCWClick(Sender : TObject);
     procedure btnFMClick(Sender : TObject);
@@ -436,160 +425,19 @@ begin
   MouseWheelUsed := False;
 end;
 
-procedure TfrmTRXControl.btn10mClick(Sender : TObject);
+//one handler for the 12 band buttons; Tag is the band index of
+//GetFreqFromModeBand (0 = 160m ... 11 = 70cm), set in the .lfm
+procedure TfrmTRXControl.btnBandClick(Sender : TObject);
 var
   freq : String = '';
   mode : String = '';
 begin
   ClearBandButtonsColor;
   mode := GetActualMode;
-  freq := GetFreqFromModeBand(8, mode);
+  freq := GetFreqFromModeBand((Sender as TButton).Tag, mode);
   SetModeFreq(mode, freq);
-  SetButtonActive(btn10m, True);
-  frmTRXControl.edtMemNr.Text := ''; //clear memo nr display if any text from last M push
-end;
-
-procedure TfrmTRXControl.btn12mClick(Sender : TObject);
-var
-  freq : String = '';
-  mode : String = '';
-begin
-  ClearBandButtonsColor;
-  mode := GetActualMode;
-  freq := GetFreqFromModeBand(7, mode);
-  SetModeFreq(mode, freq);
-  SetButtonActive(btn12m, True);
-  frmTRXControl.edtMemNr.Text := ''; //clear memo nr display if any text from last M push
-end;
-
-procedure TfrmTRXControl.btn15mClick(Sender : TObject);
-var
-  freq : String = '';
-  mode : String = '';
-begin
-  ClearBandButtonsColor;
-  mode := GetActualMode;
-  freq := GetFreqFromModeBand(6, mode);
-  SetModeFreq(mode, freq);
-  SetButtonActive(btn15m, True);
-  frmTRXControl.edtMemNr.Text := ''; //clear memo nr display if any text from last M push
-end;
-
-procedure TfrmTRXControl.btn160mClick(Sender : TObject);
-var
-  freq : String = '';
-  mode : String = '';
-begin
-  ClearBandButtonsColor;
-  mode := GetActualMode;
-  freq := GetFreqFromModeBand(0, mode);
-  SetModeFreq(mode, freq);
-  SetButtonActive(btn160m, True);
-  frmTRXControl.edtMemNr.Text := ''; //clear memo nr display if any text from last M push
-end;
-
-procedure TfrmTRXControl.btn17mClick(Sender : TObject);
-var
-  freq : String = '';
-  mode : String = '';
-begin
-  ClearBandButtonsColor;
-  mode := GetActualMode;
-  freq := GetFreqFromModeBand(5, mode);
-  SetModeFreq(mode, freq);
-  SetButtonActive(btn17m, True);
-  frmTRXControl.edtMemNr.Text := ''; //clear memo nr display if any text from last M push
-end;
-
-procedure TfrmTRXControl.btn20mClick(Sender : TObject);
-var
-  freq : String = '';
-  mode : String = '';
-begin
-  ClearBandButtonsColor;
-  mode := GetActualMode;
-  freq := GetFreqFromModeBand(4, mode);
-  SetModeFreq(mode, freq);
-  SetButtonActive(btn20m, True);
-  frmTRXControl.edtMemNr.Text := ''; //clear memo nr display if any text from last M push
-end;
-
-procedure TfrmTRXControl.btn2mClick(Sender : TObject);
-var
-  freq : String = '';
-  mode : String = '';
-begin
-  ClearBandButtonsColor;
-  mode := GetActualMode;
-  freq := GetFreqFromModeBand(10, mode);
-  SetModeFreq(mode, freq);
-  SetButtonActive(btn2m, True);
-  frmTRXControl.edtMemNr.Text := ''; //clear memo nr display if any text from last M push
-end;
-
-procedure TfrmTRXControl.btn30mClick(Sender : TObject);
-var
-  freq : String = '';
-  mode : String = '';
-begin
-  ClearBandButtonsColor;
-  mode := GetActualMode;
-  freq := GetFreqFromModeBand(3, mode);
-  SetModeFreq(mode, freq);
-  SetButtonActive(btn30m, True);
-  frmTRXControl.edtMemNr.Text := ''; //clear memo nr display if any text from last M push
-end;
-
-procedure TfrmTRXControl.btn40mClick(Sender : TObject);
-var
-  freq : String = '';
-  mode : String = '';
-begin
-  ClearBandButtonsColor;
-  mode := GetActualMode;
-  freq := GetFreqFromModeBand(2, mode);
-  SetModeFreq(mode, freq);
-  SetButtonActive(btn40m, True);
-  frmTRXControl.edtMemNr.Text := ''; //clear memo nr display if any text from last M push
-end;
-
-procedure TfrmTRXControl.btn6mClick(Sender : TObject);
-var
-  freq : String = '';
-  mode : String = '';
-begin
-  ClearBandButtonsColor;
-  mode := GetActualMode;
-  freq := GetFreqFromModeBand(9, mode);
-  SetModeFreq(mode, freq);
-  SetButtonActive(btn6m, True);
-  frmTRXControl.edtMemNr.Text := ''; //clear memo nr display if any text from last M push
-end;
-
-procedure TfrmTRXControl.btn70cmClick(Sender : TObject);
-var
-  freq : String = '';
-  mode : String = '';
-begin
-  ClearBandButtonsColor;
-  mode := GetActualMode;
-  freq := GetFreqFromModeBand(11, mode);
-  SetModeFreq(mode, freq);
-  SetButtonActive(btn70cm, True);
-  frmTRXControl.edtMemNr.Text := ''; //clear memo nr display if any text from last M push
-end;
-
-procedure TfrmTRXControl.btn80mClick(Sender : TObject);
-var
-  freq : String = '';
-  mode : String = '';
-begin
-  ClearBandButtonsColor;
-  mode := GetActualMode;
-  freq := GetFreqFromModeBand(1, mode);
-  SetModeFreq(mode, freq);
-  SetButtonActive(btn80m, True);
-  frmTRXControl.edtMemNr.Text := ''; //clear memo nr display if any text from last M push
+  SetButtonActive(Sender as TButton, True);
+  edtMemNr.Text := '' //clear memo nr display if any text from last M push
 end;
 
 procedure TfrmTRXControl.btnVFOAClick(Sender : TObject);
@@ -785,7 +633,9 @@ var
   Dfreq : Double;
 
 begin
-  Dfreq := 0;
+  //no radio when rigctld could not be started or reached
+  if not Assigned(radio) then
+    exit;
   Dfreq := radio.GetFreqkHz;
   if Dfreq > 0 then
   begin
@@ -1067,10 +917,9 @@ var
 begin
   tmrRadio.Enabled := False;
 
+  //TRigControl.Destroy waits until its rigctld exits, so a new one can bind the port
   if Assigned(radio) then FreeAndNil(radio);
 
-  Application.ProcessMessages;
-  Sleep(500);
   Application.ProcessMessages;
 
   if not TryStrToInt(cqrini.ReadString('TRX' + RigInUse, dmUtils.PlatformKey('model'), ''), id) then
@@ -1550,7 +1399,7 @@ end;
 
 procedure TfrmTRXControl.ClearRIT;
 begin
-  if (lblFreq.Caption = empty_freq) then
+  if (lblFreq.Caption = empty_freq) or not Assigned(radio) then
     exit;
   radio.ClearRit;
   radio.ClearXit;   //this clears Xit too

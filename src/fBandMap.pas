@@ -323,14 +323,28 @@ end;
 procedure TfrmBandMap.BandMapDbClick(where:longint;mb:TmouseButton;ms:TShiftState);
 var
   i : Integer=0;
+  Call, Mode : String;
+  Freq : Currency = 0;
 begin
   if (where>=0) and (where <= MAX_ITEMS-1) then
   begin
     if dmData.DebugLevel>=1 then Writeln('Clicked to:',where);
-    i := GetIndexFromPosition(where);
+    //a copy under the lock: the band map thread may rearrange the items
+    EnterCriticalSection(BandMapCrit);
+    try
+      i := GetIndexFromPosition(where);
+      if i > 0 then
+      begin
+        Call := BandMapItems[i].Call;
+        Mode := BandMapItems[i].Mode;
+        Freq := BandMapItems[i].Freq
+      end
+    finally
+      LeaveCriticalSection(BandMapCrit)
+    end;
     if dmData.DebugLevel>=1 then Writeln('Array pos: ',i);
     if i=0 then exit;
-    EmitBandMapClick(Self,BandMapItems[i].Call,BandMapItems[i].Mode,BandMapItems[i].Freq)
+    EmitBandMapClick(Self,Call,Mode,Freq)
   end;
 
   if dmData.DebugLevel>=1 then
@@ -497,13 +511,21 @@ begin
         end
       end;
 
+      //BandMapItems is shared with the main thread (double click, clear, save,
+      //load): every change here holds BandMapCrit -- but not the log query
+      //and not Synchronize, which waits for the main thread
       for y:=0 to Length(AddArray)-1 do
       begin
-        p := ItemExists(AddArray[y].call,AddArray[y].band,AddArray[y].mode);
-        if dmData.DebugLevel>=1 then Writeln('Deleted data on position:',p);
-        if p>0 then
-        begin
-          DeleteFromArray(p)
+        EnterCriticalSection(frmBandMap.BandMapCrit);
+        try
+          p := ItemExists(AddArray[y].call,AddArray[y].band,AddArray[y].mode);
+          if dmData.DebugLevel>=1 then Writeln('Deleted data on position:',p);
+          if p>0 then
+          begin
+            DeleteFromArray(p)
+          end
+        finally
+          LeaveCriticalSection(frmBandMap.BandMapCrit)
         end;
 
         skip := False;
@@ -529,6 +551,8 @@ begin
           Continue;
 
 
+        EnterCriticalSection(frmBandMap.BandMapCrit);
+        try
         i := FindFirstemptyPos;
         if (i>0) then
         begin
@@ -547,10 +571,15 @@ begin
           frmBandMap.BandMapItems[i].isLoTW    := AddArray[y].isLoTW;
           frmBandMap.BandMapItems[i].isEQSL    := AddArray[y].isEQSL;
           frmBandMap.BandMapItems[i].Position  := i
+        end
+        finally
+          LeaveCriticalSection(frmBandMap.BandMapCrit)
         end;
         NewAdded := True
       end;
 
+      EnterCriticalSection(frmBandMap.BandMapCrit);
+      try
       for i:=1 to MAX_ITEMS do
       begin
         for y:=0 to Length(DelArray)-1 do
@@ -589,6 +618,9 @@ begin
         frmBandMap.SortBandMapArray(1,MAX_ITEMS,cqrini.ReadBool('BandMap', 'ReverseOrder', False) );
         NewAdded := False;
         Changed  := True
+      end
+      finally
+        LeaveCriticalSection(frmBandMap.BandMapCrit)
       end;
       if Changed or (iter>3) then
       begin
@@ -788,6 +820,7 @@ var
   i : Integer;
 begin
   AssignFile(f,FileName);
+  EnterCriticalSection(BandMapCrit);
   try
     Rewrite(f);
     for i:=1 to MAX_ITEMS do
@@ -809,6 +842,7 @@ begin
         BandMapItems[i].isEQSL,ITEM_SEP
       )
   finally
+    LeaveCriticalSection(BandMapCrit);
     CloseFile(f)
   end
 end;

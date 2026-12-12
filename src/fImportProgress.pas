@@ -123,6 +123,10 @@ type
     FImportExtra : Boolean;
     FDownloadBytes : Int64;
     FLastShownBytes : Int64;
+    FBands       : TStringList; //LoTW band -> CQRLOG band, filled through SyncLogBand
+    FBandIn, FBandOut : String;
+    procedure SyncLogBand;
+    function  LogBand(const AdifBand : String) : String;
     procedure SyncComment;
     procedure SyncCount;
     procedure SyncCloseForm;
@@ -542,8 +546,8 @@ begin
     HTTP.Sock.OnStatus := @SockCallBack;
     HTTP.ProxyHost := cqrini.ReadString('Program','Proxy','');
     HTTP.ProxyPort := cqrini.ReadString('Program','Port','');
-    HTTP.UserName  := cqrini.ReadString('Program','User','');
-    HTTP.Password  := cqrini.ReadString('Program','Passwd','');
+    HTTP.ProxyUser  := cqrini.ReadString('Program','User','');
+    HTTP.ProxyPass  := cqrini.ReadString('Program','Passwd','');
 
     if HTTP.HTTPMethod('GET', C_CTY_DOWNLOAD_URL) then
     begin
@@ -575,8 +579,8 @@ begin
     HTTP.Sock.OnStatus := @SockCallBack;
     HTTP.ProxyHost := cqrini.ReadString('Program','Proxy','');
     HTTP.ProxyPort := cqrini.ReadString('Program','Port','');
-    HTTP.UserName  := cqrini.ReadString('Program','User','');
-    HTTP.Password  := cqrini.ReadString('Program','Passwd','');
+    HTTP.ProxyUser  := cqrini.ReadString('Program','User','');
+    HTTP.ProxyPass  := cqrini.ReadString('Program','Passwd','');
 
     if HTTP.HTTPMethod('GET', 'https://www.df2et.de/cqrlog/doks.tar.gz') then
     begin
@@ -608,8 +612,8 @@ begin
     HTTP.Sock.OnStatus := @SockCallBack;
     HTTP.ProxyHost := cqrini.ReadString('Program','Proxy','');
     HTTP.ProxyPort := cqrini.ReadString('Program','Port','');
-    HTTP.UserName  := cqrini.ReadString('Program','User','');
-    HTTP.Password  := cqrini.ReadString('Program','Passwd','');
+    HTTP.ProxyUser  := cqrini.ReadString('Program','User','');
+    HTTP.ProxyPass  := cqrini.ReadString('Program','Passwd','');
     if HTTP.HTTPMethod('GET', 'https://www.ok2cqr.com/linux/cqrlog/qslmgr/qslmgr.tar.gz') then
     begin
       http.Document.Seek(0,soBeginning);
@@ -867,8 +871,8 @@ begin
     http.Sock.OnStatus := @NetStatus;
     http.ProxyHost := cqrini.ReadString('Program','Proxy','');
     http.ProxyPort := cqrini.ReadString('Program','Port','');
-    http.UserName  := cqrini.ReadString('Program','User','');
-    http.Password  := cqrini.ReadString('Program','Passwd','');
+    http.ProxyUser  := cqrini.ReadString('Program','User','');
+    http.ProxyPass  := cqrini.ReadString('Program','Passwd','');
     http.MimeType  := 'text/xml';
     http.Protocol  := '1.1';
     if http.HTTPMethod('GET', FForm.LoTWUrl) then
@@ -889,12 +893,35 @@ end;
 
 procedure TLoTWImportThread.Execute;
 begin
+  FBands := TStringList.Create;
   try
     if DownloadReport then
       RunImport
   finally
+    FreeAndNil(FBands);
     Synchronize(@SyncCloseForm)
   end
+end;
+
+//FreqFromBand queries the bands table on MainCon, which belongs to the main
+//thread (see dSqlRef): it runs there, once per band
+procedure TLoTWImportThread.SyncLogBand;
+begin
+  FBandOut := dmUtils.GetBandFromFreq(dmUtils.FreqFromBand(FBandIn,'CW'))
+end;
+
+function TLoTWImportThread.LogBand(const AdifBand : String) : String;
+var
+  i : Integer;
+begin
+  i := FBands.IndexOfName(AdifBand);
+  if i >= 0 then
+    exit(FBands.ValueFromIndex[i]);
+  FBandIn := AdifBand;
+  Synchronize(@SyncLogBand);
+  Result := FBandOut;
+  if AdifBand <> '' then
+    FBands.Values[AdifBand] := Result
 end;
 
 //Match one batch of LoTW records against the log with a SINGLE query.
@@ -1081,7 +1108,7 @@ begin
           //from now on the mode is converted to Cqrmode
           if PosEOR > 0 then
           begin
-            band     := dmUtils.GetBandFromFreq(dmUtils.FreqFromBand(band,'CW'));
+            band     := LogBand(band);
             qsodate  := dmUtils.ADIFDateToDate(qsodate);
             qslrdate := dmUtils.ADIFDateToDate(qslrdate);
             lotwMin  := StrToIntDef(copy(time_on,1,2),0)*60 + StrToIntDef(copy(time_on,3,2),0);
@@ -1347,8 +1374,8 @@ begin
     http.Sock.OnStatus := @NetStatus;
     http.ProxyHost := cqrini.ReadString('Program','Proxy','');
     http.ProxyPort := cqrini.ReadString('Program','Port','');
-    http.UserName  := cqrini.ReadString('Program','User','');
-    http.Password  := cqrini.ReadString('Program','Passwd','');
+    http.ProxyUser  := cqrini.ReadString('Program','User','');
+    http.ProxyPass  := cqrini.ReadString('Program','Passwd','');
     http.MimeType  := 'text/xml';
     http.Protocol  := '1.1';
     if not http.HTTPMethod('GET', FForm.eQSLUrl) then

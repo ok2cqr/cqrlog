@@ -103,8 +103,11 @@ begin
               Close;
               exit
             end
-            else
-              ShowMessage(edtText.Text + ' not found')
+            else begin
+              //falling through ran the search without the filter on the whole log
+              ShowMessage(edtText.Text + ' not found');
+              exit
+            end
           end
           else begin
             sql := sql + ' where qsodate = '+ QuotedStr(edtText.Text);
@@ -120,8 +123,11 @@ begin
               Close;
               exit
             end
-            else
-              ShowMessage(edtText.Text + ' not found')
+            else begin
+              //falling through ran the search without the filter on the whole log
+              ShowMessage(edtText.Text + ' not found');
+              exit
+            end
           end
           else begin
             if chkInclude.Checked then
@@ -140,8 +146,11 @@ begin
               Close;
               exit
             end
-            else
-              ShowMessage(edtText.Text + ' not found')
+            else begin
+              //falling through ran the search without the filter on the whole log
+              ShowMessage(edtText.Text + ' not found');
+              exit
+            end
           end
           else begin
             if chkInclude.Checked then
@@ -160,8 +169,11 @@ begin
               Close;
               exit
             end
-            else
-              ShowMessage(edtText.Text + ' not found')
+            else begin
+              //falling through ran the search without the filter on the whole log
+              ShowMessage(edtText.Text + ' not found');
+              exit
+            end
           end
           else begin
             if chkInclude.Checked then

@@ -7,7 +7,7 @@ interface
 uses
   Classes, SysUtils, FileUtil, LResources, Forms, Controls, Graphics, Dialogs,
   StdCtrls, maskedit, ColorBox, Menus, ExtCtrls, Grids, StrUtils,
-  process, Types, iniFiles, LCLType, ComCtrls, dateutils, BaseUnix;
+  process, Types, iniFiles, LCLType, ComCtrls, dateutils, uFccDownload;
 
 type
 
@@ -98,7 +98,7 @@ type
     procedure tmrFollowTimer(Sender: TObject);
   private
     DPstarted : integer;     //fcc states download process status
-    DProcess: TProcess;
+    FccDownload : TFccDownload;
     tfIn,tfOUT,dupOut: TextFile;
     FccEn        :TStringList;
     procedure AddColorStr(s: string; const col: TColor = clBlack; c:integer =0;r:integer =-1);
@@ -159,10 +159,9 @@ const
 
   C_STATEFILE = 'ctyfiles/fcc_states.tab';
   C_STATE_SOURCE = 'ctyfiles/EN.dat';
-  C_URL = 'ftp://wirelessftp.fcc.gov/pub/uls/complete/l_amat.zip';
+  C_URL = 'https://data.fcc.gov/download/pub/uls/complete/l_amat.zip';
   //C_URL ='http://localhost/l_amat.zip'; //for testing;
   C_MYZIP = 'ctyfiles/l_amat.zip';
-  C_MY_SCRIPT = 'ctyfiles/fcc_get.sh';
 
 //DL7OAP: define type for grid coloring
 type
@@ -216,6 +215,8 @@ var
 
   FCC_Address :String;
   UState : TStringList;
+  //FreqFromBand of the last band/mode: the same for every decode of a period
+  FreqBandKey, FreqBandValue : String;
   URState : TStringList; // runtime found calls=states expecting them occur many times. faster to find.
   //crit : TRTLCriticalSection;
 
@@ -226,20 +227,23 @@ implementation
 
 { TfrmMonWsjtx }
 
-uses fNewQSO, dData, dUtils, dDXCC, fWorkedGrids, uMyIni, dDXCluster,fProgress;
+uses fNewQSO, dData, dUtils, dDXCC, fWorkedGrids, uMyIni, dDXCluster,fProgress, uCallKeyList;
 
 procedure TfrmMonWsjtx.RunVA(Afile: string);
-const
-  cAlert = 'voice_keyer/voice_alert.sh';
 var
    AProcess: TProcess;
+   Alert : String;
 begin
-  if not FileExists(dmData.HomeDir + cAlert) then
+  Alert := dmData.HomeDir + dmUtils.ScriptFile('voice_keyer' + PathDelim + 'voice_alert');
+  if not FileExists(Alert) then
     exit;
-
+  {$IFDEF WINDOWS}
+  dmUtils.RunScript(Alert, [AFile, AlertLine])
+  {$ELSE}
   AProcess := TProcess.Create(nil);
   try
-    AProcess.Executable:=dmData.HomeDir + cAlert;
+    //run as it is (executable, any interpreter)
+    AProcess.Executable:=Alert;
     AProcess.Parameters.Clear;
     AProcess.Parameters.Add(AFile);
     AProcess.Parameters.Add(AlertLine);
@@ -247,7 +251,8 @@ begin
     AProcess.Execute
   finally
     FreeAndNil(Aprocess);
-  end;
+  end
+  {$ENDIF}
 end;
 
 procedure TfrmMonWsjtx.AddXpList(call,loc:string);
@@ -416,6 +421,16 @@ begin
     SaveFormPos('Cq');  //to be same as intial save
   dmUtils.SaveWindowPos(frmMonWsjtx);
 
+  if FccDownload<>nil then
+  begin
+    tmrFCC.Enabled := False;
+    FccDownload.Cancel;
+    FccDownload.WaitFor;
+    FreeAndNil(FccDownload);
+    frmProgress.Hide;
+    DPstarted := 0;
+    CanCloseFCCProcess := True
+  end;
   FreeAndNil(UState);
   FreeAndNil(URState);
   //DoneCriticalsection(crit)
@@ -790,6 +805,7 @@ begin
                 end;
               if LocalDbg then Writeln('loading...');
               UState.LoadFromFile(StateFile);
+              SortByCallKey(UState); //for FindByCallKey in UsCallState
               if LocalDbg then writeln(UState.Count);
              end
            else // no file: inform and ask if load it.uncheck USStete and return
@@ -816,8 +832,7 @@ begin
                 Begin
                   msg := 'Neither '+StateFile+#13+
                           'nor '+SourceFile+' found!'+#13+#13+
-                          'Try to load zipped source of USCalls from fcc ?'+#13+#13+
-                          'Command line tools "wget" and "unzip" must be available.';
+                          'Try to load zipped source of USCalls from fcc ?';
                   if Application.MessageBox(PChar(msg),'Question ...',MB_ICONQUESTION + MB_YESNO) = IDYES Then
                    Begin
                      if LocalDbg then Writeln('Load and unzip from fcc');
@@ -1040,57 +1055,55 @@ begin
 end;
 
 procedure TfrmMonWsjtx.tmrFCCTimer(Sender: TObject);
-Var
+var
   sz : integer;
 begin
   tmrFcc.Enabled:=False;
+  if FccDownload = nil then
+    exit;
 
-          if DProcess <> nil then
-              if LocalDbg then Writeln('Dprocess 1 running');
-
-          if DPstarted = 1 then
-           begin
-             if (FileExists(dmData.HomeDir+C_MYZIP)) and not (FileExists(dmData.HomeDir+C_STATE_SOURCE)) then
-              Begin
-                sz:=FileSize(dmData.HomeDir+C_MYZIP) div 1000000;
-                frmProgress.lblInfo.Caption:= 'Loading from fcc.gov '+IntToStr(sz)+'M';
-                frmProgress.DoPos(sz);
-                if LocalDbg then Writeln('Loading from fcc');
-              end
-             else
-              begin
-               if LocalDbg then Writeln('unzip ... ');
-               frmProgress.lblInfo.Caption:= 'Unzip ...';
-               frmProgress.DoJump(1);
-               inc(DPStarted);
-              end;
-             tmrFcc.Enabled:=True;
-            end
-
-           else
-
-           Begin
-             if LocalDbg then Writeln('inc DPstarted');
-             inc(DPstarted);
-             if DPstarted > 3 then
-              begin
-               if LocalDbg then Writeln('DPstarted > 3');
-               tmrFcc.Enabled:=False;
-               frmProgress.lblInfo.Caption:= 'Done!';
-               for sz:=0 to 100 do
-               Begin
-                 frmProgress.ShowOnTop;
-                 sleep(10);
-                 Application.ProcessMessages;
-               end;
-               frmProgress.Hide;
-               DPstarted:=0;
-               chkUState.Checked:=True; //causes recall
-              end
-              else tmrFcc.Enabled:=True;
-            end;
-
+  case FccDownload.Phase of
+    fpDownload :
+      begin
+        sz := FccDownload.Received div 1000000;
+        frmProgress.lblInfo.Caption:= 'Loading from fcc.gov '+IntToStr(sz)+'M';
+        frmProgress.DoPos(sz);
+        tmrFcc.Enabled:=True
+      end;
+    fpUnzip :
+      begin
+        frmProgress.lblInfo.Caption:= 'Unzip ...';
+        tmrFcc.Enabled:=True
+      end;
+    fpFailed :
+      begin
+        if LocalDbg then Writeln('FCC download: ', FccDownload.Error);
+        frmProgress.Hide;
+        DPstarted:=0;
+        CanCloseFCCProcess:=true;
+        FccDownload.WaitFor;
+        Application.MessageBox(PChar('Loading from fcc.gov failed:'+#13+FccDownload.Error),
+                               'Error ...', MB_ICONERROR + MB_OK);
+        FreeAndNil(FccDownload)
+      end;
+    fpDone :
+      begin
+        FccDownload.WaitFor;
+        FreeAndNil(FccDownload);
+        frmProgress.lblInfo.Caption:= 'Done!';
+        for sz:=0 to 100 do
+        Begin
+          frmProgress.ShowOnTop;
+          sleep(10);
+          Application.ProcessMessages;
+        end;
+        frmProgress.Hide;
+        DPstarted:=0;
+        chkUState.Checked:=True; //causes recall
+      end
+  end
 end;
+
 procedure TfrmMonWsjtx.tmrFollowTimer(Sender: TObject);
 begin
   tmrFollow.Enabled := False;
@@ -2174,7 +2187,12 @@ begin
 
    if (not chkMap.Checked) then
     begin
-     freq := dmUtils.FreqFromBand(CurBand, CurMode);
+     if FreqBandKey <> CurBand + '|' + CurMode then
+     begin
+       FreqBandValue := dmUtils.FreqFromBand(CurBand, CurMode);
+       FreqBandKey := CurBand + '|' + CurMode
+     end;
+     freq := FreqBandValue;
      msgRes := StringReplace(dmDXCC.DXCCInfo(dxcc_number_adif, freq, CurMode, i),'!','',[rfReplaceAll]);    //wkd info
 
      if LocalDbg then
@@ -2215,7 +2233,7 @@ begin
       end
      else
       Begin
-        us:= UState.IndexOfName(msgCall); // seek from fcc data
+        us:= FindByCallKey(UState, msgCall); // seek from fcc data
         if us >= 0 then
          begin
          Stat := UState.ValueFromIndex[us];
@@ -2408,64 +2426,45 @@ begin
 end;
 
 procedure  TfrmMonWsjtx.downLoadInit;
-var
-  f :textfile;
-
+begin
+  CanCloseFCCProcess:=false;
+  FCC_Address:=cqrini.ReadString('MonWsjtx', 'FCC_Addr', C_URL);
+  //the FCC closed its FTP server, and the download speaks only HTTP(S)
+  if Pos('ftp://', LowerCase(FCC_Address)) = 1 then
+    FCC_Address := C_URL;
+  if InputQuery('FCC Address check','Using Address (change if needed):', FCC_Address) then
   begin
-    CanCloseFCCProcess:=false;
-    FCC_Address:=cqrini.ReadString('MonWsjtx', 'FCC_Addr', C_URL);
-     if InputQuery('FCC Address check','Using Address (change if needed):', FCC_Address) then
-      begin
-        cqrini.WriteString('MonWsjtx', 'FCC_Addr',FCC_Address);
-        if LocalDbg then Writeln('Saved FCC Address:',FCC_Address);
-      end;
-    if LocalDbg then Writeln('downloadinit start');
-    frmProgress.Show;
-    frmProgress.DoInit(155,1);
-    frmProgress.DoStep('Loading from fcc.gov');
+    cqrini.WriteString('MonWsjtx', 'FCC_Addr',FCC_Address);
+    if LocalDbg then Writeln('Saved FCC Address:',FCC_Address);
+  end;
+  if LocalDbg then Writeln('downloadinit start');
+  frmProgress.Show;
+  frmProgress.DoInit(200,1);
+  frmProgress.DoStep('Loading from fcc.gov');
 
-    if FileExists(dmData.HomeDir+C_MYZIP) then DeleteFile(dmData.HomeDir+C_MYZIP);
+  if FileExists(dmData.HomeDir+C_MYZIP) then DeleteFile(dmData.HomeDir+C_MYZIP);
+  if FileExists(dmData.HomeDir+C_STATE_SOURCE) then DeleteFile(dmData.HomeDir+C_STATE_SOURCE);
 
-    if FileExists(dmData.HomeDir+C_MY_SCRIPT) then DeleteFile( dmData.HomeDir+C_MY_SCRIPT);
-
-        if LocalDbg then Writeln('Next create script wget + unzip');
-        AssignFile(f,dmData.HomeDir+C_MY_SCRIPT);
-        ReWrite(f);
-            Writeln(f,'#!/bin/bash');
-            Writeln(f,'wget -q -nd -O'+dmData.HomeDir+C_MYZIP+' '+trim(FCC_Address));
-            Writeln(f,'unzip -q -o -d'+dmData.HomeDir+'ctyfiles/ '+dmData.HomeDir+C_MYZIP+' EN.dat');
-            Writeln(f,'exit');
-        CloseFile(f);
-        if LocalDbg then Writeln('Next chmod script');
-        fpChmod (dmData.HomeDir+C_MY_SCRIPT,&777);
-
-
-    if LocalDbg then Writeln('Next run script');
-
-    DProcess := TProcess.Create(nil);
-    tmrFCC.Enabled:=True;
-    DPstarted:=1;
-
-    try
-     try
-      if LocalDbg then Writeln('Next DProcess run script');
-      DProcess.Executable  := '/bin/bash';
-      DProcess.Parameters.Add(dmData.HomeDir+C_MY_SCRIPT);
-      if LocalDbg then Writeln('DProcess.Executable: ',DProcess.Executable,' Parameters: ',DProcess.Parameters.Text);
-      DProcess.Execute;
-     finally
-      FreeAndNil(Dprocess);
-     end;
-    except
-    on E :EExternal do
-     writeln('Error Details: ', E.Message);
-    end;
-
+  FreeAndNil(FccDownload);
+  FccDownload := TFccDownload.Create(Trim(FCC_Address), dmData.HomeDir+C_MYZIP,
+                                     ExtractFilePath(dmData.HomeDir+C_STATE_SOURCE),
+                                     ExtractFileName(C_STATE_SOURCE));
+  FccDownload.SetProxy(cqrini.ReadString('Program','Proxy',''), cqrini.ReadString('Program','Port',''),
+                       cqrini.ReadString('Program','User',''), cqrini.ReadString('Program','Passwd',''));
+  FccDownload.Start;
+  DPstarted:=1;
+  tmrFCC.Enabled:=True
 end;
+
 Procedure  TfrmMonWsjtx.CloseFCCProcess;
 begin
   //here force close threads and others
-  if DProcess<>nil then FreeAndNil(DProcess);
+  if FccDownload<>nil then
+  begin
+    FccDownload.Cancel;
+    FccDownload.WaitFor;
+    FreeAndNil(FccDownload)
+  end;
   if FccEn<>nil then
      Begin
        FreeAndNil(FccEn);

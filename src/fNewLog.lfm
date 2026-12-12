@@ -1,24 +1,24 @@
 object frmNewLog: TfrmNewLog
   Left = 390
-  Height = 138
+  Height = 114
   Top = 273
-  Width = 308
+  Width = 378
   BorderIcons = [biSystemMenu]
   BorderStyle = bsDialog
   Caption = 'frmNewLog'
-  ClientHeight = 138
-  ClientWidth = 308
+  ClientHeight = 114
+  ClientWidth = 378
+  Position = poMainFormCenter
+  LCLVersion = '4.6.0.0'
   OnClose = FormClose
   OnShow = FormShow
-  Position = poMainFormCenter
-  LCLVersion = '2.2.6.0'
   object lblLogNr: TLabel
     AnchorSideLeft.Control = Owner
     AnchorSideTop.Control = Owner
     Left = 12
-    Height = 17
+    Height = 16
     Top = 6
-    Width = 81
+    Width = 76
     Alignment = taRightJustify
     BorderSpacing.Left = 12
     BorderSpacing.Top = 6
@@ -30,10 +30,11 @@ object frmNewLog: TfrmNewLog
     AnchorSideTop.Control = lblLogNr
     AnchorSideTop.Side = asrBottom
     Left = 12
-    Height = 34
+    Height = 21
     Hint = 'GIve unused log number, or use suggested.'
-    Top = 23
-    Width = 46
+    Top = 24
+    Width = 44
+    BorderSpacing.Top = 2
     MaxLength = 3
     NumbersOnly = True
     ParentShowHint = False
@@ -45,9 +46,9 @@ object frmNewLog: TfrmNewLog
     AnchorSideTop.Control = edtLogNR
     AnchorSideTop.Side = asrBottom
     Left = 12
-    Height = 17
-    Top = 63
-    Width = 68
+    Height = 16
+    Top = 51
+    Width = 63
     BorderSpacing.Top = 6
     Caption = 'Log name:'
     ParentColor = False
@@ -57,10 +58,11 @@ object frmNewLog: TfrmNewLog
     AnchorSideTop.Control = lblLogName
     AnchorSideTop.Side = asrBottom
     Left = 12
-    Height = 34
+    Height = 21
     Hint = 'Give name for new log.'
-    Top = 80
-    Width = 184
+    Top = 69
+    Width = 245
+    BorderSpacing.Top = 2
     MaxLength = 50
     ParentShowHint = False
     ShowHint = True
@@ -69,7 +71,7 @@ object frmNewLog: TfrmNewLog
   object btnOK: TButton
     AnchorSideTop.Control = Owner
     AnchorSideRight.Control = Owner
-    Left = 224
+    Left = 283
     Height = 25
     Top = 6
     Width = 75
@@ -77,14 +79,14 @@ object frmNewLog: TfrmNewLog
     BorderSpacing.Top = 6
     BorderSpacing.Right = 12
     Caption = 'OK'
-    OnClick = btnOKClick
     TabOrder = 2
+    OnClick = btnOKClick
   end
   object btnCancel: TButton
     AnchorSideLeft.Control = btnOK
     AnchorSideTop.Control = btnOK
     AnchorSideTop.Side = asrBottom
-    Left = 224
+    Left = 283
     Height = 25
     Top = 37
     Width = 75
@@ -98,23 +100,24 @@ object frmNewLog: TfrmNewLog
     AnchorSideLeft.Control = lblLogNr
     AnchorSideLeft.Side = asrBottom
     AnchorSideTop.Control = lblLogNr
-    Left = 111
-    Height = 17
+    Left = 106
+    Height = 16
     Top = 6
-    Width = 98
+    Width = 151
     BorderSpacing.Left = 18
-    Caption = 'Copy Cfg from:'
+    Caption = 'Copy configuration from:'
     ParentColor = False
   end
   object edtLogCpyNR: TEdit
     AnchorSideLeft.Control = lblLogCpyNR
     AnchorSideTop.Control = lblLogCpyNR
     AnchorSideTop.Side = asrBottom
-    Left = 111
-    Height = 34
+    Left = 106
+    Height = 21
     Hint = 'GIve existing log number to copy new log configuration from.'#10'(Configurations are log based)'
-    Top = 23
+    Top = 24
     Width = 46
+    BorderSpacing.Top = 2
     MaxLength = 3
     NumbersOnly = True
     ParentShowHint = False

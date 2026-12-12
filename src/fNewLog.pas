@@ -36,7 +36,7 @@ var
 implementation
 {$R *.lfm}
 
-uses dUtils, dData;
+uses dUtils, dData, uSqlDialect, uSqliteLogFile;
 
 { TfrmNewLog }
 
@@ -45,6 +45,9 @@ begin
   //dmUtils.LoadWindowPos(self);
   if edtLogNR.Enabled then
     edtLogNR.Text := IntToStr(dmData.GetNewLogNumber);
+  //an SQLite log is a file; its number is only its place in the list
+  if DbBackend = dbSQLite then
+    edtLogNR.ReadOnly := True;
 
   edtLogName.SetFocus
 end;
@@ -57,7 +60,23 @@ end;
 procedure TfrmNewLog.btnOKClick(Sender: TObject);
 var
   nr,cnr : integer;
+  Problem : AnsiString;
 begin
+  if DbBackend = dbSQLite then
+  begin
+    //the log name is the file name
+    Problem := SqliteLogNameProblem(edtLogName.Text);
+    if Problem <> '' then
+    begin
+      Application.MessageBox(PChar(Problem),'Info ...', mb_ok + mb_IconInformation);
+      exit
+    end;
+    if FileExists(SqliteLogFileFor(dmData.SqliteLogDir, edtLogName.Text)) then
+    begin
+      Application.MessageBox(PChar(AnsiString('A log named '+edtLogName.Text+' already exists!')),'Info ...', mb_ok + mb_IconInformation);
+      exit
+    end
+  end;
   if edtLogNR.Enabled then
   begin
     if not TryStrToInt(edtLogNR.Text,nr) then

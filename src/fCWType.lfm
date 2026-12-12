@@ -303,29 +303,29 @@ object frmCWType: TfrmCWType
     OnResize = fraCWKeys1Resize
     TabOrder = 3
     inherited btnF1: TButton
-      OnClick = btnF1Click
-      OnMouseEnter = btnF1MouseEnter
-      OnMouseLeave = btnF1MouseLeave
+      OnClick = btnFKeyClick
+      OnMouseEnter = btnFKeyMouseEnter
+      OnMouseLeave = btnFKeyMouseLeave
     end
     inherited btnF2: TButton
-      OnClick = btnF2Click
-      OnMouseEnter = btnF2MouseEnter
-      OnMouseLeave = btnF2MouseLeave
+      OnClick = btnFKeyClick
+      OnMouseEnter = btnFKeyMouseEnter
+      OnMouseLeave = btnFKeyMouseLeave
     end
     inherited btnF3: TButton
-      OnClick = btnF3Click
-      OnMouseEnter = btnF3MouseEnter
-      OnMouseLeave = btnF3MouseLeave
+      OnClick = btnFKeyClick
+      OnMouseEnter = btnFKeyMouseEnter
+      OnMouseLeave = btnFKeyMouseLeave
     end
     inherited btnF4: TButton
-      OnClick = btnF4Click
-      OnMouseEnter = btnF4MouseEnter
-      OnMouseLeave = btnF4MouseLeave
+      OnClick = btnFKeyClick
+      OnMouseEnter = btnFKeyMouseEnter
+      OnMouseLeave = btnFKeyMouseLeave
     end
     inherited btnF5: TButton
-      OnClick = btnF5Click
-      OnMouseEnter = btnF5MouseEnter
-      OnMouseLeave = btnF5MouseLeave
+      OnClick = btnFKeyClick
+      OnMouseEnter = btnFKeyMouseEnter
+      OnMouseLeave = btnFKeyMouseLeave
     end
     inherited btnPgUp: TButton
       OnClick = btnPgUpClick
@@ -333,29 +333,29 @@ object frmCWType: TfrmCWType
       OnMouseLeave = btnPgUpMouseLeave
     end
     inherited btnF6: TButton
-      OnClick = btnF6Click
-      OnMouseEnter = btnF6MouseEnter
-      OnMouseLeave = btnF6MouseLeave
+      OnClick = btnFKeyClick
+      OnMouseEnter = btnFKeyMouseEnter
+      OnMouseLeave = btnFKeyMouseLeave
     end
     inherited btnF7: TButton
-      OnClick = btnF7Click
-      OnMouseEnter = btnF7MouseEnter
-      OnMouseLeave = btnF7MouseLeave
+      OnClick = btnFKeyClick
+      OnMouseEnter = btnFKeyMouseEnter
+      OnMouseLeave = btnFKeyMouseLeave
     end
     inherited btnF8: TButton
-      OnClick = btnF8Click
-      OnMouseEnter = btnF8MouseEnter
-      OnMouseLeave = btnF8MouseLeave
+      OnClick = btnFKeyClick
+      OnMouseEnter = btnFKeyMouseEnter
+      OnMouseLeave = btnFKeyMouseLeave
     end
     inherited btnF9: TButton
-      OnClick = btnF9Click
-      OnMouseEnter = btnF9MouseEnter
-      OnMouseLeave = btnF9MouseLeave
+      OnClick = btnFKeyClick
+      OnMouseEnter = btnFKeyMouseEnter
+      OnMouseLeave = btnFKeyMouseLeave
     end
     inherited btnF10: TButton
-      OnClick = btnF10Click
-      OnMouseEnter = btnF10MouseEnter
-      OnMouseLeave = btnF10MouseLeave
+      OnClick = btnFKeyClick
+      OnMouseEnter = btnFKeyMouseEnter
+      OnMouseLeave = btnFKeyMouseLeave
     end
     inherited btnPgDn: TButton
       OnClick = btnPgDnClick

@@ -49,7 +49,7 @@ implementation
 {$R *.lfm}
 
 { TfrmExportProgress }
-uses dUtils, dData, dSqlUserData, dSqlImpExp, uMyIni, dDXCC, uVersion, dSatellite;
+uses dUtils, dData, dSqlUserData, dSqlImpExp, uMyIni, dDXCC, uVersion, dSatellite, uTarGz;
 
 procedure TfrmExportProgress.FormCreate(Sender: TObject);
 begin
@@ -148,6 +148,7 @@ var
   f      : TextFile;
   tmp    : String;
   i      : LongInt;
+  Completed : Boolean = False;
   note   : String;
   dir    : String;
   leng   : Word;
@@ -237,7 +238,7 @@ var
       if pos(',',freq) > 0 then
         freq[pos(',',freq)] := '.';
       SaveTag(dmUtils.StringToADIF('<FREQ',Freq),leng);
-      SaveTag(dmUtils.StringToADIF('<BAND',lowercase(dmUtils.GetAdifBandFromFreq(Freq))),leng);
+      SaveTag(dmUtils.StringToADIF('<BAND',lowercase(dmUtils.GetBandFromFreq(Freq))),leng);
     end;
     if ExRSTS then
       SaveTag(dmUtils.StringToADIF('<RST_SENT',ExtractWord(1,RSTS,[' '])),leng);
@@ -309,6 +310,9 @@ var
    end;
    if ExDistance then
     begin
+      //DistanceFromLocator leaves qrb alone without a valid locator, the
+      //previous QSO's distance must not be exported
+      qrb := '';
       dmUtils.DistanceFromLocator(dmUtils.CompleteLoc(MyLoc),Loc,qrb,qrc);
       if qrb <> '' then
         SaveTag(dmUtils.StringToADIF('<DISTANCE',qrb),leng);
@@ -406,7 +410,7 @@ var
     if (ExRxFreq and ((RxFreq <> '0') and (RxFreq <> ''))) then
        begin
          SaveTag(dmUtils.StringToADIF('<FREQ_RX',RxFreq),leng);
-         SaveTag(dmUtils.StringToADIF('<BAND_RX',dmUtils.GetAdifBandFromFreq(RxFreq)),leng);
+         SaveTag(dmUtils.StringToADIF('<BAND_RX',dmUtils.GetBandFromFreq(RxFreq)),leng);
        end;
     if (ExDarcDok and (Darc_Dok <> '')) then
        SaveTag(dmUtils.StringToADIF('<DARC_DOK',Darc_Dok),leng);
@@ -433,6 +437,7 @@ begin   //TfrmExportProgress
     ExQSLVIA := True;ExIOTA := True;ExAward := True;ExLoc := True;ExMyLoc := True;ExOperator := True;ExDistance := False;ExPower := True;
     ExCounty := True;ExDXCC := True;ExRemarks := True;ExWAZ := True;ExITU := True;ExNote := True;ExState := True;ExProfile := True;
     ExLQslS := True;ExLQslSDate := True;ExLQslR := True;ExLQslRDate := True; ExContinent := True;
+    ExQSLSDate := True;ExQSLRDate := True; //were left uninitialised, so backups could miss paper QSL dates
     ExeQslS := True;ExeQslSDate := True;ExeQslR := True;ExeQslRDate := True; ExAscTime := False;
     ExProp := True; ExRxFreq := True; ExSatName := True; ExSatMode := True; ExContestname := True; ExContestnr := True; ExContestmsg := True;
     ExDarcDok := True;
@@ -564,9 +569,17 @@ begin   //TfrmExportProgress
        Source.EnableControls;
        dmSqlImpExp.CloseRows
      end;
+    Completed := True
   finally
     CloseFile(f);
-    if ExportType <> 2 then
+    //after an error (DB dropped, disk full) the exception is shown by the
+    //caller; a truncated backup must not replace the good ones
+    if not Completed then
+    begin
+      if ExportType = 2 then
+        DeleteFileUTF8(FileName)
+    end
+    else if ExportType <> 2 then
       ShowMessage('Export complete.'#13'File: ' + FileName)
     else begin
       dir      := ExtractFilePath(FileName);
@@ -574,10 +587,8 @@ begin   //TfrmExportProgress
 
       if cqrini.ReadBool('Backup','Compress',True) then
       begin
-        chdir(dir);
-        dmUtils.ExecuteCommand('tar -cvzf ' + ChangeFileExt(FileName,'.tar.gz') + ' ' +
-                               FileName);
         tmp := ChangeFileExt(FileName,'.tar.gz');
+        WriteTarGz(Dir + tmp, Dir + FileName);
 
         CopyFile(Dir + tmp,FirstBackupPath+tmp);
 
@@ -607,6 +618,7 @@ end;
 procedure TfrmExportProgress.ExportHTML;
 var
   f      : TextFile;
+  Completed : Boolean = False;
   tmp    : UTF8String;
    i      : Integer;
   note   : UTF8String;
@@ -653,6 +665,9 @@ var
  //-----------------------------------------------------------
  function SetData(item,Defw,Dat:UTF8String):UTF8String;
  begin
+  //values come from the log; '&nbsp;' is the placeholder of an empty one
+  if Dat <> '&nbsp;' then
+    Dat := StringsReplace(Dat, ['&', '<', '>', '"'], ['&amp;', '&lt;', '&gt;', '&quot;'], [rfReplaceAll]);
   Result := '<td><div '+SetWidth(item,Defw)+' class="norm">'+Dat+'</div></td><!-- '+item+' -->';
  end;
  //-----------------------------------------------------------
@@ -1340,12 +1355,14 @@ begin
     Writeln(f,'<br> <br>');
     Writeln(f,'<h5 class="cntr"> <a href="https://cqrlog.ok2cqr.com">CQRLOG ver. ' + dmData.VersionString  + ' </a></h5>');
     Writeln(f,'</body>');
-    Writeln(f,'</html>')
+    Writeln(f,'</html>');
+    Completed := True
   finally
     CloseFile(f);
     Source.EnableControls;
     dmSqlImpExp.CloseRows;
-    ShowMessage('Export complete.'#13'File: ' + FileName);
+    if Completed then
+      ShowMessage('Export complete.'#13'File: ' + FileName);
     Close
   end
 end;

@@ -240,19 +240,16 @@ begin
       else
         row.ParamByName('remarks').AsString  := edtRemarks.Text;
 
-      {$IFDEF DARWIN}
-      //macOS compiler bug: FPC 3.2.2 for aarch64 with -O2 miscompiles
-      //TParam.AsDateTime (silently stores 0, i.e. 1899-12-30); the string
-      //path avoids it (qsodate field formats as yyyy-mm-dd)
-      row.ParamByName('qsodate').AsString    := dmData.qCQRLOG.FieldByName('qsodate').AsString;
-      {$ELSE}
-      row.ParamByName('qsodate').AsDateTime  := dmData.qCQRLOG.FieldByName('qsodate').AsDateTime;
-      {$ENDIF}
+      //the date goes as 'YYYY-MM-DD' text, never AsDateTime: SQLite would
+      //store a date parameter as a Julian REAL, and FPC 3.2.2 for aarch64
+      //with -O2 miscompiles TParam.AsDateTime (silently stores 0)
+      row.ParamByName('qsodate').AsString    := FormatDateTime('yyyy"-"mm"-"dd',
+                                                dmData.qCQRLOG.FieldByName('qsodate').AsDateTime);
       row.ParamByName('time_on').AsString    := dmData.qCQRLOG.FieldByName('time_on').AsString;
       row.ParamByName('time_off').AsString   := dmData.qCQRLOG.FieldByName('time_off').AsString;
       row.ParamByName('callsign').AsString   := dmData.qCQRLOG.FieldByName('callsign').AsString;
-      {$IFDEF DARWIN}
-      //macOS compiler bug: FPC 3.2.2 for aarch64 with -O2 miscompiles
+      {$IF DEFINED(DARWIN) OR DEFINED(CPUAARCH64)} //aarch64 Linux too (Raspberry Pi)
+      //compiler bug: FPC 3.2.2 for aarch64 with -O2 miscompiles
       //TParam.AsFloat (silently stores 0); the Currency path avoids it
       row.ParamByName('freq').AsCurrency     := dmData.qCQRLOG.FieldByName('freq').AsCurrency;
       {$ELSE}
@@ -296,6 +293,7 @@ var
   old    : String = '';
   lNr    : Integer = 0;
   MaxQ   : Integer;
+  Paused : Boolean;
   i      : Integer;
   qsl_s  : String = '';
   qso_nr : Int64 = 0;
@@ -563,9 +561,6 @@ begin
       exit
   end;
 
-  if cqrini.ReadBool('OnlineLog','IgnoreQSL',False) then
-           dmLogUpload.DisableOnlineLogSupport;
-
   FieldCount := GetExpFieldCount;
   if dmData.DebugLevel >= 1 then Writeln('Field count: ', FieldCount);
   dmData.CreateQSLTmpTable;
@@ -574,6 +569,7 @@ begin
 
   MaxQ := StrToInt(edtQSOsToLabel.Text);
   AssignFile(f,edtFile.Text);
+  Paused := dmLogUpload.PauseOnlineLog('IgnoreQSL');
   try  try
     Rewrite(f);
     rows := dmSqlQsl.OpenQslExportRows;
@@ -642,9 +638,7 @@ begin
     lblProgress.Caption := 'Complete!';
     CloseFile(f);
     dmData.RefreshMainDatabase();
-
-    if cqrini.ReadBool('OnlineLog','IgnoreQSL',False) then
-     dmLogUpload.EnableOnlineLogSupport;
+    dmLogUpload.ResumeOnlineLog(Paused)
   end
 end;
 

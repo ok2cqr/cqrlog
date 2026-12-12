@@ -41,8 +41,16 @@ type
     procedure QBeforeOpen(DataSet: TDataSet);
   private
     csDX : TRTLCriticalSection;
+    //the bands table (read only), loaded on the first spot under csDX
+    FBandNames : array of String;
+    FBandEdges : array of record BBegin, BEnd, Cw, Ssb : Extended end;
+    FBandsLoaded : Boolean;
+    procedure LoadBands;
 
   public
+    //for dData moving dbDXC to another SQLite log file
+    procedure LockDatabase;
+    procedure UnlockDatabase;
     function  LetterFromMode(mode : String) : String;
     function  DXCCInfo(adif : Word;freq,mode : String; var index : integer) : String;
     function  BandModFromFreq(freq : String;var mode,band : String) : Boolean;
@@ -74,7 +82,7 @@ implementation
   {$R *.lfm}
 
 { TdmDXCluster }
-uses dUtils, dData, dSqlUserData, dSqlRef, dSqlStat, uMyini, fTRXControl;
+uses dUtils, dData, dSqlUserData, dSqlRef, dSqlStat, uMyini, fTRXControl, uBandPlan;
 
 { The DXCC engine used to be duplicated here in full -- its own TDxccTable
   pair built from the same two files, its own DXCCRefArray filled by the same
@@ -138,12 +146,45 @@ Begin
    end;
 end;
 
+//caller holds csDX
+procedure TdmDXCluster.LoadBands;
+var
+  i : Integer;
+begin
+  qBands.Close;
+  qBands.SQL.Text := dmSqlRef.SqlBandsByBegin;
+  if trBands.Active then
+    trBands.RollBack;
+  trBands.StartTransaction;
+  try
+    qBands.Open;
+    SetLength(FBandNames, 0);
+    SetLength(FBandEdges, 0);
+    while not qBands.EOF do
+    begin
+      i := Length(FBandNames);
+      SetLength(FBandNames, i+1);
+      SetLength(FBandEdges, i+1);
+      FBandNames[i] := qBands.FieldByName('band').AsString;
+      FBandEdges[i].BBegin := qBands.FieldByName('b_begin').AsFloat;
+      FBandEdges[i].BEnd   := qBands.FieldByName('b_end').AsFloat;
+      FBandEdges[i].Cw     := qBands.FieldByName('cw').AsFloat;
+      FBandEdges[i].Ssb    := qBands.FieldByName('ssb').AsFloat;
+      qBands.Next
+    end;
+    FBandsLoaded := Length(FBandNames) > 0
+  finally
+    qBands.Close;
+    trBands.Rollback
+  end
+end;
+
 function TdmDXCluster.BandModFromFreq(freq : String;var mode,band : String) : Boolean;
-//this could be converted to use dmUtils(band vs freq array) with small modification to array, OH1KH
 var
   tmp : Extended;
   cw, ssb : Extended;
   n   :String;
+  i, found : Integer;
 begin
   EnterCriticalsection(csDX);
   try
@@ -153,23 +194,22 @@ begin
     if not TryStrToFloat(freq,tmp) then
       exit;
     tmp := tmp/1000;
-    freq := FloatToStr(tmp);
 
-    qBands.Close;
-    qBands.SQL.Text := dmSqlRef.SqlBandByFreq(freq);
-    if dmData.DebugLevel >= 1 then
-      Writeln(qBands.SQL.Text);
-    if trBands.Active then
-      trBands.RollBack;
-    trBands.StartTransaction;
-    qBands.Open;
-    //qBands.Last; //to get proper count
-    //Writeln('qBands.RecorfdCount: ',qBands.RecordCount);
-    if qBands.RecordCount = 0 then
+    //the table used to be queried for every spot; it never changes
+    if not FBandsLoaded then
+      LoadBands;
+    found := -1;
+    for i := 0 to High(FBandNames) do
+      if (FBandEdges[i].BBegin <= tmp) and (FBandEdges[i].BEnd >= tmp) then
+      begin
+        found := i;
+        break
+      end;
+    if found < 0 then
       exit;
-    band := qBands.Fields[1].AsString;
-    cw   := qBands.Fields[4].AsFloat;
-    ssb  := qBands.Fields[6].AsFloat;
+    band := FBandNames[found];
+    cw   := FBandEdges[found].Cw;
+    ssb  := FBandEdges[found].Ssb;
 
     Result := True;
     if (tmp <= cw) then
@@ -179,7 +219,8 @@ begin
         mode := 'SSB'
       else
         Begin
-          n:=IntToStr(frmTRXControl.cmbRig.ItemIndex);
+          //called from the cluster threads: no widget access, the ini holds the same number
+          n:=IntToStr(cqrini.ReadInteger('TRX', dmUtils.PlatformKey('RigInUse'), 1));
           mode :=  cqrini.ReadString('Band'+n, 'Datamode', 'RTTY')
         end;
     end;
@@ -318,30 +359,10 @@ begin
 end;
 
 function TdmDXCluster.GetBandFromFreq(freq : string; kHz : Boolean=false): String;
-var
-  x: Integer;
-  tmp : Currency;
-  dec  : Currency;
-  band : String;
 begin
   EnterCriticalsection(csDX);
   try
-    Result := '';
-    band := '';
-    if Pos('.',freq) > 0 then
-      freq[Pos('.',freq)] := FormatSettings.DecimalSeparator;
-
-    if pos(',',freq) > 0 then
-      freq[pos(',',freq)] := FormatSettings.DecimalSeparator;
-
-    if not TextToFloat(PChar(trim(freq)),tmp, fvCurrency) then
-      exit;
-
-    if kHz then
-      tmp := tmp/1000;
-
-    Result := dmUtils.BandFromArray(tmp);
-
+    Result := BandFromFreqText(freq, dmUtils.BandFreq, kHz)
   finally
     LeaveCriticalsection(csDX)
   end
@@ -467,6 +488,16 @@ end;
 
 //dbDXC is shared by three worker threads (see csDX above); both take the lock
 //for the whole round trip, like every other use of the connection
+procedure TdmDXCluster.LockDatabase;
+begin
+  EnterCriticalsection(csDX)
+end;
+
+procedure TdmDXCluster.UnlockDatabase;
+begin
+  LeaveCriticalsection(csDX)
+end;
+
 function TdmDXCluster.PingDatabase : Boolean;
 begin
   EnterCriticalsection(csDX);
@@ -489,28 +520,8 @@ begin
 end;
 
 function TdmDXCluster.UseseQSL(call : String) : Boolean;
-var
-  l : Integer;
-  r : Integer;
-  i : Integer;
 begin
-  EnterCriticalsection(csDX);
-  try
-    Result := False;
-    l := 0;
-    r := Length(dmData.eQSLUsers);
-    repeat
-      i := (l+r) div 2;
-      if call < dmData.eQSLUsers[i] then
-        r := i-1
-      else
-        l := i+1;
-    until (call = dmData.eQSLUsers[i]) or (r<l);
-    if call = dmData.eQSLUsers[i] then
-      Result := True
-  finally
-    LeaveCriticalsection(csDX)
-  end
+  Result := dmData.UseseQSL(call)
 end;
 
 function TdmDXCluster.PfxFromADIF(adif : Word) : String;
@@ -537,9 +548,8 @@ end;
 procedure TdmDXCluster.RunCallAlertCmd(call,band,mode,freq,freeText : String);
 var
   AProcess : TProcess;
-  paramList :TStringList;
-  index     :integer;
-  cmd      : String;
+  i        : Integer;
+  cmd, arg : String;
 begin
   cmd := cqrini.ReadString('DXCluster', dmUtils.PlatformKey('AlertCmd'), '');
 
@@ -547,39 +557,23 @@ begin
   begin
     AProcess := TProcess.Create(nil);
     try
-      cmd := StringReplace(cmd,'$CALLSIGN',call,[rfReplaceAll, rfIgnoreCase]);
-      cmd := StringReplace(cmd,'$BAND',band,[rfReplaceAll, rfIgnoreCase]);
-      cmd := StringReplace(cmd,'$MODE',mode,[rfReplaceAll, rfIgnoreCase]);
-      cmd := StringReplace(cmd,'$FREQ',freq,[rfReplaceAll, rfIgnoreCase]);
-      cmd := StringReplace(cmd,'$MSG',freeText,[rfReplaceAll, rfIgnoreCase]);
-      index:=0;
-      paramList := TStringList.Create;
-      try
-        paramList.Delimiter := ' ';
-        paramList.DelimitedText := cmd;
-        //a command of nothing but separators splits into no words at all, and
-        //this runs on a cluster worker -- paramList[0] would take the thread down
-        if paramList.Count = 0 then
-        begin
-          if dmData.DebugLevel>=1 then
-            Writeln('AProcess.Executable: alert command is empty after splitting');
-          exit
-        end;
-        if not  FileExists(paramList[0]) then
-         begin
-           if dmData.DebugLevel>=1 then
-                           Writeln('AProcess.Executable: ', paramList[0],' Not found!');
-           exit;
-         end;
-        AProcess.Parameters.Clear;
-        while index < paramList.Count do
-        begin
-          if (index = 0) then AProcess.Executable := paramList[index]
-            else AProcess.Parameters.Add(paramList[index]);
-          inc(index);
-        end;
-      finally
-        paramList.Free
+      //split first, fill in the values after: a $MSG with spaces is one
+      //argument and a program path with spaces stays whole
+      if not dmUtils.PrepareProcess(AProcess, cmd, []) then
+      begin
+        if dmData.DebugLevel>=1 then
+          Writeln('AProcess.Executable: ', AProcess.Executable,' Not found!');
+        exit
+      end;
+      for i := 0 to AProcess.Parameters.Count-1 do
+      begin
+        arg := AProcess.Parameters[i];
+        arg := StringReplace(arg,'$CALLSIGN',call,[rfReplaceAll, rfIgnoreCase]);
+        arg := StringReplace(arg,'$BAND',band,[rfReplaceAll, rfIgnoreCase]);
+        arg := StringReplace(arg,'$MODE',mode,[rfReplaceAll, rfIgnoreCase]);
+        arg := StringReplace(arg,'$FREQ',freq,[rfReplaceAll, rfIgnoreCase]);
+        arg := StringReplace(arg,'$MSG',freeText,[rfReplaceAll, rfIgnoreCase]);
+        AProcess.Parameters[i] := arg
       end;
       if dmData.DebugLevel>=1 then Writeln('AProcess.Executable: ',AProcess.Executable,' Parameters: ',AProcess.Parameters.Text);
       AProcess.Execute

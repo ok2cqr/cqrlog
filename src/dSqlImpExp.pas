@@ -35,7 +35,7 @@ unit dSqlImpExp;
 interface
 
 uses
-  Classes, SysUtils, LResources, sqldb, db, uSqlCursor;
+  Classes, SysUtils, LResources, sqldb, db, uSqlCursor, uSqlDialect;
 
 type
   TdmSqlImpExp = class(TDataModule)
@@ -128,6 +128,7 @@ type
 
     // ADIF import
     function SqlQsoExists(const QsoDate, TimeOn, Call, Band, Mode : String) : String;
+    function SqlQsoKeys : String;
     function SqlInsertImportedQso : String;
 
     // export
@@ -315,12 +316,12 @@ end;
 
 function TdmSqlImpExp.SqlClearDxccRef : String;
 begin
-  Result := 'DELETE FROM cqrlog_common.dxcc_ref'
+  Result := 'DELETE FROM '+CommonTable('dxcc_ref')
 end;
 
 function TdmSqlImpExp.SqlInsertDxccRef(const Pref, CountryName, Cont, Utc, Lat, Longit, Itu, Waz : String; const Adif : Integer) : String;
 begin
-  Result := 'INSERT INTO cqrlog_common.dxcc_ref (pref,name,cont,utc,lat,'+
+  Result := 'INSERT INTO '+CommonTable('dxcc_ref')+' (pref,name,cont,utc,lat,'+
             'longit,itu,waz,adif,deleted) VALUES ('+
             QuotedStr(Pref)+','+ QuotedStr(CountryName)+','+
             QuotedStr(Cont)+','+QuotedStr(Utc)+','+
@@ -333,7 +334,7 @@ end;
 // deleted = 1.
 function TdmSqlImpExp.SqlInsertDeletedDxccRef(const Pref, CountryName, Cont, Utc, Lat, Longit, Itu, Waz : String; const Adif : Integer) : String;
 begin
-  Result := 'INSERT INTO cqrlog_common.dxcc_ref (pref,name,cont,utc,lat,'+
+  Result := 'INSERT INTO '+CommonTable('dxcc_ref')+' (pref,name,cont,utc,lat,'+
             'longit,itu,waz,adif,deleted) VALUES ('+
             QuotedStr(Pref)+','+ QuotedStr(CountryName)+','+
             QuotedStr(Cont)+','+QuotedStr(Utc)+','+
@@ -344,19 +345,19 @@ end;
 
 function TdmSqlImpExp.SqlClearIotaList : String;
 begin
-  Result := 'DELETE FROM cqrlog_common.iota_list'
+  Result := 'DELETE FROM '+CommonTable('iota_list')
 end;
 
 function TdmSqlImpExp.SqlInsertIota(const IotaNr, IslandName, DxccRef : String) : String;
 begin
-  Result := 'INSERT INTO cqrlog_common.iota_list (iota_nr,island_name,dxcc_ref)'+
+  Result := 'INSERT INTO '+CommonTable('iota_list')+' (iota_nr,island_name,dxcc_ref)'+
             ' VALUES ('+QuotedStr(IotaNr) + ',' +
             QuotedStr(IslandName) + ',' + QuotedStr(DxccRef) + ')'
 end;
 
 function TdmSqlImpExp.SqlInsertIotaWithPrefix(const IotaNr, IslandName, DxccRef, Pref : String) : String;
 begin
-  Result := 'INSERT INTO cqrlog_common.iota_list (iota_nr,island_name,dxcc_ref,pref)'+
+  Result := 'INSERT INTO '+CommonTable('iota_list')+' (iota_nr,island_name,dxcc_ref,pref)'+
             ' VALUES ('+QuotedStr(IotaNr) + ',' +
             QuotedStr(IslandName) + ',' + QuotedStr(DxccRef)
             + ',' + QuotedStr(Pref) + ')'
@@ -405,14 +406,12 @@ end;
 
 function TdmSqlImpExp.SqlClearQslManagers : String;
 begin
-  Result := 'delete from cqrlog_common.qslmgr'
+  Result := 'delete from '+CommonTable('qslmgr')
 end;
 
 function TdmSqlImpExp.SqlInsertQslManager : String;
-const
-  C_INS = 'INSERT INTO cqrlog_common.qslmgr (callsign,qsl_via,fromdate) VALUES (:callsign,:qsl_via, :fromdate)';
 begin
-  Result := C_INS
+  Result := 'INSERT INTO '+CommonTable('qslmgr')+' (callsign,qsl_via,fromdate) VALUES (:callsign,:qsl_via, :fromdate)'
 end;
 
 function TdmSqlImpExp.SqlSetQslVia(const QslVia : String; const Id : Integer) : String;
@@ -425,7 +424,11 @@ end;
 
 function TdmSqlImpExp.SqlCreateDupesTable : String;
 begin
-  Result := 'create table tempdupes like cqrlog_main'
+  //SQLite has no CREATE TABLE ... LIKE; the copy only has to hold the rows
+  if DbBackend = dbSQLite then
+    Result := 'create table tempdupes as select * from cqrlog_main where 0'
+  else
+    Result := 'create table tempdupes like cqrlog_main'
 end;
 
 function TdmSqlImpExp.SqlCollectUniqueQsos : String;
@@ -453,7 +456,8 @@ end;
 
 function TdmSqlImpExp.SqlClearClubTable(const TableName : String) : String;
 begin
-  Result := 'TRUNCATE TABLE ' + TableName
+  //DELETE, not TRUNCATE: TRUNCATE commits at once on MySQL (see dSqlRef.SqlClearClub)
+  Result := 'DELETE FROM ' + TableName
 end;
 
 function TdmSqlImpExp.SqlInsertClubMembers(const TableName, Values : String) : String;
@@ -474,6 +478,13 @@ begin
   Result := 'SELECT COUNT(*) FROM cqrlog_main WHERE qsodate = ' + QuotedStr(QsoDate) +
             ' AND time_on = ' + QuotedStr(TimeOn) + ' AND callsign = '+QuotedStr(Call)+
             ' AND band = ' + QuotedStr(Band) + ' AND mode = '+QuotedStr(Mode)
+end;
+
+// The columns SqlQsoExists compares, of every QSO: the ADIF import loads them
+// once instead of one query per imported QSO.
+function TdmSqlImpExp.SqlQsoKeys : String;
+begin
+  Result := 'SELECT qsodate, time_on, callsign, band, mode FROM cqrlog_main'
 end;
 
 function TdmSqlImpExp.SqlInsertImportedQso : String;

@@ -124,3 +124,18 @@ const l_OP = 20;//30;                      // operator         varchar(20)
                                       // club_nr3         varchar(100)
                                       // club_nr4         varchar(100)
                                       // club_nr5         varchar(100)
+
+//the tag names behind the h_ constants (h_OP is OPERATOR), sorted for a binary
+//search: the hash has 16 bits, so a tag we do not import (APP_*, a newer ADIF
+//field) can share the hash of one we do and would overwrite its value
+const cAdifTagNames : array[0..56] of String = (
+  'APP_CQRLOG_COUNTY', 'APP_CQRLOG_DXCC', 'APP_CQRLOG_PROFILE',
+  'APP_CQRLOG_QSLR', 'APP_CQRLOG_QSLS', 'AWARD', 'BAND', 'CALL', 'CNTY',
+  'COMMENT', 'CONT', 'CONTEST_ID', 'CQZ', 'DARC_DOK', 'DXCC', 'EOH', 'EOR',
+  'EQSL_QSLRDATE', 'EQSL_QSLSDATE', 'EQSL_QSL_RCVD', 'EQSL_QSL_SENT', 'FREQ',
+  'FREQ_RX', 'GRIDSQUARE', 'IOTA', 'ITUZ', 'LOTW_QSLRDATE', 'LOTW_QSLSDATE',
+  'LOTW_QSL_RCVD', 'LOTW_QSL_SENT', 'MODE', 'MY_GRIDSQUARE', 'NAME', 'NOTES',
+  'OPERATOR', 'PFX', 'PROP_MODE', 'QSLMSG', 'QSLRDATE', 'QSLSDATE',
+  'QSL_RCVD', 'QSL_SENT', 'QSL_VIA', 'QSO_DATE', 'QTH', 'RST_RCVD',
+  'RST_SENT', 'SAT_NAME', 'SRX', 'SRX_STRING', 'STATE', 'STX', 'STX_STRING',
+  'SUBMODE', 'TIME_OFF', 'TIME_ON', 'TX_PWR');

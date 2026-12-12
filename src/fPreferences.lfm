@@ -305,7 +305,7 @@ object frmPreferences: TfrmPreferences
           AnchorSideLeft.Side = asrCenter
           AnchorSideTop.Control = lblGrayline
           AnchorSideTop.Side = asrBottom
-          Left = 116
+          Left = 85
           Height = 21
           Top = 101
           Width = 50
@@ -346,7 +346,7 @@ object frmPreferences: TfrmPreferences
           Left = 6
           Height = 32
           Top = 125
-          Width = 271
+          Width = 208
           BorderSpacing.Top = 3
           Caption = 'Correction of the grayline shadow '#10'in hours, normally 0'
           ParentColor = False
@@ -430,7 +430,7 @@ object frmPreferences: TfrmPreferences
         object lblGLOffset: TLabel
           AnchorSideLeft.Control = edtGrayLineOffset
           AnchorSideBottom.Control = edtGrayLineOffset
-          Left = 116
+          Left = 85
           Height = 16
           Top = 85
           Width = 38
@@ -727,15 +727,15 @@ object frmPreferences: TfrmPreferences
       ClientWidth = 864
       object GroupBox5: TGroupBox
         Left = 16
-        Height = 168
+        Height = 176
         Top = 16
-        Width = 312
+        Width = 520
         Caption = 'General'
-        ClientHeight = 141
-        ClientWidth = 302
+        ClientHeight = 149
+        ClientWidth = 510
         TabOrder = 0
         object Label4: TLabel
-          Left = 104
+          Left = 24
           Height = 16
           Top = 112
           Width = 26
@@ -743,7 +743,7 @@ object frmPreferences: TfrmPreferences
           ParentColor = False
         end
         object Label3: TLabel
-          Left = 103
+          Left = 24
           Height = 16
           Top = 16
           Width = 27
@@ -751,7 +751,7 @@ object frmPreferences: TfrmPreferences
           ParentColor = False
         end
         object edtCall: TEdit
-          Left = 147
+          Left = 88
           Height = 21
           Top = 11
           Width = 128
@@ -759,7 +759,7 @@ object frmPreferences: TfrmPreferences
           TabOrder = 0
         end
         object Label1: TLabel
-          Left = 88
+          Left = 24
           Height = 16
           Top = 48
           Width = 39
@@ -767,14 +767,14 @@ object frmPreferences: TfrmPreferences
           ParentColor = False
         end
         object edtName: TEdit
-          Left = 147
+          Left = 88
           Height = 21
           Top = 43
-          Width = 128
+          Width = 184
           TabOrder = 1
         end
         object Label2: TLabel
-          Left = 98
+          Left = 24
           Height = 16
           Top = 80
           Width = 31
@@ -782,14 +782,14 @@ object frmPreferences: TfrmPreferences
           ParentColor = False
         end
         object edtQTH: TEdit
-          Left = 147
+          Left = 88
           Height = 21
           Top = 75
-          Width = 128
+          Width = 184
           TabOrder = 2
         end
         object edtLoc: TEdit
-          Left = 147
+          Left = 88
           Height = 21
           Top = 107
           Width = 128
@@ -800,12 +800,12 @@ object frmPreferences: TfrmPreferences
       end
       object GroupBox6: TGroupBox
         Left = 16
-        Height = 196
-        Top = 208
-        Width = 312
+        Height = 212
+        Top = 232
+        Width = 520
         Caption = 'Contest Info'
-        ClientHeight = 169
-        ClientWidth = 302
+        ClientHeight = 185
+        ClientWidth = 510
         TabOrder = 1
         object Label10: TLabel
           Left = 20
@@ -819,7 +819,7 @@ object frmPreferences: TfrmPreferences
           Left = 147
           Height = 21
           Top = 40
-          Width = 128
+          Width = 349
           TabOrder = 0
           OnChange = edtLocChange
         end
@@ -835,7 +835,7 @@ object frmPreferences: TfrmPreferences
           Left = 147
           Height = 21
           Top = 72
-          Width = 128
+          Width = 349
           TabOrder = 1
           OnChange = edtLocChange
         end
@@ -851,7 +851,7 @@ object frmPreferences: TfrmPreferences
           Left = 147
           Height = 21
           Top = 104
-          Width = 128
+          Width = 349
           TabOrder = 2
           OnChange = edtLocChange
         end
@@ -867,7 +867,7 @@ object frmPreferences: TfrmPreferences
           Left = 147
           Height = 21
           Top = 136
-          Width = 128
+          Width = 349
           TabOrder = 3
           OnChange = edtLocChange
         end
@@ -4838,12 +4838,12 @@ object frmPreferences: TfrmPreferences
         Left = 6
         Height = 255
         Top = 106
-        Width = 700
+        Width = 660
         AutoSize = True
         BorderSpacing.Left = 6
         Caption = ' Show only spots'
         ClientHeight = 228
-        ClientWidth = 690
+        ClientWidth = 650
         Constraints.MinWidth = 660
         TabOrder = 1
         object Label45: TLabel
@@ -9431,7 +9431,7 @@ object frmPreferences: TfrmPreferences
         AnchorSideTop.Side = asrBottom
         Left = 24
         Height = 21
-        Top = 448
+        Top = 442
         Width = 40
         BorderSpacing.Top = 16
         TabOrder = 7
@@ -9444,7 +9444,7 @@ object frmPreferences: TfrmPreferences
         AnchorSideTop.Side = asrCenter
         Left = 71
         Height = 16
-        Top = 448
+        Top = 444
         Width = 173
         BorderSpacing.Left = 7
         Caption = 'seconds view time for dot(s)'

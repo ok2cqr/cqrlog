@@ -32,7 +32,7 @@ unit dSqlQso;
 interface
 
 uses
-  Classes, SysUtils, LResources, sqldb, db, uSqlCursor;
+  Classes, SysUtils, LResources, sqldb, db, uSqlCursor, uSqlDialect;
 
 type
   TdmSqlQso = class(TDataModule)
@@ -105,6 +105,7 @@ type
 
     // group edit, edit details
     procedure SetQsoFields(const SetList : String; const Id : Integer);
+    procedure SetAllQsoFields(const SetList : String);
 
     // Every Open...Rows above lends the same cursor; give it back before
     // the next row pass.
@@ -164,6 +165,8 @@ type
                           Srx, SrxString, ContestName, Dok, Op : String; const Id : Integer) : String;
     function SqlQslAlreadySent(const Adif : Integer; const Mode : String; const WithCall : Boolean; const Call : String) : String;
     function SqlQsoLocators : String;
+    function SqlQsoLocatorPairs(const FilterSql : String) : String;
+    function SqlFilteredQsoCount(const FilterSql : String) : String;
     function SqlSquareCountFiltered(const Where : String) : String;
     function SqlSquareCount : String;
     function SqlQsoCount : String;
@@ -195,7 +198,9 @@ type
 
     // group edit, edit details, callbook update
     function SqlQsoForDxccCheck(const Id : Integer) : String;
+    function SqlAllQsoIds : String;
     function SqlSetQsoFields(const SetList : String; const Id : Integer) : String;
+    function SqlSetAllQsoFields(const SetList : String) : String;
     function SqlLastNameForCall(const Call : String) : String;
     function SqlUpdateQsoFromCallbook(const StnName, Qth, QslVia, County, Award, State, Remarks, Iota, Waz, Itu : String; const Id : Integer) : String;
   end;
@@ -341,12 +346,11 @@ begin
   Result := GetValue(SqlQslAlreadySent(Adif, Mode, WithCall, Call)) <> 0
 end;
 
+// my_loc, loc and how many QSOs have that pair, so the distance of a pair
+// is computed once. FilterSql is the grid's own statement or ''.
 function TdmSqlQso.OpenQsoLocatorsRows(const FilterSql : String) : TDataSet;
 begin
-  if FilterSql = '' then
-    Result := OpenRows(SqlQsoLocators)
-  else
-    Result := OpenRows(FilterSql)
+  Result := OpenRows(SqlQsoLocatorPairs(FilterSql))
 end;
 
 // The squares of the same selection: the WHERE clause of the statement the
@@ -365,22 +369,14 @@ begin
     Result := GetValue(SqlSquareCount)
 end;
 
-// With a filter the count is the rows of the grid's own statement, fetched
-// to the end, as dData always did.
+// With a filter the count is the rows of the grid's own statement, counted
+// by the server instead of fetched to the end.
 function TdmSqlQso.GetQsoCount(const FilterSql : String) : Integer;
 begin
   if FilterSql = '' then
     Result := GetValue(SqlQsoCount)
-  else begin
-    FQ.Prepare(FilterSql);
-    try
-      FQ.Open;
-      FQ.Query.Last;
-      Result := FQ.Query.RecordCount
-    finally
-      FQ.Release
-    end
-  end
+  else
+    Result := GetValue(SqlFilteredQsoCount(FilterSql))
 end;
 
 { WAZ / ITU / IOTA probes }
@@ -464,6 +460,11 @@ end;
 procedure TdmSqlQso.SetQsoFields(const SetList : String; const Id : Integer);
 begin
   ExecAlone(SqlSetQsoFields(SetList, Id))
+end;
+
+procedure TdmSqlQso.SetAllQsoFields(const SetList : String);
+begin
+  ExecAlone(SqlSetAllQsoFields(SetList))
 end;
 
 { main grid paging }
@@ -566,15 +567,17 @@ end;
 
 function TdmSqlQso.SqlCountOlderByDate(const QsoDate, Time : String; const Limit : Integer) : String;
 begin
-  Result := 'select count(*) from cqrlog_main where (qsodate = '+QuotedStr(QsoDate)+
+  //LIMIT on count(*) itself limits nothing: the whole rest of the log was
+  //counted, in a subquery it stops at Limit rows
+  Result := 'select count(*) from (select id_cqrlog_main from cqrlog_main where (qsodate = '+QuotedStr(QsoDate)+
             'and time_on <= '+QuotedStr(Time)+') or qsodate < '+QuotedStr(QsoDate)+
-            ' order by qsodate DESC, time_on DESC LIMIT '+IntToStr(Limit)
+            ' order by qsodate DESC, time_on DESC LIMIT '+IntToStr(Limit)+') as foo'
 end;
 
 function TdmSqlQso.SqlCountAfterByCall(const Call : String; const Limit : Integer) : String;
 begin
-  Result := 'select count(*) from cqrlog_main where callsign >= '+QuotedStr(Call)+
-            ' order by callsign LIMIT '+IntToStr(Limit)
+  Result := 'select count(*) from (select id_cqrlog_main from cqrlog_main where callsign >= '+QuotedStr(Call)+
+            ' order by callsign LIMIT '+IntToStr(Limit)+') as foo'
 end;
 
 function TdmSqlQso.SqlPageOlderByDate(const QsoDate, Time : String; const Limit : Integer) : String;
@@ -605,7 +608,7 @@ end;
 
 function TdmSqlQso.SqlContestSuffixEnds(const ContestName, Band : String) : String;
 begin
-  Result := 'SELECT ASCII(MID(callsign,LENGTH(callsign),1)) AS SuffixEnd FROM cqrlog_main WHERE contestname='+
+  Result := 'SELECT '+LastCharCode('callsign')+' AS SuffixEnd FROM cqrlog_main WHERE contestname='+
             QuotedStr(ContestName)+' AND band='+QuotedStr(Band)+' AND mode='+QuotedStr('CW')
 end;
 
@@ -648,10 +651,10 @@ end;
 
 function TdmSqlQso.SqlContestDxPrefixes(const ContestName, MyCont : String) : String;
 begin
-  Result := 'SELECT DISTINCT(pref) FROM cqrlog_common.dxcc_ref RIGHT JOIN cqrlog_main ON '+
-            'cqrlog_common.dxcc_ref.adif = cqrlog_main.adif WHERE contestname='+
+  Result := 'SELECT DISTINCT(pref) FROM '+CommonTable('dxcc_ref')+' RIGHT JOIN cqrlog_main ON '+
+            CommonTable('dxcc_ref')+'.adif = cqrlog_main.adif WHERE contestname='+
             QuotedStr(ContestName)+' AND cqrlog_main.cont<>'+QuotedStr(MyCont)
-            +' ORDER BY cqrlog_common.dxcc_ref.pref ASC'
+            +' ORDER BY '+CommonTable('dxcc_ref')+'.pref ASC'
 end;
 
 function TdmSqlQso.SqlContestHomeCountryCount(const ContestName, MyCont : String) : String;
@@ -662,10 +665,10 @@ end;
 
 function TdmSqlQso.SqlContestHomePrefixes(const ContestName, MyCont : String) : String;
 begin
-  Result := 'SELECT DISTINCT(pref) FROM cqrlog_common.dxcc_ref RIGHT JOIN cqrlog_main ON '+
-            'cqrlog_common.dxcc_ref.adif = cqrlog_main.adif WHERE contestname='+
+  Result := 'SELECT DISTINCT(pref) FROM '+CommonTable('dxcc_ref')+' RIGHT JOIN cqrlog_main ON '+
+            CommonTable('dxcc_ref')+'.adif = cqrlog_main.adif WHERE contestname='+
             QuotedStr(ContestName)+' AND cqrlog_main.cont='+QuotedStr(MyCont)
-            +' ORDER BY cqrlog_common.dxcc_ref.pref ASC'
+            +' ORDER BY '+CommonTable('dxcc_ref')+'.pref ASC'
 end;
 
 function TdmSqlQso.SqlContestMsgCountOnBand(const ContestName, Band : String) : String;
@@ -682,14 +685,24 @@ begin
             +' ORDER BY srx_msg ASC'
 end;
 
+//The minutes are computed per row, no index can serve that. The qsodate
+//condition in front lets main_index skip the rest of the log (84 ms -> 0.02 ms
+//on 500k QSOs); two days back cover any time zone and a QSO across midnight.
+function RecentQsoDate : String;
+begin
+  Result := 'qsodate >= '+QuotedStr(FormatDateTime('yyyy-mm-dd', Date - 2))+' and '
+end;
+
 function TdmSqlQso.SqlQsoRate10 : String;
 begin
-  Result := 'select count(callsign) as rate from cqrlog_main where timestampdiff(minute,concat(qsodate,'+QuotedStr(' ')+',time_off),utc_timestamp())<10'
+  Result := 'select count(callsign) as rate from cqrlog_main where '+RecentQsoDate+
+            MinutesSinceUtc('concat(qsodate,'+QuotedStr(' ')+',time_off)')+'<10'
 end;
 
 function TdmSqlQso.SqlQsoRate60 : String;
 begin
-  Result := 'select count(callsign) as rate from cqrlog_main where timestampdiff(minute,concat(qsodate,'+QuotedStr(' ')+',time_off),utc_timestamp())<60'
+  Result := 'select count(callsign) as rate from cqrlog_main where '+RecentQsoDate+
+            MinutesSinceUtc('concat(qsodate,'+QuotedStr(' ')+',time_off)')+'<60'
 end;
 
 { saving and editing a QSO }
@@ -775,6 +788,20 @@ end;
 function TdmSqlQso.SqlQsoLocators : String;
 begin
   Result := 'SELECT my_loc,loc FROM cqrlog_main'
+end;
+
+function TdmSqlQso.SqlQsoLocatorPairs(const FilterSql : String) : String;
+begin
+  if FilterSql = '' then
+    Result := 'SELECT my_loc,loc,COUNT(*) FROM cqrlog_main GROUP BY my_loc,loc'
+  else
+    Result := 'SELECT my_loc,loc,COUNT(*) FROM (' + FilterSql + ') AS filtered_qsos GROUP BY my_loc,loc'
+end;
+
+// FilterSql is a whole SELECT (a filter, search or contest view of the grid).
+function TdmSqlQso.SqlFilteredQsoCount(const FilterSql : String) : String;
+begin
+  Result := 'SELECT COUNT(*) FROM (' + FilterSql + ') AS filtered_qsos'
 end;
 
 // Where is what follows WHERE in the grid's current query.
@@ -937,10 +964,17 @@ end;
 
 { group edit, edit details, callbook update }
 
+// What group edit needs to recompute the DXCC after a callsign change; a
+// QSO with qso_dxcc > 0 has its DXCC set by hand and keeps it.
 function TdmSqlQso.SqlQsoForDxccCheck(const Id : Integer) : String;
 begin
-  Result := 'select qsodate,freq,mode,qsl_r,lotw_qslr,dxcc_ref from '+
+  Result := 'select qsodate,adif,qso_dxcc from '+
             'cqrlog_main where id_cqrlog_main = ' + IntToStr(Id)
+end;
+
+function TdmSqlQso.SqlAllQsoIds : String;
+begin
+  Result := 'select id_cqrlog_main from cqrlog_main'
 end;
 
 // SetList is the "col = value, .." list the window composes (group edit,
@@ -952,6 +986,12 @@ begin
             IntToStr(Id)
 end;
 
+// group edit of the whole log; the grid holds only one page of it
+function TdmSqlQso.SqlSetAllQsoFields(const SetList : String) : String;
+begin
+  Result := 'update cqrlog_main set '+SetList
+end;
+
 function TdmSqlQso.SqlLastNameForCall(const Call : String) : String;
 begin
   Result := 'select max(id_cqrlog_main),callsign,name from cqrlog_main where name <> '+QuotedStr('')+
@@ -959,13 +999,26 @@ begin
 end;
 
 function TdmSqlQso.SqlUpdateQsoFromCallbook(const StnName, Qth, QslVia, County, Award, State, Remarks, Iota, Waz, Itu : String; const Id : Integer) : String;
+
+  //waz and itu are INT columns; '' failed in MariaDB's strict mode and was
+  //stored as text by SQLite. No zone is NULL, as SaveQSO stores it
+  function Zone(const Value : String) : String;
+  var
+    n : Integer;
+  begin
+    if TryStrToInt(Trim(Value), n) and (n > 0) then
+      Result := IntToStr(n)
+    else
+      Result := 'NULL'
+  end;
+
 begin
   Result := 'update cqrlog_main set name=' + QuotedStr(
             StnName) + ',qth=' + QuotedStr(Qth) + ',qsl_via=' +
             QuotedStr(QslVia) + ',county=' + QuotedStr(County) +
             ',award=' + QuotedStr(Award) + ',state =' +
             QuotedStr(State) + ',remarks=' + QuotedStr(Remarks) +
-            ',iota='+QuotedStr(Iota)+',waz='+QuotedStr(Waz)+',itu='+QuotedStr(Itu)+
+            ',iota='+QuotedStr(Iota)+',waz='+Zone(Waz)+',itu='+Zone(Itu)+
             ' where id_cqrlog_main = ' + IntToStr(Id)
 end;
 

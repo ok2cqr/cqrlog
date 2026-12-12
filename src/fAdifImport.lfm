@@ -1,13 +1,13 @@
 object frmAdifImport: TfrmAdifImport
-  Left = 2111
+  Left = 1000
   Height = 420
-  Top = 236
-  Width = 392
+  Top = 389
+  Width = 507
   BorderIcons = [biSystemMenu]
   BorderStyle = bsDialog
   Caption = 'Importing ADIF file'
   ClientHeight = 420
-  ClientWidth = 392
+  ClientWidth = 507
   Icon.Data = {
     BE0C00000000010001002020000001001800A80C000016000000280000002000
     0000400000000100180000000000000C00006400000064000000000000000000
@@ -113,10 +113,10 @@ object frmAdifImport: TfrmAdifImport
     7FFF0000FFFF0001FFFF0003FFFF0007FFFF001FFFFF003FFFFF00FFFFFF83FF
     FFFF
   }
+  Position = poOwnerFormCenter
+  LCLVersion = '4.6.0.0'
   OnCreate = FormCreate
   OnShow = FormShow
-  Position = poMainFormCenter
-  LCLVersion = '2.0.10.0'
   object pnlFilterDateRange: TPanel
     AnchorSideLeft.Control = Owner
     AnchorSideTop.Control = pnlAll
@@ -125,13 +125,13 @@ object frmAdifImport: TfrmAdifImport
     AnchorSideRight.Side = asrBottom
     Left = 0
     Height = 45
-    Top = 352
-    Width = 392
+    Top = 328
+    Width = 507
     Alignment = taLeftJustify
     Anchors = [akTop, akLeft, akRight]
     BevelOuter = bvNone
     ClientHeight = 45
-    ClientWidth = 392
+    ClientWidth = 507
     Enabled = False
     TabOrder = 0
     object lblDateTo: TLabel
@@ -139,10 +139,10 @@ object frmAdifImport: TfrmAdifImport
       AnchorSideLeft.Side = asrBottom
       AnchorSideTop.Control = pnlFilterDateRange
       AnchorSideTop.Side = asrCenter
-      Left = 164
-      Height = 15
-      Top = 15
-      Width = 15
+      Left = 158
+      Height = 16
+      Top = 14
+      Width = 12
       BorderSpacing.Left = 12
       Caption = 'to'
       ParentColor = False
@@ -152,9 +152,9 @@ object frmAdifImport: TfrmAdifImport
       AnchorSideLeft.Side = asrBottom
       AnchorSideTop.Control = pnlFilterDateRange
       AnchorSideTop.Side = asrCenter
-      Left = 49
-      Height = 33
-      Top = 6
+      Left = 43
+      Height = 21
+      Top = 12
       Width = 103
       CalendarDisplaySettings = [dsShowHeadings, dsShowDayNames]
       DateOrder = doYMd
@@ -163,16 +163,16 @@ object frmAdifImport: TfrmAdifImport
       NumGlyphs = 1
       MaxLength = 10
       TabOrder = 0
-      Text = '    .  .  '
+      Text = '    /  /  '
     end
     object edtDateTo: TDateEdit
       AnchorSideLeft.Control = lblDateTo
       AnchorSideLeft.Side = asrBottom
       AnchorSideTop.Control = pnlFilterDateRange
       AnchorSideTop.Side = asrCenter
-      Left = 191
-      Height = 33
-      Top = 6
+      Left = 182
+      Height = 21
+      Top = 12
       Width = 103
       CalendarDisplaySettings = [dsShowHeadings, dsShowDayNames]
       DateOrder = doYMd
@@ -181,16 +181,16 @@ object frmAdifImport: TfrmAdifImport
       NumGlyphs = 1
       MaxLength = 10
       TabOrder = 1
-      Text = '    .  .  '
+      Text = '    /  /  '
     end
     object lblDateFrom: TLabel
       AnchorSideLeft.Control = pnlFilterDateRange
       AnchorSideTop.Control = pnlFilterDateRange
       AnchorSideTop.Side = asrCenter
       Left = 3
-      Height = 15
-      Top = 15
-      Width = 34
+      Height = 16
+      Top = 14
+      Width = 28
       BorderSpacing.Left = 3
       Caption = 'from'
       ParentColor = False
@@ -202,20 +202,20 @@ object frmAdifImport: TfrmAdifImport
     AnchorSideRight.Control = Owner
     AnchorSideRight.Side = asrBottom
     Left = 0
-    Height = 352
+    Height = 328
     Top = 0
-    Width = 392
+    Width = 507
     Anchors = [akTop, akLeft, akRight]
-    ClientHeight = 352
-    ClientWidth = 392
+    ClientHeight = 328
+    ClientWidth = 507
     TabOrder = 1
     object lbFile: TLabel
       AnchorSideLeft.Control = pnlAll
       AnchorSideTop.Control = pnlAll
       Left = 4
-      Height = 15
+      Height = 16
       Top = 13
-      Width = 28
+      Width = 25
       BorderSpacing.Left = 3
       BorderSpacing.Top = 12
       Caption = 'File:'
@@ -225,10 +225,10 @@ object frmAdifImport: TfrmAdifImport
       AnchorSideLeft.Control = lbFile
       AnchorSideLeft.Side = asrBottom
       AnchorSideTop.Control = lbFile
-      Left = 38
-      Height = 15
+      Left = 35
+      Height = 16
       Top = 13
-      Width = 81
+      Width = 71
       BorderSpacing.Left = 6
       Caption = 'lblFileName'
       ParentColor = False
@@ -238,9 +238,9 @@ object frmAdifImport: TfrmAdifImport
       AnchorSideTop.Control = lblImport
       AnchorSideTop.Side = asrBottom
       Left = 4
-      Height = 15
-      Top = 55
-      Width = 46
+      Height = 16
+      Top = 57
+      Width = 40
       BorderSpacing.Top = 6
       Caption = 'Errors:'
       ParentColor = False
@@ -250,9 +250,9 @@ object frmAdifImport: TfrmAdifImport
       AnchorSideTop.Control = lbFile
       AnchorSideTop.Side = asrBottom
       Left = 4
-      Height = 15
-      Top = 34
-      Width = 71
+      Height = 16
+      Top = 35
+      Width = 62
       BorderSpacing.Top = 6
       Caption = 'Importing:'
       ParentColor = False
@@ -261,10 +261,10 @@ object frmAdifImport: TfrmAdifImport
       AnchorSideLeft.Control = lblError
       AnchorSideLeft.Side = asrBottom
       AnchorSideTop.Control = lblError
-      Left = 56
-      Height = 15
-      Top = 55
-      Width = 59
+      Left = 50
+      Height = 16
+      Top = 57
+      Width = 51
       Alignment = taRightJustify
       BorderSpacing.Left = 6
       Caption = 'lblErrors'
@@ -274,10 +274,10 @@ object frmAdifImport: TfrmAdifImport
       AnchorSideLeft.Control = lblImport
       AnchorSideLeft.Side = asrBottom
       AnchorSideTop.Control = lblImport
-      Left = 81
-      Height = 15
-      Top = 34
-      Width = 57
+      Left = 72
+      Height = 16
+      Top = 35
+      Width = 51
       BorderSpacing.Left = 6
       Caption = 'lblCount'
       ParentColor = False
@@ -287,9 +287,9 @@ object frmAdifImport: TfrmAdifImport
       AnchorSideTop.Control = chkLotOfQSO
       AnchorSideTop.Side = asrBottom
       Left = 4
-      Height = 15
-      Top = 177
-      Width = 138
+      Height = 16
+      Top = 165
+      Width = 127
       BorderSpacing.Top = 6
       Caption = 'Comment to QSO(s):'
       ParentColor = False
@@ -299,10 +299,10 @@ object frmAdifImport: TfrmAdifImport
       AnchorSideTop.Side = asrBottom
       AnchorSideRight.Control = pnlAll
       AnchorSideRight.Side = asrBottom
-      Left = 315
-      Height = 15
+      Left = 438
+      Height = 16
       Top = 75
-      Width = 70
+      Width = 62
       Anchors = [akTop, akRight]
       BorderSpacing.Top = 6
       BorderSpacing.Right = 6
@@ -317,9 +317,9 @@ object frmAdifImport: TfrmAdifImport
       AnchorSideTop.Control = edtRemarks
       AnchorSideTop.Side = asrBottom
       Left = 4
-      Height = 15
-      Top = 232
-      Width = 77
+      Height = 16
+      Top = 211
+      Width = 70
       BorderSpacing.Top = 6
       Caption = 'QTH Profile'
       ParentColor = False
@@ -328,9 +328,9 @@ object frmAdifImport: TfrmAdifImport
       AnchorSideLeft.Control = lblErrors
       AnchorSideLeft.Side = asrBottom
       AnchorSideTop.Control = lblError
-      Left = 112
+      Left = 107
       Height = 1
-      Top = 55
+      Top = 57
       Width = 1
       BorderSpacing.Left = 6
       Font.Color = clRed
@@ -344,7 +344,7 @@ object frmAdifImport: TfrmAdifImport
       AnchorSideTop.Control = lbFile
       AnchorSideRight.Control = pnlAll
       AnchorSideRight.Side = asrBottom
-      Left = 310
+      Left = 425
       Height = 25
       Top = 13
       Width = 75
@@ -353,26 +353,61 @@ object frmAdifImport: TfrmAdifImport
       BorderSpacing.Bottom = 6
       BorderSpacing.InnerBorder = 4
       Caption = 'Import'
-      OnClick = btnImportClick
       TabOrder = 0
+      OnClick = btnImportClick
     end
     object edtRemarks: TEdit
       AnchorSideLeft.Control = lbFile
       AnchorSideTop.Control = lblRemaks
       AnchorSideTop.Side = asrBottom
       Left = 4
-      Height = 34
-      Top = 192
-      Width = 145
+      Height = 24
+      Top = 181
+      Width = 228
       AutoSize = False
       TabOrder = 1
+    end
+    object lblEncoding: TLabel
+      AnchorSideLeft.Control = cmbEncoding
+      AnchorSideTop.Control = lblRemaks
+      Left = 264
+      Height = 16
+      Top = 165
+      Width = 84
+      Caption = 'File encoding:'
+      ParentColor = False
+    end
+    object cmbEncoding: TComboBox
+      AnchorSideLeft.Control = edtRemarks
+      AnchorSideLeft.Side = asrBottom
+      AnchorSideTop.Control = edtRemarks
+      AnchorSideTop.Side = asrCenter
+      Left = 264
+      Height = 19
+      Top = 184
+      Width = 225
+      BorderSpacing.Left = 32
+      Constraints.MinWidth = 200
+      ItemHeight = 18
+      ItemIndex = 0
+      Items.Strings = (
+        'Auto (UTF-8 or Windows-1250)'
+        'UTF-8'
+        'Windows-1250'
+        'Windows-1252'
+        'ISO-8859-2'
+        'ISO-8859-1'
+      )
+      Style = csDropDownList
+      TabOrder = 9
+      Text = 'Auto (UTF-8 or Windows-1250)'
     end
     object btnClose: TButton
       AnchorSideTop.Control = btnImport
       AnchorSideTop.Side = asrBottom
       AnchorSideRight.Control = pnlAll
       AnchorSideRight.Side = asrBottom
-      Left = 310
+      Left = 425
       Height = 25
       Top = 44
       Width = 75
@@ -382,30 +417,30 @@ object frmAdifImport: TfrmAdifImport
       BorderSpacing.Bottom = 6
       Caption = 'Close'
       ModalResult = 2
-      OnClick = btnCloseClick
       TabOrder = 2
+      OnClick = btnCloseClick
     end
     object chkFilterDateRange: TCheckBox
       AnchorSideLeft.Control = lbFile
       AnchorSideTop.Control = chkOverrideLocator
       AnchorSideTop.Side = asrBottom
       Left = 4
-      Height = 23
-      Top = 315
-      Width = 222
+      Height = 18
+      Top = 277
+      Width = 190
       BorderSpacing.Top = 6
       Caption = 'Filter: only import date range'
-      OnChange = chkFilterDateRangeChange
       TabOrder = 3
+      OnChange = chkFilterDateRangeChange
     end
     object lblFilteredOut: TLabel
       AnchorSideLeft.Control = lbFile
       AnchorSideTop.Control = lblError
       AnchorSideTop.Side = asrBottom
       Left = 4
-      Height = 15
-      Top = 76
-      Width = 83
+      Height = 16
+      Top = 79
+      Width = 73
       BorderSpacing.Top = 6
       Caption = 'Filtered out:'
       ParentColor = False
@@ -415,10 +450,10 @@ object frmAdifImport: TfrmAdifImport
       AnchorSideTop.Control = lblQthProfile
       AnchorSideTop.Side = asrBottom
       Left = 4
-      Height = 33
-      Top = 247
+      Height = 20
+      Top = 227
       Width = 334
-      ItemHeight = 0
+      ItemHeight = 18
       TabOrder = 4
     end
     object chkLotOfQSO: TCheckBox
@@ -426,9 +461,9 @@ object frmAdifImport: TfrmAdifImport
       AnchorSideTop.Control = chkNoCheckOnDuplicates
       AnchorSideTop.Side = asrBottom
       Left = 4
-      Height = 23
-      Top = 148
-      Width = 293
+      Height = 18
+      Top = 141
+      Width = 258
       Caption = 'ADIF file contains more than 10 000 QSO'
       TabOrder = 5
     end
@@ -436,10 +471,10 @@ object frmAdifImport: TfrmAdifImport
       AnchorSideLeft.Control = lblFilteredOut
       AnchorSideLeft.Side = asrBottom
       AnchorSideTop.Control = lblFilteredOut
-      Left = 93
-      Height = 15
-      Top = 76
-      Width = 135
+      Left = 83
+      Height = 16
+      Top = 79
+      Width = 118
       BorderSpacing.Left = 6
       Caption = 'lblFilteredOutCount'
       ParentColor = False
@@ -449,9 +484,9 @@ object frmAdifImport: TfrmAdifImport
       AnchorSideTop.Control = chkRemember
       AnchorSideTop.Side = asrBottom
       Left = 4
-      Height = 23
-      Top = 125
-      Width = 293
+      Height = 18
+      Top = 123
+      Width = 252
       Caption = 'No Check For Duplicates (faster Import)'
       TabOrder = 6
     end
@@ -460,9 +495,9 @@ object frmAdifImport: TfrmAdifImport
       AnchorSideTop.Control = lblErrors
       AnchorSideTop.Side = asrBottom
       Left = 4
-      Height = 23
-      Top = 102
-      Width = 303
+      Height = 18
+      Top = 105
+      Width = 263
       BorderSpacing.Top = 32
       Caption = 'Case of duplicates; Remember my answer'
       TabOrder = 7
@@ -472,9 +507,9 @@ object frmAdifImport: TfrmAdifImport
       AnchorSideTop.Control = cmbProfiles
       AnchorSideTop.Side = asrBottom
       Left = 4
-      Height = 23
-      Top = 286
-      Width = 263
+      Height = 18
+      Top = 253
+      Width = 224
       BorderSpacing.Top = 6
       Caption = 'Override locator grid from ADIF log'
       TabOrder = 8
@@ -487,7 +522,7 @@ object frmAdifImport: TfrmAdifImport
     Left = 0
     Height = 25
     Top = 395
-    Width = 392
+    Width = 507
     AutoSize = False
     BorderSpacing.InnerBorder = 3
     Panels = <    
@@ -499,40 +534,44 @@ object frmAdifImport: TfrmAdifImport
   object tr: TSQLTransaction
     Active = False
     Action = caNone
-    Left = 152
-    Top = 144
+    Left = 24
+    Top = 368
   end
   object Q1: TSQLQuery
     FieldDefs = <>
     Transaction = tr
     Params = <>
-    Left = 184
-    Top = 144
+    Macros = <>
+    Left = 72
+    Top = 368
   end
   object Q2: TSQLQuery
     FieldDefs = <>
     Transaction = tr
     Params = <>
-    Left = 216
-    Top = 144
+    Macros = <>
+    Left = 120
+    Top = 368
   end
   object Q3: TSQLQuery
     FieldDefs = <>
     Transaction = tr
     Params = <>
-    Left = 248
-    Top = 144
+    Macros = <>
+    Left = 168
+    Top = 368
   end
   object Q4: TSQLQuery
     FieldDefs = <>
     Transaction = tr
     Params = <>
-    Left = 280
-    Top = 144
+    Macros = <>
+    Left = 216
+    Top = 368
   end
   object popErrFile: TPopupMenu
-    Left = 320
-    Top = 144
+    Left = 264
+    Top = 368
     object mnuedit: TMenuItem
       Caption = 'Open with text editor'
       OnClick = mnueditClick

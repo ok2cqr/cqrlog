@@ -58,7 +58,7 @@ begin
   CurrentDir := GetCurrentDir;
   try
     SetCurrentDir(flAttach.Directory);
-    dmUtils.OpenWithDesktop(AnsiQuotedStr(flAttach.FileName, '"'));
+    dmUtils.OpenWithDesktop(flAttach.FileName);
   finally
     SetCurrentDir(CurrentDir)
   end;

@@ -165,6 +165,8 @@ var
 begin
     xmlok   := false;
     xmlsock := TTCPBlockSocket.Create;
+    //freed on every path: it leaked on each poll while fldigi was not running
+    try
     xmlsock.Connect(cqrini.ReadString('fldigi','ip','127.0.0.1'),cqrini.ReadString('fldigi','port','7362'));
 
     if xmlsock.LastError = 0 then
@@ -192,7 +194,6 @@ begin
                // or timeout.
               end;
          until ((buffer = '') or (Tout < 1 ));
-        xmlsock.free;
         if dmData.DebugLevel>=1 then Writeln('Disconnected  fldigi');
 
         if  ( (length(MResp) > 0) and (pos('fault',MResp) = 0 ) )  then   //response does not incl word "fault"
@@ -223,6 +224,9 @@ begin
      Begin
       if dmData.DebugLevel>=1 then writeln ('Socket error. Status: ',xmlsock.LastError);
      end;
+    finally
+      FreeAndNil(xmlsock)
+    end;
 
     Result := xmlok;
 end;

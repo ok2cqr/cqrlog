@@ -476,7 +476,7 @@ begin
   VfoStr := '';
   ParamChkVfo :=false;
   WaitChkVfo:=5; // wait max 5 rcvd blocks
-  tcp.SendMessage('+\chk_vfo'+LineEnding);
+  tcp.SendMessage('+\chk_vfo'+#10);
   if DebugMode then
      Writeln('CW send +\chk_vfo');
 
@@ -486,7 +486,7 @@ procedure TCWHamLib.OnReceived(aSocket: TLSocket);
 begin
   if aSocket.GetMessage(Rmsg) > 0 then
    begin
-     Rmsg := StringReplace(Rmsg,LineEnding,' ',[rfReplaceAll]);
+     Rmsg := StringReplace(StringReplace(Rmsg,#13,'',[rfReplaceAll]),#10,' ',[rfReplaceAll]);
 
      if (( not ParamChkVfo ) and (WaitChkVfo>0))then
        Begin
@@ -498,7 +498,7 @@ begin
            if DebugMode then
                Writeln('CW commands need parameter: ',VfoStr);
            WaitChkVfo:=0;
-           tcp.SendMessage('+\dump_caps'+LineEnding);
+           tcp.SendMessage('+\dump_caps'+#10);
            if DebugMode then
              Writeln('CW send +\dump_caps');
          end;
@@ -549,7 +549,7 @@ end;
 
 procedure TCWHamLib.WaitMorse;  //not used and not confirmed to exist via initialize rig/dump_caps
 begin
-  tcp.SendMessage('\wait_morse'+LineEnding);
+  tcp.SendMessage('\wait_morse'+#10);
   if DebugMode then
          Writeln('CW: \wait_morse');
 end;
@@ -560,7 +560,7 @@ begin
   if Speed>fMaxSpeed then speed:= fMaxSpeed;
   if Speed<fMinSpeed then speed:= fMinSpeed;
   fSpeed := speed;
-  tmp:= 'L'+VfoStr+' KEYSPD '+IntToStr(speed)+LineEnding;
+  tmp:= 'L'+VfoStr+' KEYSPD '+IntToStr(speed)+#10;
   if fActive then
     tcp.SendMessage(tmp);
   if fDebugMode then
@@ -603,15 +603,15 @@ procedure TCWHamLib.StopSending;
 begin
   AllowCW := false;
   if fIsNewHamlib then
-   tcp.SendMessage('+\stop_morse'+LineEnding)
+   tcp.SendMessage('+\stop_morse'+#10)
   //implemented in hamlib command set from 2023 (at least)
   else
    Begin
   //sending 0xFF as text works with Icom
-    tcp.SendMessage('b'+#$0FF+LineEnding);
+    tcp.SendMessage('b'+#$0FF+#10);
   //All chrs are spaces stops cw for kenwood. Empty chrs (max24) in buffer are filled with spaces.
   // (info by ts480 manual, not tested)
-    tcp.SendMessage('b  '+LineEnding);
+    tcp.SendMessage('b  '+#10);
    end;
 end;
 
@@ -640,7 +640,7 @@ var
                             if fDebugMode then
                                Writeln('HLsend MSG: |','b'+t+'|');
                              Rmsg:='';
-                             tcp.SendMessage('b'+t+LineEnding);
+                             tcp.SendMessage('b'+t+#10);
                              dec(rpt);
                               repeat
                                 begin
@@ -677,12 +677,14 @@ var
             Begin
                 if Wcw<>m then WaitMorse;
                 //check if more m
-                While ((text[i]=m) and (i<=length(text))) do
+                While ((i<=length(text)) and (text[i]=m)) do
                   Begin
                     if m='+' then inc(dSpd) else dec(dSpd);
                     inc(i)
                   end;
-                if (i<length(text)) then dec(i); //there is still text left
+                //there is still text left: step back, the caller's inc(i) moves
+                //onto it ("<" skipped a single last letter, "A+B" never sent B)
+                if (i<=length(text)) then dec(i);
                 SetSpeed(fSpeed+dSpd*5);
                 if fDebugMode then  Writeln(m,' speed with ',dSpd*5);
                 dSpd:=0;

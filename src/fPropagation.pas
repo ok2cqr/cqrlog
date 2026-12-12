@@ -145,8 +145,8 @@ begin
   try try
     HTTP.ProxyHost := cqrini.ReadString('Program','Proxy','');
     HTTP.ProxyPort := cqrini.ReadString('Program','Port','');
-    HTTP.UserName  := cqrini.ReadString('Program','User','');
-    HTTP.Password  := cqrini.ReadString('Program','Passwd','');
+    HTTP.ProxyUser  := cqrini.ReadString('Program','User','');
+    HTTP.ProxyPass  := cqrini.ReadString('Program','Passwd','');
 
     if cqrini.ReadBool('prop','AsImage',True) then
     begin

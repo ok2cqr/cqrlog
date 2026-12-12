@@ -11,7 +11,7 @@
 { A verbatim transcription of TdmDXCC.CoVyhodnocovat (dDXCC.pas:449-641) and
   its helpers, so the ported version can be differentially tested against it.
 
-  Unlike odbec and znacmech, which legacy/ reaches by symlink, this one has to
+  Unlike odbec and znacmech, which legacy/ holds as they were, this one had to
   be a copy: the original is a method of a TDataModule in a unit that pulls in
   Forms, Controls and LResources, so it cannot be compiled without the LCL.
 

@@ -56,8 +56,8 @@ type
     procedure UploadDataToClubLog(ToAll : Boolean = False);
     procedure UploadDataToHrdLog(ToAll : Boolean = False);
     procedure UploadDataToUDPLog(ToAll : Boolean = False);
-    procedure UploadDataToAll;
     procedure SyncUploadInformation;
+    destructor Destroy; override;
   end; 
 
 type
@@ -407,14 +407,25 @@ end;
 procedure TfrmLogUploadStatus.FormCloseQuery(Sender: TObject;
   var CanClose: boolean);
 begin
-  FreeAndNil(mStatus);
-  FreeAndNil(mFont)
+  //the window is only hidden; freeing the memo here made the next message
+  //of a running upload an access violation that stopped the upload
 end;
 
 procedure TfrmLogUploadStatus.FormCreate(Sender: TObject);
 begin
   thRunning     := False;
-  StopRequested := False
+  StopRequested := False;
+  mFont              := TFont.Create;
+  mStatus            := TColorMemo.Create(pnlLogStatus);
+  mStatus.parent     := pnlLogStatus;
+  mStatus.AutoScroll := True;
+  mStatus.Align      := alClient
+end;
+
+destructor TfrmLogUploadStatus.Destroy;
+begin
+  inherited Destroy;
+  FreeAndNil(mFont)
 end;
 
 procedure TfrmLogUploadStatus.FormKeyUp(Sender: TObject; var Key: Word;
@@ -429,11 +440,6 @@ end;
 
 procedure TfrmLogUploadStatus.FormShow(Sender: TObject);
 begin
-  mFont              := TFont.Create;
-  mStatus            := TColorMemo.Create(pnlLogStatus);
-  mStatus.parent     := pnlLogStatus;
-  mStatus.AutoScroll := True;
-  mStatus.Align      := alClient;
   dmUtils.LoadWindowPos(frmLogUploadStatus);
   LoadFonts
 end;
@@ -513,14 +519,6 @@ end;
 procedure TfrmLogUploadStatus.UploadDataToUDPLog(ToAll : Boolean = False);
 begin
   UploadDataToOnlineLogs(upUDPLog, ToAll)
-end;
-
-procedure TfrmLogUploadStatus.UploadDataToAll;
-begin
-  UploadDataToOnlineLogs(upHamQTH, True);
-  UploadDataToOnlineLogs(upClubLog, True);
-  UploadDataToOnlineLogs(upHrdLog, True);
-  UploadDataToOnlineLogs(upUDPLog, True)
 end;
 
 end.

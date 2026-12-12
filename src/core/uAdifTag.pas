@@ -8,11 +8,18 @@
  ***************************************************************************
 *)
 
-{ One ADI data specifier (<TAG:len>data or <TAG>) from a piece of text.
+{ ADI data specifiers (<TAG:len>data or <TAG>) and the text helpers the ADIF
+  import needs.  No LCL, no globals; see tests/tAdifTag.pas.
 
-  Moved here from TfrmAdifImport.getNextAdifTag to be testable without LCL and
-  MySQL; ADIF import, LoTW download and New QSO all call it through that
-  method.  No LCL, no globals; see tests/tAdifTag.pas. }
+  TAdifReader walks a whole file: a value may span lines, and the record
+  without a final <EOR> is still there.  NextAdifTag is the same scanner for
+  one piece of text (LoTW download and New QSO feed it line by line).
+
+  The length of a value: ADIF counts it in bytes for plain tags and in
+  characters for *_INTL ones, but UTF-8 files from loggers that count
+  characters everywhere are common, and a file converted from a one-byte code
+  page to UTF-8 counts characters too.  Where bytes and characters differ,
+  the value end after which the next tag (or the end) follows wins. }
 
 unit uAdifTag;
 
@@ -20,94 +27,323 @@ unit uAdifTag;
 
 interface
 
+type
+  TAdifReader = class
+  private
+    FText : String;
+    FPos  : Integer;
+  public
+    constructor Create(const Text : String);
+    //the next data specifier: Tag without a trailing _INTL, Data its trimmed
+    //value ('' for <EOR>, <EOH>). False at the end of the text
+    function Next(out Tag, Data : String) : Boolean;
+    //index of the first character not read yet
+    property Position : Integer read FPos;
+    property Text : String read FText;
+  end;
+
 //Finds the next tag in Rest. Tag gets its name (without a trailing _INTL),
 //Data its trimmed value, Rest what follows the value, '' when no other tag
 //follows. False when Rest has no complete tag, Rest is then left as it was.
-//The length is in bytes, for *_INTL tags in UTF-8 characters.
 function NextAdifTag(var Rest, Tag, Data : String) : Boolean;
+
+function IsValidUtf8(const S : RawByteString) : Boolean;
+//S without a leading UTF-8 byte order mark
+function StripUtf8Bom(const S : RawByteString) : RawByteString;
+function Utf8CharCount(const S : String) : Integer;
+//the first MaxChars characters of S, never half of a character
+function Utf8Truncate(const S : String; MaxChars : Integer) : String;
 
 implementation
 
 uses
   SysUtils;
 
-//the first Count UTF-8 characters of S; LazUTF8.UTF8Copy without LazUtils
-function Utf8Head(const S : String; Count : Integer) : String;
-var
-  i, n : Integer;
+function IsContinuation(C : Char) : Boolean; inline;
 begin
+  Result := (Ord(C) and $C0) = $80
+end;
+
+function IsValidUtf8(const S : RawByteString) : Boolean;
+var
+  i, n, Need : Integer;
+  b : Byte;
+begin
+  Result := False;
   i := 1;
-  n := 0;
-  while (i <= Length(S)) and (n < Count) do
+  n := Length(S);
+  while i <= n do
   begin
-    Inc(i);
-    //continuation bytes 10xxxxxx belong to the character just started
-    while (i <= Length(S)) and ((Ord(S[i]) and $C0) = $80) do
-      Inc(i);
-    Inc(n)
+    b := Ord(S[i]);
+    if b < $80 then
+      Need := 0
+    else if (b and $E0) = $C0 then
+    begin
+      if b < $C2 then exit; //overlong
+      Need := 1
+    end
+    else if (b and $F0) = $E0 then
+      Need := 2
+    else if (b and $F8) = $F0 then
+    begin
+      if b > $F4 then exit;
+      Need := 3
+    end
+    else
+      exit;
+    if i + Need > n then
+      exit;
+    while Need > 0 do
+    begin
+      inc(i);
+      if not IsContinuation(S[i]) then
+        exit;
+      dec(Need)
+    end;
+    inc(i)
   end;
-  Result := Copy(S, 1, i-1)
+  Result := True
+end;
+
+function StripUtf8Bom(const S : RawByteString) : RawByteString;
+begin
+  if (Length(S) >= 3) and (S[1] = #$EF) and (S[2] = #$BB) and (S[3] = #$BF) then
+    Result := Copy(S, 4, Length(S))
+  else
+    Result := S
+end;
+
+function Utf8CharCount(const S : String) : Integer;
+var
+  i : Integer;
+begin
+  Result := 0;
+  for i := 1 to Length(S) do
+    if not IsContinuation(S[i]) then
+      inc(Result)
+end;
+
+//index after Count characters of S from Start (Length(S)+1 at the most)
+function SkipChars(const S : String; Start, Count : Integer) : Integer;
+var
+  n : Integer;
+begin
+  Result := Start;
+  n := 0;
+  while (Result <= Length(S)) and (n < Count) do
+  begin
+    inc(Result);
+    while (Result <= Length(S)) and IsContinuation(S[Result]) do
+      inc(Result);
+    inc(n)
+  end
+end;
+
+function Utf8Truncate(const S : String; MaxChars : Integer) : String;
+begin
+  if MaxChars <= 0 then
+    exit('');
+  Result := Copy(S, 1, SkipChars(S, 1, MaxChars) - 1)
+end;
+
+{ the scanner }
+
+//A tag at S[P] = '<': <NAME>, <NAME:len> or <NAME:len:type>, no '<' inside.
+//Gt is the index of its '>', Colon of the first ':' (0 without a length).
+//When False, Gt is 0 if no '>' follows at all, -1 if another '<' came first.
+function TagAt(const S : String; P : Integer; out Gt, Colon : Integer) : Boolean;
+var
+  i : Integer;
+  Name : String;
+  HasDigit : Boolean;
+begin
+  Result := False;
+  Gt := 0;
+  Colon := 0;
+  i := P + 1;
+  while (i <= Length(S)) and (S[i] <> '>') do
+  begin
+    if S[i] = '<' then
+    begin
+      Gt := -1;
+      exit
+    end;
+    if (S[i] = ':') and (Colon = 0) then
+      Colon := i;
+    inc(i)
+  end;
+  if i > Length(S) then
+    exit;
+  Gt := i;
+  if Colon > 0 then
+    Name := Trim(Copy(S, P+1, Colon-P-1))
+  else
+    Name := Trim(Copy(S, P+1, Gt-P-1));
+  if Name = '' then
+    exit;
+  for i := 1 to Length(Name) do
+    if not (Name[i] in ['A'..'Z', 'a'..'z', '0'..'9', '_']) then
+      exit;
+  if Colon > 0 then
+  begin
+    //digits, then an optional :type letter
+    HasDigit := False;
+    i := Colon + 1;
+    while (i < Gt) and (S[i] in ['0'..'9', ' ']) do
+    begin
+      if S[i] <> ' ' then
+        HasDigit := True;
+      inc(i)
+    end;
+    if not HasDigit then
+      exit;
+    if (i < Gt) and (S[i] = ':') then
+      inc(i);
+    while (i < Gt) and (S[i] in ['A'..'Z', 'a'..'z', ' ']) do
+      inc(i);
+    if i <> Gt then
+      exit
+  end;
+  Result := True
+end;
+
+//from P on, only white space up to a tag or the end
+function TagOrEndFollows(const S : String; P : Integer) : Boolean;
+var
+  Gt, Colon : Integer;
+begin
+  while (P <= Length(S)) and (S[P] in [' ', #9, #10, #13]) do
+    inc(P);
+  Result := (P > Length(S)) or ((S[P] = '<') and TagAt(S, P, Gt, Colon))
+end;
+
+//the first tag inside S[From..UpTo-1], 0 if none
+function TagInside(const S : String; From, UpTo : Integer) : Integer;
+var
+  i, Gt, Colon : Integer;
+begin
+  Result := 0;
+  for i := From to UpTo - 1 do
+    if (S[i] = '<') and TagAt(S, i, Gt, Colon) then
+      exit(i)
+end;
+
+//The next specifier in S from Pos; Pos moves past its value. Tags, values
+//and text between them are left as they are; S is not copied.
+function ScanTag(const S : String; var Pos : Integer; out Tag, Data : String) : Boolean;
+var
+  p, Gt, Colon, Len, i : Integer;
+  ValStart, ByteEnd, CharEnd, ValEnd, Cut : Integer;
+  Intl, ByteOk, CharOk : Boolean;
+  LenText : String;
+begin
+  Result := False;
+  Tag := '';
+  Data := '';
+  p := Pos;
+  while True do
+  begin
+    while (p <= Length(S)) and (S[p] <> '<') do
+      inc(p);
+    if p > Length(S) then
+    begin
+      Pos := p;
+      exit
+    end;
+    if TagAt(S, p, Gt, Colon) then
+      break;
+    if Gt = 0 then
+    begin
+      //'<' with no '>' after it: an unfinished tag, nothing more to read
+      Pos := p;
+      exit
+    end;
+    inc(p) //a '<' that starts no tag ("5W < 10W" with a wrong length)
+  end;
+
+  if Colon > 0 then
+    Tag := Trim(Copy(S, p+1, Colon-p-1))
+  else
+    Tag := Trim(Copy(S, p+1, Gt-p-1));
+  Intl := (Length(Tag) > 5) and (UpperCase(Copy(Tag, Length(Tag)-4, 5)) = '_INTL');
+  if Intl then
+    Tag := Copy(Tag, 1, Length(Tag)-5);
+
+  ValStart := Gt + 1;
+  if Colon = 0 then
+  begin
+    Pos := ValStart;
+    exit(True)
+  end;
+
+  LenText := '';
+  for i := Colon+1 to Gt-1 do
+  begin
+    if S[i] = ':' then break;
+    if S[i] in ['0'..'9'] then
+      LenText := LenText + S[i]
+  end;
+  Len := StrToIntDef(LenText, 0);
+
+  ByteEnd := ValStart + Len;
+  if ByteEnd > Length(S) + 1 then
+    ByteEnd := Length(S) + 1;
+  CharEnd := SkipChars(S, ValStart, Len);
+  if ByteEnd = CharEnd then
+    ValEnd := ByteEnd
+  else begin
+    ByteOk := TagOrEndFollows(S, ByteEnd) and
+              not ((ByteEnd <= Length(S)) and IsContinuation(S[ByteEnd]));
+    CharOk := TagOrEndFollows(S, CharEnd);
+    if ByteOk and not CharOk then
+      ValEnd := ByteEnd
+    else if CharOk and not ByteOk then
+      ValEnd := CharEnd
+    else if Intl or ((ByteEnd <= Length(S)) and IsContinuation(S[ByteEnd])) then
+      ValEnd := CharEnd
+    else
+      ValEnd := ByteEnd
+  end;
+
+  //a length too long for the data must not swallow the next tag
+  if not TagOrEndFollows(S, ValEnd) then
+  begin
+    Cut := TagInside(S, ValStart, ValEnd);
+    if Cut > 0 then
+      ValEnd := Cut
+  end;
+
+  Data := Trim(Copy(S, ValStart, ValEnd - ValStart));
+  Pos := ValEnd;
+  Result := True
+end;
+
+{ TAdifReader }
+
+constructor TAdifReader.Create(const Text : String);
+begin
+  inherited Create;
+  FText := Text;
+  FPos := 1
+end;
+
+function TAdifReader.Next(out Tag, Data : String) : Boolean;
+begin
+  Result := ScanTag(FText, FPos, Tag, Data)
 end;
 
 function NextAdifTag(var Rest, Tag, Data : String) : Boolean;
 var
-  z, x    : Integer;
-  aaa     : String;
-  i       : Integer;
-  slen    : String = '';
-  DataLen : Integer = 0;
-  Intl    : Integer;
+  p : Integer;
 begin
-  Result := False;
-  z := Pos('<', Rest);
-  if z = 0 then exit; //no other tag
-
-  aaa := Copy(Rest, z+1, Length(Rest));
-  x := Pos('>', aaa);
-  if x = 0 then exit; //the tag is not terminated
-
-  //a tag without a length (<EOR>, <EOH>) has no colon of its own; the colon of
-  //the next tag on the same line must not count (#509: <EOR><CALL:4>... made
-  //'EOR><CALL' and the records ran into one)
-  z := Pos(':', aaa);
-  if z > x then
-    z := 0;
-
-  //length of the data, the digits between the colon and '>'
-  //(the type of <FREQ:6:N> is a letter)
-  if z > 0 then
-    for i := z+1 to x-1 do
-      if aaa[i] in ['0'..'9'] then
-        slen := slen + aaa[i];
-  if slen <> '' then
-    DataLen := StrToIntDef(slen, 0);
-
-  if z > 0 then
-    Tag := Trim(Copy(aaa, 1, z-1))
-  else
-    Tag := Trim(Copy(aaa, 1, x-1));
-
-  aaa := Copy(aaa, x+1, Length(aaa));
-
-  Intl := Pos('_INTL', UpperCase(Tag));
-  if Intl > 0 then //tags with _INTL carry UTF-8, the length counts characters
-  begin
-    Tag  := Copy(Tag, 1, Intl-1);
-    Data := Utf8Head(aaa, DataLen)
-  end
-  else
-    Data := Copy(aaa, 1, DataLen);
-
-  //the next tag is the next '<', so a wrong length in the file loses one
-  //value, not the tags after it
-  z := Pos('<', aaa);
-  if z = 0 then
-    Rest := ''
-  else
-    Rest := Copy(aaa, z, Length(aaa));
-
-  Data := Trim(Data);
-  Result := True
+  p := 1;
+  Result := ScanTag(Rest, p, Tag, Data);
+  if not Result then
+    exit;
+  //Rest starts at the next tag, as the callers expect
+  while (p <= Length(Rest)) and (Rest[p] <> '<') do
+    inc(p);
+  Rest := Copy(Rest, p, Length(Rest))
 end;
 
 end.

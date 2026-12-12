@@ -38,7 +38,7 @@ unit dSqlStat;
 interface
 
 uses
-  Classes, SysUtils, LResources, sqldb, db, uSqlCursor;
+  Classes, SysUtils, LResources, sqldb, db, uSqlCursor, uSqlDialect;
 
 type
   // What the log says about an entity on a band and mode, strongest claim
@@ -147,7 +147,6 @@ type
 
     // small windows
     function SqlQsoCountPerMode : String;
-    function SqlCustomStat(const Field, Where : String) : String;
     function SqlIotaList(const Where : String) : String;
     function SqlIotaCount(const Where : String) : String;
     // DXCC statistics window (fDXCCStat)
@@ -644,14 +643,6 @@ begin
   Result := 'select count(mode) as cnt,mode from cqrlog_main group by mode order by cnt'
 end;
 
-// Field is the column the user picked; Where is the composed condition
-// or empty.
-function TdmSqlStat.SqlCustomStat(const Field, Where : String) : String;
-begin
-  Result := 'select ' + Field + ' from cqrlog_main ' +
-            Where + 'order by ' + Field
-end;
-
 // Where already starts with " where ".
 function TdmSqlStat.SqlIotaList(const Where : String) : String;
 const
@@ -797,7 +788,7 @@ begin
             'select waz,band,qsl_r,max(a.id_cqrlog_main) as id_cqrlog_main from cqrlog_main a where '+
             '(waz <> 0) and '+ CfmCond +
             'group by waz,band,qsl_r order by waz,band)'+
-            'subsel join cqrlog_main main on subsel.id_cqrlog_main = main.id_cqrlog_main  order by convert(freq,signed),waz'
+            'subsel join cqrlog_main main on subsel.id_cqrlog_main = main.id_cqrlog_main  order by '+RoundToInteger('main.freq')+',main.waz'
 end;
 
 function TdmSqlStat.SqlWazStationsByMode(const CfmCond, ModeCond : String) : String;
@@ -806,7 +797,7 @@ begin
             'select waz,band,qsl_r,max(a.id_cqrlog_main) as id_cqrlog_main from cqrlog_main a where '+
             '(waz <> 0) and '+ CfmCond + ' and ' + ModeCond +' '+
             'group by waz,band,qsl_r order by waz,band)'+
-            'subsel join cqrlog_main main on subsel.id_cqrlog_main = main.id_cqrlog_main  order by convert(freq,signed),waz'
+            'subsel join cqrlog_main main on subsel.id_cqrlog_main = main.id_cqrlog_main  order by '+RoundToInteger('main.freq')+',main.waz'
 end;
 
 function TdmSqlStat.SqlItuStations(const CfmCond : String) : String;
@@ -815,7 +806,7 @@ begin
             'select itu,band,qsl_r,max(a.id_cqrlog_main) as id_cqrlog_main from cqrlog_main a where '+
             '(itu <> 0) and '+ CfmCond +
             'group by itu,band,qsl_r order by itu,band)'+
-            'subsel join cqrlog_main main on subsel.id_cqrlog_main = main.id_cqrlog_main  order by convert(freq,signed),itu'
+            'subsel join cqrlog_main main on subsel.id_cqrlog_main = main.id_cqrlog_main  order by '+RoundToInteger('main.freq')+',main.itu'
 end;
 
 function TdmSqlStat.SqlItuStationsByMode(const CfmCond, ModeCond : String) : String;
@@ -824,7 +815,7 @@ begin
             'select itu,band,qsl_r,max(a.id_cqrlog_main) as id_cqrlog_main from cqrlog_main a where '+
             '(itu <> 0) and '+ CfmCond + ' and ' + ModeCond +' '+
             'group by itu,band,qsl_r order by itu,band)'+
-            'subsel join cqrlog_main main on subsel.id_cqrlog_main = main.id_cqrlog_main  order by convert(freq,signed),itu'
+            'subsel join cqrlog_main main on subsel.id_cqrlog_main = main.id_cqrlog_main  order by '+RoundToInteger('main.freq')+',main.itu'
 end;
 
 function TdmSqlStat.SqlWacStations(const CfmCond : String) : String;
@@ -833,7 +824,7 @@ begin
             'select cont,band,qsl_r,max(a.id_cqrlog_main) as id_cqrlog_main from cqrlog_main a where '+
             '(cont <> '+QuotedStr('')+') and '+ CfmCond +
             'group by cont,band,qsl_r order by cont,band)'+
-            'subsel join cqrlog_main main on subsel.id_cqrlog_main = main.id_cqrlog_main  order by convert(freq,signed),cont'
+            'subsel join cqrlog_main main on subsel.id_cqrlog_main = main.id_cqrlog_main  order by '+RoundToInteger('main.freq')+',main.cont'
 end;
 
 function TdmSqlStat.SqlWacStationsByMode(const CfmCond, ModeCond : String) : String;
@@ -842,20 +833,20 @@ begin
             'select cont,band,qsl_r,max(a.id_cqrlog_main) as id_cqrlog_main from cqrlog_main a where '+
             '(cont <> '+QuotedStr('')+') and '+ CfmCond + ' and ' + ModeCond +' '+
             'group by cont,band,qsl_r order by cont,band)'+
-            'subsel join cqrlog_main main on subsel.id_cqrlog_main = main.id_cqrlog_main  order by convert(freq,signed),cont'
+            'subsel join cqrlog_main main on subsel.id_cqrlog_main = main.id_cqrlog_main  order by '+RoundToInteger('main.freq')+',main.cont'
 end;
 
 function TdmSqlStat.SqlWasStations(const CfmCond : String) : String;
 begin
   Result := 'select callsign,freq,mode,state from cqrlog_main '+
-            ' where (state <> '+QuotedStr('')+') and ((adif=291) or (adif=6) or (adif=110)) and '+ CfmCond +' order by convert(freq,signed),state'
+            ' where (state <> '+QuotedStr('')+') and ((adif=291) or (adif=6) or (adif=110)) and '+ CfmCond +' order by '+RoundToInteger('freq')+',state'
 end;
 
 function TdmSqlStat.SqlWasStationsByMode(const CfmCond, ModeCond : String) : String;
 begin
   Result := 'select callsign,freq,mode,state from cqrlog_main'+
             ' where (state <> '+QuotedStr('')+') and ((adif=291) or (adif=6) or (adif=110)) and '+ CfmCond +' AND '+ModeCond+
-            'order by convert(freq,signed),state'
+            'order by '+RoundToInteger('freq')+',state'
 end;
 
 { DOK window }
@@ -863,21 +854,21 @@ end;
 function TdmSqlStat.SqlDokStations(const CfmCond : String) : String;
 begin
   Result := 'select callsign,freq,mode,dok from cqrlog_main '+
-            ' where (dok <> '+QuotedStr('')+') and (adif=230) and '+ CfmCond +' order by convert(freq,signed),dok'
+            ' where (dok <> '+QuotedStr('')+') and (adif=230) and '+ CfmCond +' order by '+RoundToInteger('freq')+',dok'
 end;
 
 function TdmSqlStat.SqlDokStationsByMode(const CfmCond, ModeCond : String) : String;
 begin
   Result := 'select callsign,freq,mode,dok from cqrlog_main'+
             ' where (dok <> '+QuotedStr('')+') and (adif=230) and '+ CfmCond +' AND '+ModeCond+
-            'order by convert(freq,signed),dok'
+            'order by '+RoundToInteger('freq')+',dok'
 end;
 
 function TdmSqlStat.SqlDoksWorked : String;
 begin
+  //WHERE, not HAVING: SQLite refuses HAVING on a query without GROUP BY
   Result := 'select distinct dok from cqrlog_main '+
-            'where (adif=230) '+
-            'having (dok <> '''') '+
+            'where (adif=230) and (dok <> '''') '+
             'order by dok'
 end;
 
@@ -1032,14 +1023,14 @@ end;
 
 function TdmSqlStat.SqlWkdSquaresOnBand(const LogTable, Band, ModeTail : String) : String;
 begin
-  Result := 'select upper(substr(loc,1,4)) as lo from ' + LogTable +
+  Result := 'select distinct upper(substr(loc,1,4)) as lo from ' + LogTable +
             ' where band=' + #39 + Band +
             #39 + 'and loc<>' + #39 + #39 + ModeTail
 end;
 
 function TdmSqlStat.SqlWkdSquares(const LogTable, ModeTail : String) : String;
 begin
-  Result := 'select upper(substr(loc,1,4)) as lo from ' + LogTable +
+  Result := 'select distinct upper(substr(loc,1,4)) as lo from ' + LogTable +
             ' where loc<>' + #39 + #39 + ModeTail
 end;
 

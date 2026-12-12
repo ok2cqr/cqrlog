@@ -163,6 +163,7 @@ var
   l    : TStringList;
   suc  : Boolean = False;
   date : String = '';
+  Paused : Boolean;
   url  : String = '';
   ids  : TStringList;
   i    : Integer;
@@ -189,8 +190,8 @@ begin
   try
     http.ProxyHost := cqrini.ReadString('Program','Proxy','');
     http.ProxyPort := cqrini.ReadString('Program','Port','');
-    http.UserName  := cqrini.ReadString('Program','User','');
-    http.Password  := cqrini.ReadString('Program','Passwd','');
+    http.ProxyUser  := cqrini.ReadString('Program','User','');
+    http.ProxyPass  := cqrini.ReadString('Program','Passwd','');
 
     m.LoadFromFile(FileName);
     http.Sock.OnStatus := @SockCallBack;
@@ -227,19 +228,23 @@ begin
     end;
     if suc then
     begin
-      ClearPendingUpload;
       date := FormatDateTime('yyyy-mm-dd',now);
+      //mark all or nothing, and forget the signed file only then: a database
+      //error in the middle used to leave part of them "not sent" with the
+      //file gone, so they were signed again and rejected as duplicates
+      Paused := dmLogUpload.PauseOnlineLog('IgnoreLoTWeQSL');
       try
-        if cqrini.ReadBool('OnlineLog','IgnoreLoTWeQSL',False) and dmLogUpload.LogUploadEnabled then
-          dmLogUpload.DisableOnlineLogSupport;
-
-        for i := 0 to ids.Count - 1 do
-          dmSqlQsl.MarkLotwSent(date, ids[i]);
+        try
+          dmSqlQsl.MarkLotwSentIds(date, ids.ToStringArray);
+          dmSqlQsl.CommitBatch
+        except
+          dmSqlQsl.RollbackBatch;
+          raise
+        end
       finally
-        dmSqlQsl.CommitBatch;
-        if cqrini.ReadBool('OnlineLog','IgnoreLoTWeQSL',False) and dmLogUpload.LogUploadEnabled then
-          dmLogUpload.EnableOnlineLogSupport(False)
-      end
+        dmLogUpload.ResumeOnlineLog(Paused)
+      end;
+      ClearPendingUpload
     end
     else begin
       mStat.Lines.Add('The signed file was kept, press Upload to send it again.');
@@ -417,17 +422,16 @@ end;
 procedure TfrmLoTWExport.StartExportSign;
 var
   tmp : String;
-  paramList :TStringList;
   res : Integer;
 begin
   MarkAfter := False;
   UpdateSignUploadButtons;
   mStat.Clear;
   FileName := dmData.HomeDir + 'lotw'+PathDelim+FormatDateTime('yyyy-mm-dd_hh-mm-ss',now)+'.adi';
-  tmp := copy(edtTqsl.Text,1,Pos(' ',edtTqsl.Text)-1);
+  tmp := edtTqsl.Text;
   //Inside Flatpak tqsl is the user's host binary launched via flatpak-spawn,
   //so the sandbox cannot stat it; skip the local existence check there.
-  if (not dmUtils.InFlatpak) and (not FileExists(tmp)) then
+  if (not dmUtils.InFlatpak) and (not dmUtils.CommandExists(tmp)) then
   begin
     mStat.Lines.Add('tqsl file not found!');
     mStat.Lines.Add(tmp);
@@ -463,13 +467,9 @@ begin
   mStat.Lines.Add('Signing adif file ...');
   Application.ProcessMessages;
 
-  paramList := TStringList.Create;
-  paramList.Delimiter := ' ';
-  paramList.DelimitedText := StringReplace(edtTqsl.Text,'%f',FileName,[]);
-  dmUtils.SetupHostProcess(AProcess, paramList);
-  paramList.Free;
+  //%f replaced after splitting, so a file name with spaces stays one argument
+  dmUtils.PrepareProcess(AProcess, edtTqsl.Text, [], True, '%f', FileName);
   AProcess.Options := [poUsePipes];
-  if dmData.DebugLevel>=1 then Writeln('AProcess.Executable: ',AProcess.Executable,' Parameters: ',AProcess.Parameters.Text);
   try
     AProcess.Execute
   except
@@ -522,10 +522,10 @@ begin
   {$i-}
   Rewrite(f);
   {$i+}
-  Result := IOResult;
-  If IOresult<>0 then
+  Result := IOResult; //reading IOResult clears it
+  If Result<>0 then
   begin
-    Application.MessageBox(PChar('Error opening file : ' + IntToStr(IOResult)),'Error ...',mb_ok + mb_IconError);
+    Application.MessageBox(PChar('Error opening file : ' + IntToStr(Result)),'Error ...',mb_ok + mb_IconError);
     exit
   end;
 

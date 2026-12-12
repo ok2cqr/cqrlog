@@ -15,10 +15,13 @@ uses
 
 implementation
 
+//Windows has no libc.dll: importing it stops cqrlog.exe from loading at all
+{$IFDEF UNIX}
 function setenv(_para1:Pchar; _para2:Pchar; _para3:longint):longint;cdecl;external 'libc' name 'setenv';
 
 initialization
   setenv(PChar('LIBOVERLAY_SCROLLBAR'),PChar('0'),1);
+{$ENDIF}
 end.
 
 

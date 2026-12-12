@@ -387,7 +387,7 @@ object frmTRXControl: TfrmTRXControl
         BorderSpacing.Top = 6
         BorderSpacing.InnerBorder = 4
         Caption = '160m'
-        OnClick = btn160mClick
+        OnClick = btnBandClick
         TabOrder = 0
       end
       object btn80m: TButton
@@ -402,7 +402,8 @@ object frmTRXControl: TfrmTRXControl
         BorderSpacing.Top = 1
         BorderSpacing.InnerBorder = 4
         Caption = '80m'
-        OnClick = btn80mClick
+        OnClick = btnBandClick
+        Tag = 1
         TabOrder = 1
       end
       object btn40m: TButton
@@ -417,7 +418,8 @@ object frmTRXControl: TfrmTRXControl
         BorderSpacing.Top = 1
         BorderSpacing.InnerBorder = 4
         Caption = '40m'
-        OnClick = btn40mClick
+        OnClick = btnBandClick
+        Tag = 2
         TabOrder = 2
       end
       object btn30m: TButton
@@ -432,7 +434,8 @@ object frmTRXControl: TfrmTRXControl
         BorderSpacing.Top = 1
         BorderSpacing.InnerBorder = 4
         Caption = '30m'
-        OnClick = btn30mClick
+        OnClick = btnBandClick
+        Tag = 3
         TabOrder = 3
       end
       object btn12m: TButton
@@ -447,7 +450,8 @@ object frmTRXControl: TfrmTRXControl
         BorderSpacing.Top = 1
         BorderSpacing.InnerBorder = 4
         Caption = '12m'
-        OnClick = btn12mClick
+        OnClick = btnBandClick
+        Tag = 7
         TabOrder = 4
       end
       object btn15m: TButton
@@ -462,7 +466,8 @@ object frmTRXControl: TfrmTRXControl
         BorderSpacing.Top = 1
         BorderSpacing.InnerBorder = 4
         Caption = '15m'
-        OnClick = btn15mClick
+        OnClick = btnBandClick
+        Tag = 6
         TabOrder = 5
       end
       object btn17m: TButton
@@ -477,7 +482,8 @@ object frmTRXControl: TfrmTRXControl
         BorderSpacing.Top = 1
         BorderSpacing.InnerBorder = 4
         Caption = '17m'
-        OnClick = btn17mClick
+        OnClick = btnBandClick
+        Tag = 5
         TabOrder = 6
       end
       object btn20m: TButton
@@ -491,7 +497,8 @@ object frmTRXControl: TfrmTRXControl
         BorderSpacing.Top = 6
         BorderSpacing.InnerBorder = 4
         Caption = '20m'
-        OnClick = btn20mClick
+        OnClick = btnBandClick
+        Tag = 4
         TabOrder = 7
       end
       object btn10m: TButton
@@ -507,7 +514,8 @@ object frmTRXControl: TfrmTRXControl
         BorderSpacing.Right = 6
         BorderSpacing.InnerBorder = 4
         Caption = '10m'
-        OnClick = btn10mClick
+        OnClick = btnBandClick
+        Tag = 8
         TabOrder = 8
       end
       object btn6m: TButton
@@ -524,7 +532,8 @@ object frmTRXControl: TfrmTRXControl
         BorderSpacing.Right = 6
         BorderSpacing.InnerBorder = 4
         Caption = '6m'
-        OnClick = btn6mClick
+        OnClick = btnBandClick
+        Tag = 9
         TabOrder = 9
       end
       object btn70cm: TButton
@@ -541,7 +550,8 @@ object frmTRXControl: TfrmTRXControl
         BorderSpacing.Right = 6
         BorderSpacing.InnerBorder = 4
         Caption = '70cm'
-        OnClick = btn70cmClick
+        OnClick = btnBandClick
+        Tag = 11
         TabOrder = 10
       end
       object btn2m: TButton
@@ -558,7 +568,8 @@ object frmTRXControl: TfrmTRXControl
         BorderSpacing.Right = 6
         BorderSpacing.InnerBorder = 4
         Caption = '2m'
-        OnClick = btn2mClick
+        OnClick = btnBandClick
+        Tag = 10
         TabOrder = 11
       end
       object pnlPower: TPanel

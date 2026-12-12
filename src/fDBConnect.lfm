@@ -2454,6 +2454,7 @@ object frmDBConnect: TfrmDBConnect
   end
   object tmrAutoConnect: TTimer
     Enabled = False
+    Interval = 100
     OnTimer = tmrAutoConnectTimer
     left = 112
     top = 400
@@ -2488,6 +2489,13 @@ object frmDBConnect: TfrmDBConnect
     object mnuClearLog: TMenuItem
       Caption = 'Clear log'
       OnClick = mnuClearLogClick
+    end
+    object MenuItem6: TMenuItem
+      Caption = '-'
+    end
+    object mnuCopyToSqlite: TMenuItem
+      Caption = 'Copy logs to SQLite ...'
+      OnClick = mnuCopyToSqliteClick
     end
   end
   object dlgOpen: TOpenDialog

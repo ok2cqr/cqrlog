@@ -79,7 +79,6 @@ type TRotControl = class
     procedure RightRot;
     procedure SetAzimuth(azim : String);
 
-    procedure Restart;
 end;
 
 var
@@ -203,7 +202,7 @@ begin
     UseState := ( (cqrini.ReadBool('ROT1', dmUtils.PlatformKey('RotAzMinMax'), False) and (frmRotControl.rbRotor1.Checked)) or
                   (cqrini.ReadBool('ROT2', dmUtils.PlatformKey('RotAzMinMax'), False) and (frmRotControl.rbRotor2.Checked)) );
 
-    if UseState then RotCommand.Add('+\dump_state'+LineEnding); //user defined limits
+    if UseState then RotCommand.Add('+\dump_state'+#10); //user defined limits
                        //RotCommand.Add('+\dump_caps'+LineEnding);  //factory values
 
   end
@@ -238,7 +237,7 @@ begin
     azim:=FloatToStr(az);
   end;
   if fDebugMode then writeln('Requested fixed Az:',azim,'  (AzMin:',FloatToStr(AzMin),' AzMax:',FloatToStr(AzMax),')');
-  RotCommand.Add('P '+azim+' 0'+LineEnding )
+  RotCommand.Add('P '+azim+' 0'+#10 )
 end;
 
 function TRotControl.GetAzimut   : Double;
@@ -247,15 +246,15 @@ begin
 end;
 procedure TRotControl.StopRot ;
 begin
-  rcvdAzimut.SendMessage('S'+LineEnding);
+  rcvdAzimut.SendMessage('S'+#10);
 end;
 procedure TRotControl.LeftRot ;
 begin
-  rcvdAzimut.SendMessage('M 8 -1'+LineEnding);
+  rcvdAzimut.SendMessage('M 8 -1'+#10);
 end;
 procedure TRotControl.RightRot ;
 begin
-  rcvdAzimut.SendMessage('M 16 -1'+LineEnding);
+  rcvdAzimut.SendMessage('M 16 -1'+#10);
 end;
 procedure TRotControl.OnReceivedRcvdAzimut(aSocket: TLSocket);
 var
@@ -286,7 +285,7 @@ begin
 
     frmRotControl.pnlBtns.Repaint;
     Resp := TStringList.create;
-    Resp.Delimiter := LineEnding;
+    Resp.Delimiter := #10;
     Resp.DelimitedText:=msg;
     if Resp.IndexOf('get_pos=')>-1 then //position
        Begin
@@ -318,25 +317,15 @@ begin
     for i:=0 to RotCommand.Count-1 do
     begin
       sleep(100);
-      cmd := RotCommand.Strings[i]+LineEnding;
+      cmd := RotCommand.Strings[i]+#10;
       rcvdAzimut.SendMessage(cmd);
       if DebugMode then Writeln('Sending: '+cmd)
     end;
     RotCommand.Clear
   end
   else begin
-    rcvdAzimut.SendMessage('+p'+LineEnding)
+    rcvdAzimut.SendMessage('+p'+#10)
   end
-end;
-
-procedure TRotControl.Restart;
-var
-  excode : Integer = 0;
-begin
-  rotProcess.Terminate(excode);
-  tmrRotPoll.Enabled := False;
-  rcvdAzimut.Disconnect();
-  RotConnected
 end;
 
 
@@ -350,10 +339,10 @@ begin
     if rotProcess.Running then
     begin
       if DebugMode then Writeln('RotProcess terminating');
+      //Terminate kills rotctld and waits for it to exit, so the port is free
       rotProcess.Terminate(excode)
     end
   end;
-  sleep(500);
   if DebugMode then Writeln(2);
   tmrRotPoll.Enabled := False;
   if DebugMode then Writeln(3);
@@ -363,6 +352,7 @@ begin
   if DebugMode then Writeln(5);
   FreeAndNil(rotProcess);
   FreeAndNil(RotCommand);
+  FreeAndNil(tmrRotPoll);
   if DebugMode then Writeln(6)
 end;
 

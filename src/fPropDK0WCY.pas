@@ -134,8 +134,8 @@ begin
   try
     HTTP.ProxyHost := cqrini.ReadString('Program', 'Proxy', '');
     HTTP.ProxyPort := cqrini.ReadString('Program', 'Port', '');
-    HTTP.UserName := cqrini.ReadString('Program', 'User', '');
-    HTTP.Password := cqrini.ReadString('Program', 'Passwd', '');
+    HTTP.ProxyUser := cqrini.ReadString('Program', 'User', '');
+    HTTP.ProxyPass := cqrini.ReadString('Program', 'Passwd', '');
     frmPropDK0WCY.HttpFrm := 'http://dk0wcy.de/magnetogram/';
     //fetch address
     if HTTP.HTTPMethod('GET', frmPropDK0WCY.HttpFrm) then

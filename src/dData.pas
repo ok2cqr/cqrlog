@@ -20,7 +20,8 @@ uses
   memds, mysql51conn, sqldb, inifiles, stdctrls, RegExpr,
   dynlibs, lcltype, ExtCtrls, sqlscript, process, mysql51dyn, ssl_openssl_lib,
   mysql55dyn, mysql55conn, CustApp, mysql56dyn, mysql56conn, grids, LazFileUtils,
-  mysql57dyn, mysql57conn, uMyFindFile, Graphics, contnrs, uRbnLogCache, uScpIndex;
+  mysql57dyn, mysql57conn, uMyFindFile, Graphics, contnrs, uRbnLogCache, uScpIndex,
+  uSqlDialect, uSqliteConnection, uSqliteLogFile, uSqliteSchema, BufDataset;
 
 const
   cDB_LIMIT = 500;
@@ -48,7 +49,10 @@ const
   //that died without closing its TCP session, its transaction still open on
   //the server) would otherwise block any DDL for a year, the server default,
   //and the program would just hang. An error after 30 s at least says why
-  cDBSessionSetupSql = 'SET SESSION sql_mode=(SELECT REPLACE(@@sql_mode,''ONLY_FULL_GROUP_BY'','''')),'+
+  //NO_BACKSLASH_ESCAPES: QuotedStr doubles only apostrophes, so without it MySQL
+  //read a backslash in a value as an escape (AC\DC saved as ACDC, a value
+  //ending with \ ran into the next one); docs/proposals/quotedstr-escaping-mysql.md
+  cDBSessionSetupSql = 'SET SESSION sql_mode=(SELECT CONCAT(REPLACE(@@sql_mode,''ONLY_FULL_GROUP_BY'',''''),'',NO_BACKSLASH_ESCAPES'')),'+
                        ' lock_wait_timeout=30;';
                        //so now after cDB_PING_INT will be run simple sql query
                        //which refresh connection
@@ -154,6 +158,10 @@ type
     procedure WBeforeOpen(DataSet: TDataSet);
   private
     fDBName  : String;
+    fSqliteFile : String;
+    fSqliteFileFromCmdLine : Boolean; //--sqlite: cqrlog_login.cfg stays as it was
+    fSqliteLogs : TSqliteLogs;        //the log files with their numbers
+    fSqliteLogList : TBufDataset;     //what the log grid shows on SQLite
     fUtf8mb4Announced : Boolean; //the utf8mb4 conversion dialog was shown while this log was opened
     fHomeDir : String;
     fDataDir : String;
@@ -177,6 +185,8 @@ type
     MySQLProcess : TProcess;
     csPreviousQSO : TRTLCriticalSection;
     csRbnMon      : TRTLCriticalSection;  //qRbnMon: RBN worker and GUI thread
+    csEQSLUsers   : TRTLCriticalSection;  //fEQSLUsers: cluster threads and GUI
+    fEQSLUsers    : TStringList;          //sorted, upper case
     fMySQLVersion : Currency;
     FreqMemCount  : integer;
 
@@ -216,7 +226,6 @@ type
     LogUploadCon : TSQLConnection;
     dbDXC        : TSQLConnection;
 
-    eQSLUsers : Array of ShortString;
     CallArray : Array of String[20];
     IsFilterSQL : String; //String that is created with Filter settings. Isvalid if isfilter is valid, no cleanups.
     IsFilter  : Boolean;
@@ -233,8 +242,18 @@ type
     UseQSOColor  : Boolean;
     QSOColor     : TColor;
     QSOColorDate : TDateTime;
+    function  GetLogList : TDataSet;
+    procedure UseSqliteFile(const FileName : String);
+    function  BackupSqliteLog(const Dir, SecondDir, Prefix : String; Fixed, Compress : Boolean) : String;
 
     property DBName  : String read fDbName;
+    //the open SQLite log file; '' on MySQL
+    property SqliteFile : String read fSqliteFile;
+    //--sqlite=<file>: that file is opened, cqrlog_login.cfg is left alone
+    property SqliteFileFromCmdLine : Boolean read fSqliteFileFromCmdLine;
+    //the log list the log grid shows: log_nr, log_name (qLogList on MySQL;
+    //on SQLite the log files, numbered in the order they are listed)
+    property LogList : TDataSet read GetLogList;
     property HomeDir : String read fHomeDir write fHomeDir; //~/.config/cqrlog
     property OrderBy : String read fOrderBy write fOrderBy;  //default value is qsodate,time_on
     property DataDir : String read fDataDir write fDataDir;
@@ -280,6 +299,14 @@ type
     function  GetSCPCalls(call : String) : String;
     function  UsesLotw(call : String) : Boolean;
     function  OpenConnections(host,port,user,pass : String) : Boolean;
+    function  OpenSqliteConnections(const FileName : String) : Boolean;
+    function  SqliteLogDir : String;
+    function  SqliteLogFileOf(nr : Integer) : String;
+    procedure RefreshSqliteLogList(const Select : String);
+    function  CreateSqliteLog(const NewName : String; CopyConfigFrom : Integer) : String;
+    function  LogUploadSeedSql : TStringArray;
+    procedure RenameSqliteLog(nr : Integer; const NewName : String);
+    procedure DeleteSqliteLog(nr : Integer);
     function  LogExists(nr : Word) : Boolean;
     function  GetProperDBName(nr : Word) : String;
     function  GetQSOCount : Integer;
@@ -298,7 +325,10 @@ type
     function  ReconnectRbnMon : Boolean;
     function  PingRbnMon : Boolean;
     function  GetNewLogNumber : Integer;
-    function  getNewMySQLConnectionObject : TMySQL57Connection;
+    function  NewDbConnection : TSQLConnection;
+    procedure LoadDbBackend;
+    procedure AskForBackend(ini : TIniFile);
+    procedure FillFirstSqliteLog;
 
     procedure SaveQSO(date : TDateTime; time_on,time_off,call : String; freq : Currency;mode,rst_s,
                       rst_r, stn_name,qth,qsl_s,qsl_r,qsl_via,iota,pwr : String; itu,waz : Integer;
@@ -329,6 +359,9 @@ type
     procedure RefreshLogList(nr : Word = 0);
     procedure DeleteLogDatabase(nr : Word);
     procedure OpenDatabase(nr : Word);
+    procedure OpenDatabaseUse;
+    procedure UseOpenLogAgain;
+    procedure CheckSqliteLogVersion;
     procedure SaveConfigFile;
     procedure CloseDatabases;
     procedure TruncateTables(nr : Word);
@@ -364,8 +397,9 @@ implementation
 
   {$R *.lfm}
 
-uses dUtils, dDXCC, fMain, fWorking, fUpgrade, fImportProgress, fNewQSO, dDXCluster, uMyIni,
-     fTRXControl, fRotControl, uVersion, dLogUpload, fDbError, fLogUploadStatus, dMembership, dSqlUserData, dSqlUpload, dSqlQsl, dSqlRef, dSqlStat, dSqlImpExp, dSqlQso, dSqlSchema, uDebugLog;
+uses dUtils, dDXCC, fMain, fWorking, fImportProgress, fNewQSO, dDXCluster, uMyIni,
+     fTRXControl, fRotControl, uVersion, dLogUpload, fDbError, fLogUploadStatus, dMembership, dSqlUserData, dSqlUpload, dSqlQsl, dSqlRef, dSqlStat, dSqlImpExp, dSqlQso, dSqlSchema, uDebugLog,
+     uDbUtils{$IFNDEF WINDOWS}, fDbSqlSel{$ENDIF}{$IFDEF UNIX}, BaseUnix{$ENDIF};
 
 procedure TdmData.CheckForDatabases;
 var
@@ -373,6 +407,16 @@ var
 begin
   if trmQ.Active then
     trmQ.Rollback;
+  //SQLite: every log file carries its own shared tables, the log list is
+  //the log directory
+  if DbBackend = dbSQLite then
+  begin
+    RefreshSqliteLogList(fSqliteFile);
+    //a new installation: the first log, as CreateDatabase(1,'Log 001') below
+    if Length(fSqliteLogs) = 0 then
+      CreateSqliteLog('Log 001', 0);
+    exit
+  end;
   mQ.SQL.Clear;
   mQ.SQL.Text := dmSqlSchema.SqlCommonDbExists;
   trmQ.StartTransaction;
@@ -515,6 +559,7 @@ begin
 
   PrepareEmptyLogUploadStatusTables(mQ,trmQ);
 
+  UseOpenLogAgain;
   RefreshLogList(nr)
 end;
 
@@ -622,8 +667,285 @@ begin
   end
 end;
 
+//SQLite: all five connections open the same file; WAL lets the threads read
+//while the main thread writes (measured in tools/sqlite-probe)
+function TdmData.OpenSqliteConnections(const FileName : String) : Boolean;
+
+  procedure OpenOne(con : TSQLConnection);
+  begin
+    if con.Connected then con.Connected := False;
+    con.DatabaseName := FileName;
+    con.Connected    := True
+  end;
+
+begin
+  Result := True;
+  Writeln('Opening SQLite log file ', FileName);
+  if not FileExists(FileName) then
+  begin
+    Writeln('SQLite log file does not exist');
+    Application.MessageBox(PChar('The log file does not exist:'+LineEnding+FileName),
+                           'Error',mb_ok + mb_IconError);
+    Exit(False)
+  end;
+  try
+    OpenOne(MainCon);
+    OpenOne(dbDXC);
+    OpenOne(LogUploadCon);
+    OpenOne(BandMapCon);
+    OpenOne(RbnMonCon)
+  except
+    on E : Exception do
+    begin
+      Writeln('Error during opening the log file: ', E.ClassName, ': ', E.Message);
+      Application.MessageBox(PChar('Error during opening the log file: '+E.Message),
+                             'Error',mb_ok + mb_IconError);
+      Result := False
+    end
+  end
+end;
+
+function TdmData.SqliteLogDir : String;
+begin
+  Result := fHomeDir + 'logs' + PathDelim
+end;
+
+function TdmData.SqliteLogFileOf(nr : Integer) : String;
+var
+  l : TSqliteLog;
+begin
+  Result := '';
+  for l in fSqliteLogs do
+    if l.Nr = nr then
+      Exit(l.FileName)
+end;
+
+function TdmData.GetLogList : TDataSet;
+begin
+  if DbBackend = dbSQLite then
+  begin
+    if fSqliteLogList = nil then
+      RefreshSqliteLogList(fSqliteFile);
+    Result := fSqliteLogList
+  end
+  else
+    Result := qLogList
+end;
+
+//The log files in the log directory, and the open file when it lives
+//elsewhere (--sqlite). The row of Select is the current one.
+procedure TdmData.RefreshSqliteLogList(const Select : String);
+var
+  i : Integer;
+begin
+  if fSqliteLogList = nil then
+  begin
+    fSqliteLogList := TBufDataset.Create(self);
+    fSqliteLogList.FieldDefs.Add('log_nr', ftInteger);
+    fSqliteLogList.FieldDefs.Add('log_name', ftString, 100);
+    fSqliteLogList.FieldDefs.Add('log_file', ftString, 1024);
+    fSqliteLogList.CreateDataset;
+    fSqliteLogList.FieldByName('log_file').Visible := False;
+    dsrLogList.DataSet := fSqliteLogList
+  end;
+
+  //a file without its own number gets one now and keeps it
+  fSqliteLogs := ListSqliteLogs(SqliteLogDir, fSqliteFile, True);
+  fSqliteLogList.DisableControls;
+  try
+    fSqliteLogList.First;
+    while not fSqliteLogList.IsEmpty do
+      fSqliteLogList.Delete;
+    for i := 0 to High(fSqliteLogs) do
+    begin
+      fSqliteLogList.Append;
+      fSqliteLogList.FieldByName('log_nr').AsInteger  := fSqliteLogs[i].Nr;
+      fSqliteLogList.FieldByName('log_name').AsString := SqliteLogNameOf(fSqliteLogs[i].FileName);
+      fSqliteLogList.FieldByName('log_file').AsString := fSqliteLogs[i].FileName;
+      fSqliteLogList.Post
+    end;
+    fSqliteLogList.First;
+    if Select <> '' then
+      fSqliteLogList.Locate('log_file', ExpandFileName(Select), [])
+  finally
+    fSqliteLogList.EnableControls
+  end;
+  if fDebugLevel>=1 then
+    Writeln('SQLite logs in ', SqliteLogDir, ': ', Length(fSqliteLogs))
+end;
+
+//SQLite counterpart of USE <log>: every connection moves to the log file.
+//The threads that query on their own connections hold their locks meanwhile.
+//the auto backup on exit: next to the ADIF, the log file itself, which
+//keeps what ADIF has no field for. <Prefix>_<log>_<time>.cqrlog[.gz], or
+//_backup instead of the time when Fixed (Preferences: one backup file).
+//Returns the file written in Dir
+function TdmData.BackupSqliteLog(const Dir, SecondDir, Prefix : String; Fixed, Compress : Boolean) : String;
+var
+  BackupName : String;
+begin
+  BackupName := Prefix + '_' + SqliteLogNameOf(fSqliteFile);
+  if Fixed then
+    BackupName := BackupName + '_backup'
+  else
+    BackupName := BackupName + '_' + FormatDateTime('yyyy-mm-dd_hh-nn-ss', Now);
+  BackupName := BackupName + cSqliteLogExt;
+  if Compress then
+    BackupName := BackupName + '.gz';
+  Result := IncludeTrailingPathDelimiter(Dir) + BackupName;
+  BackupSqliteLogFile(fSqliteFile, Result, Compress);
+  if SecondDir <> '' then
+    BackupSqliteLogFile(fSqliteFile, IncludeTrailingPathDelimiter(SecondDir) + BackupName, Compress)
+end;
+
+procedure TdmData.UseSqliteFile(const FileName : String);
+var
+  ini : TIniFile;
+begin
+  if FileName = '' then
+    raise Exception.Create('No SQLite log file to open');
+  if SameFileName(FileName, fSqliteFile) and MainCon.Connected then
+    exit;
+  dmDXCluster.LockDatabase;
+  EnterCriticalsection(csRbnMon);
+  try
+    if not OpenSqliteConnections(FileName) then
+      raise Exception.Create('Can not open the log file ' + FileName)
+  finally
+    LeaveCriticalsection(csRbnMon);
+    dmDXCluster.UnlockDatabase
+  end;
+  fSqliteFile := FileName;
+  //TInternalConnection opens the same file
+  UpdateConnectionInfoRecord('', '', '', '', FileName);
+  if not fSqliteFileFromCmdLine then
+  begin
+    ini := TIniFile.Create(GetAppConfigDir(False)+'cqrlog_login.cfg');
+    try
+      ini.WriteString('Login','SqliteFile',FileName)
+    finally
+      ini.Free
+    end
+  end
+end;
+
+//the rows a new or cleared log starts its upload queue with: nothing to
+//upload for any online log (PrepareEmptyLogUploadStatusTables on MySQL)
+function TdmData.LogUploadSeedSql : TStringArray;
+const
+  C_LOGS : array[0..3] of String = (C_HAMQTH, C_CLUBLOG, C_HRDLOG, C_UDPLOG);
+var
+  i : Integer;
+begin
+  Result := nil;
+  SetLength(Result, Length(C_LOGS) + 1);
+  Result[0] := dmSqlUpload.SqlSeedLogChangesDone;
+  for i := 0 to High(C_LOGS) do
+    Result[i+1] := dmSqlUpload.SqlSeedUploadStatus(C_LOGS[i])
+end;
+
+//A new log file next to the others. The shared tables (bands, DX clusters,
+//DXCC, ...) come from the open log, so the new log starts with what this one
+//has, as a new MySQL log does with cqrlog_common. Returns the file.
+function TdmData.CreateSqliteLog(const NewName : String; CopyConfigFrom : Integer) : String;
+var
+  Seed : TStringArray;
+  ConfigFrom : String = '';
+  SharedFrom : String;
+begin
+  Result := SqliteLogFileFor(SqliteLogDir, NewName);
+  ForceDirectories(SqliteLogDir);
+
+  //the config is read from the file, so the open log's has to be there first
+  if CopyConfigFrom > 0 then
+  begin
+    ConfigFrom := SqliteLogFileOf(CopyConfigFrom);
+    if SameFileName(ConfigFrom, fSqliteFile) and Assigned(cqrini) then
+      SaveConfigFile
+  end;
+
+  Seed := LogUploadSeedSql;
+
+  //no log open (a new installation): nothing to take the shared tables from
+  if (fSqliteFile <> '') and FileExists(fSqliteFile) then
+    SharedFrom := fSqliteFile
+  else
+    SharedFrom := '';
+  if fDebugLevel>=1 then
+    Writeln('Creating SQLite log ', Result, ' from ', SharedFrom, ', config from ', ConfigFrom);
+  CreateSqliteLogFromFile(Result, NewName, GetNewLogNumber, SharedFrom, ConfigFrom,
+                          cDB_MAIN_VER, cDB_COMN_VER, Seed);
+  if SharedFrom = '' then
+  begin
+    UseSqliteFile(Result);
+    FillFirstSqliteLog
+  end;
+  RefreshSqliteLogList(Result)
+end;
+
+//the shared tables of a log that had no other log to copy them from: what
+//CheckForDatabases puts into a new cqrlog_common on MySQL
+procedure TdmData.FillFirstSqliteLog;
+begin
+  PrepareBandDatabase;
+  PrepareDXClusterDatabase;
+
+  with TfrmImportProgress.Create(self) do
+  try
+    lblComment.Caption := 'Importing DXCC data ...';
+    Directory  := dmData.fHomeDir + 'ctyfiles' + PathDelim;
+    ImportType := imptImportDXCCTables;
+    ShowModal
+  finally
+    Free
+  end;
+
+  with TfrmImportProgress.Create(self) do
+  try
+    lblComment.Caption := 'Importing QSL data ...';
+    Directory     := dmData.fHomeDir + 'ctyfiles' + PathDelim;
+    FileName      := Directory+'qslmgr.csv';
+    ImportType    := imptImportQSLMgrs;
+    CloseAfImport := True;
+    ShowModal
+  finally
+    Free
+  end
+end;
+
+procedure TdmData.RenameSqliteLog(nr : Integer; const NewName : String);
+var
+  OldFile, NewFile, OldPrefix, NewPrefix : String;
+begin
+  OldFile := SqliteLogFileOf(nr);
+  NewFile := ExtractFilePath(OldFile) + NewName + cSqliteLogExt;
+  if SameFileName(OldFile, NewFile) then
+    exit;
+  RenameSqliteLogFile(OldFile, NewFile, NewName);
+  //the local settings follow the log
+  OldPrefix := fHomeDir + 'sqlite-' + SqliteLogNameOf(OldFile) + '-';
+  NewPrefix := fHomeDir + 'sqlite-' + NewName + '-';
+  if FileExists(OldPrefix + 'local.cfg') then
+    RenameFile(OldPrefix + 'local.cfg', NewPrefix + 'local.cfg');
+  RefreshSqliteLogList(NewFile)
+end;
+
+procedure TdmData.DeleteSqliteLog(nr : Integer);
+var
+  f : String;
+begin
+  f := SqliteLogFileOf(nr);
+  if fDebugLevel>=1 then
+    Writeln('Deleting SQLite log ', f);
+  DeleteSqliteLogFile(f);
+  DeleteFile(fHomeDir + 'sqlite-' + SqliteLogNameOf(f) + '-local.cfg');
+  RefreshSqliteLogList(fSqliteFile)
+end;
+
 function TdmData.LogExists(nr : Word) : Boolean;
 begin
+  if DbBackend = dbSQLite then
+    Exit(SqliteLogFileOf(nr) <> '');
   if trmQ.Active then
     trmQ.Rollback;
   mQ.SQL.Text := dmSqlSchema.SqlLogExists(nr);
@@ -648,6 +970,14 @@ end;
 
 procedure TdmData.RefreshLogList(nr : Word = 0);
 begin
+  if DbBackend = dbSQLite then
+  begin
+    if nr > 0 then
+      RefreshSqliteLogList(SqliteLogFileOf(nr))
+    else
+      RefreshSqliteLogList(fSqliteFile);
+    exit
+  end;
   qLogList.Close;
   if trLogList.Active then
     trLogList.Rollback;
@@ -687,11 +1017,21 @@ begin
   Result := 'cqrlog'+Result
 end;
 
-procedure TdmData.OpenDatabase(nr : Word);
-var
-  l : TStringList;
+//MySQL: every connection with a session of its own switches to the log
+//CreateDatabase and TruncateTables switch MainCon to another log with USE;
+//everything unqualified on MainCon (SaveQSO, the grid) would go there
+procedure TdmData.UseOpenLogAgain;
 begin
-  fDBName := GetProperDBName(nr);
+  if (DbBackend <> dbMySQL) or (fDBName = '') then
+    exit;
+  MainCon.ExecuteDirect(dmSqlSchema.SqlUseDb(fDBName));
+  //ExecuteDirect leaves its transaction active
+  if Assigned(MainCon.Transaction) and MainCon.Transaction.Active then
+    MainCon.Transaction.Rollback
+end;
+
+procedure TdmData.OpenDatabaseUse;
+begin
   if trQ.Active then
     trQ.Rollback;
   Q.SQL.Text := dmSqlSchema.SqlUseDb(fDBName);
@@ -709,10 +1049,6 @@ begin
   dmDXCluster.Q.ExecSQL;
   dmDXCluster.trQ.Commit;
 
-  //USE on the session of a running upload would send the rest of it to the
-  //new log
-  if Assigned(frmLogUploadStatus) then
-    frmLogUploadStatus.StopUploadAndWait;
   if dmLogUpload.trQ.Active then dmLogUpload.trQ.Rollback;
   dmLogUpload.Q.Close;
   dmLogUpload.Q.SQL.Text := dmSqlSchema.SqlUseDb(fDBName);
@@ -740,6 +1076,60 @@ begin
   finally
     LeaveCriticalsection(csRbnMon)
   end;
+end;
+
+//An SQLite log file is created with the current schema. The upgrade steps
+//are MySQL DDL; until SQLite has steps of its own, an older file is reported
+//instead of being run through them.
+procedure TdmData.CheckSqliteLogVersion;
+var
+  MainVer, CommonVer : Integer;
+begin
+  trQ.StartTransaction;
+  try
+    Q.SQL.Text := dmSqlSchema.SqlLogVersion;
+    Q.Open;
+    MainVer := Q.Fields[0].AsInteger;
+    Q.Close;
+    Q.SQL.Text := dmSqlSchema.SqlCommonVersion;
+    Q.Open;
+    CommonVer := Q.Fields[0].AsInteger;
+    Q.Close
+  finally
+    Q.Close;
+    trQ.Rollback
+  end;
+  if fDebugLevel>=1 then
+    Writeln('SQLite log version ', MainVer, '/', CommonVer, ', program ', cDB_MAIN_VER, '/', cDB_COMN_VER);
+  if (MainVer <> cDB_MAIN_VER) or (CommonVer <> cDB_COMN_VER) then
+    Application.MessageBox(PChar(Format('The log file has database version %d/%d, this '+
+      'CQRLOG expects %d/%d. Upgrading SQLite log files is not supported yet.',
+      [MainVer, CommonVer, cDB_MAIN_VER, cDB_COMN_VER])),'Warning',mb_ok+mb_IconWarning)
+end;
+
+procedure TdmData.OpenDatabase(nr : Word);
+var
+  l : TStringList;
+  IniPrefix : String;
+begin
+  //a running upload would send the rest of it to the new log (MySQL: USE on
+  //its session; SQLite: its connection moves to another file)
+  if Assigned(frmLogUploadStatus) then
+    frmLogUploadStatus.StopUploadAndWait;
+
+  //SQLite: the connections already sit on the log file, and `main` is how
+  //SQLite qualifies its tables, so <log>.cqrlog_config works unchanged
+  if DbBackend = dbSQLite then
+  begin
+    UseSqliteFile(SqliteLogFileOf(nr));
+    fDBName := 'main';
+    IniPrefix := 'sqlite-' + SqliteLogNameOf(fSqliteFile) + '-'
+  end
+  else begin
+    fDBName := GetProperDBName(nr);
+    IniPrefix := IntToStr(nr);
+    OpenDatabaseUse
+  end;
 
   //the old ini is dropped only once the new log answered; a log that fails
   //above (missing database, ...) used to leave cqrini nil and every later
@@ -758,39 +1148,45 @@ begin
       DeleteFile(cqrini.IniFileName);
       FreeAndNil(cqrini)
     end;
-    l.SaveToFile(fHomeDir+IntToStr(nr)+'cqrlog.cfg')
+    l.SaveToFile(fHomeDir+IniPrefix+'cqrlog.cfg')
   finally
     Q.Close;
     if trQ.Active then trQ.Rollback;
     l.Free
   end;
 
-  cqrini := TMyIni.Create(fHomeDir+IntToStr(nr)+'cqrlog.cfg',fHomeDir+IntToStr(nr)+'local.cfg');
+  //SQLite logs have no lasting number; the log name keeps their local
+  //settings apart from each other and from MySQL log 1's
+  cqrini := TMyIni.Create(fHomeDir+IniPrefix+'cqrlog.cfg',fHomeDir+IniPrefix+'local.cfg');
   cqrini.LoadLocalSectionsList;
 
   dmSqlRef.RebuildDxccId(fDBName);
 
   fUtf8mb4Announced := False;
-  trQ.StartTransaction;
-  try
-    Q.SQL.Text := dmSqlSchema.SqlLogVersion;
-    Q.Open;
-    UpgradeMainDatabase(Q.Fields[0].AsInteger)
-  finally
-    Q.Close();
-    trQ.Rollback
-  end;
+  if DbBackend = dbSQLite then
+    CheckSqliteLogVersion
+  else begin
+    trQ.StartTransaction;
+    try
+      Q.SQL.Text := dmSqlSchema.SqlLogVersion;
+      Q.Open;
+      UpgradeMainDatabase(Q.Fields[0].AsInteger)
+    finally
+      Q.Close();
+      trQ.Rollback
+    end;
 
-  trQ.StartTransaction;
-  try
-    Q.SQL.Text := dmSqlSchema.SqlCommonVersion;
-    Q.Open;
-    UpgradeCommonDatabase(Q.Fields[0].AsInteger)
-  finally
-    Q.Close();
-    trQ.Rollback
+    trQ.StartTransaction;
+    try
+      Q.SQL.Text := dmSqlSchema.SqlCommonVersion;
+      Q.Open;
+      UpgradeCommonDatabase(Q.Fields[0].AsInteger)
+    finally
+      Q.Close();
+      trQ.Rollback
+    end;
+    EnsureForkSafeSchema
   end;
-  EnsureForkSafeSchema;
   dmUtils.TimeOffset     := cqrini.ReadFloat('Program','offset',0);
   //the offset compensated a wrong shadow (about -1.25 h); with the shadow
   //computed right an old value would move it off, so it is cleared once
@@ -925,8 +1321,26 @@ begin
   FindClose(SearchRec)
 end;
 
+//True while Pid is a running mysqld/mariadbd
+function IsMySqlServerPid(const Pid : String) : Boolean;
+var
+  Output : String = '';
+begin
+  Result := False;
+  if StrToIntDef(Pid, 0) <= 0 then
+    exit;
+  {$IFDEF UNIX}
+  if RunCommand('ps', ['-p', Pid, '-o', 'comm='], Output, [poNoConsole]) then
+  begin
+    Output := LowerCase(Output);
+    Result := (Pos('mysqld', Output) > 0) or (Pos('mariadbd', Output) > 0)
+  end
+  {$ENDIF}
+end;
+
 procedure TdmData.KillMySQL(const OnStart : Boolean = True);
 var
+  i         : Integer;
   res       : Byte;
   SearchRec : TSearchRec;
   f         : TextFile;
@@ -952,7 +1366,12 @@ begin
   end;
   FindClose(SearchRec);
 
-  if pid <> '' then
+  if pid = '' then
+    exit;
+
+  //a pid file left by a crash can name a process that reused the number:
+  //kill only a MySQL/MariaDB server, otherwise just forget the stale file
+  if IsMySqlServerPid(pid) then
   begin
     p := TProcess.Create(nil);
     try
@@ -961,19 +1380,37 @@ begin
       if (dmData.DebugLevel>=1) or (fDebugLevel>=1) then Writeln('p.Executable: ',p.Executable,' Parameters: ',p.Parameters.Text);
       p.Execute;
       if OnStart then
-        Sleep(3000);
-      DeleteFileUTF8(pidfile);
-      DeleteFileUTF8(fDataDir+'sock')
+      begin
+        //up to the 3 s it always waited, but no longer than the server needs
+        for i := 1 to 30 do
+        begin
+          if not IsMySqlServerPid(pid) then
+            break;
+          Sleep(100)
+        end
+      end
     finally
       p.Free
     end
   end
+  else if fDebugLevel>=1 then
+    Writeln('Stale pid file, process ', pid, ' is not a MySQL server');
+  DeleteFileUTF8(pidfile);
+  DeleteFileUTF8(fDataDir+'sock')
 end;
 
 procedure TdmData.PrepareDirectories;
 begin
   //creting directory in $HOME/.config
   chdir(ExtractFilePath(ParamStr(0)));
+
+  fShareDir := ExpandFileNameUTF8('..'+PathDelim+'share'+PathDelim+'cqrlog'+
+               PathDelim);
+  //a build started from the source tree (src/cqrlog, or the app bundle in src
+  //whose executable resolves to it) has the data in the repository root
+  if (not DirectoryExistsUTF8(fShareDir)) and
+     DirectoryExistsUTF8(ExpandFileNameUTF8('..'+PathDelim+'images')) then
+    fShareDir := IncludeTrailingPathDelimiter(ExpandFileNameUTF8('..'));
 
   if not DirectoryExistsUTF8(fHomeDir) then
     CreateDirUTF8(fHomeDir);
@@ -984,23 +1421,17 @@ begin
   if not DirectoryExistsUTF8(fHomeDir+'members') then
     CreateDirUTF8(fHomeDir+'members');
   fMembersDir := fHomeDir+'members'+PathDelim;
-  fGlobalMembersDir := ExpandFileNameUTF8('..'+PathDelim+'share'+PathDelim+'cqrlog'+
-                       PathDelim+'members'+PathDelim);
+  fGlobalMembersDir := fShareDir+'members'+PathDelim;
 
   if DirectoryExistsUTF8(fHomeDir+'zipcodes') then
     fZipCodeDir := fHomeDir+'zipcodes'+PathDelim
   else
-    fZipCodeDir := ExpandFileNameUTF8('..'+PathDelim+'share'+PathDelim+'cqrlog')+
-                   PathDelim+'zipcodes'+PathDelim;
+    fZipCodeDir := fShareDir+'zipcodes'+PathDelim;
 
   if not DirectoryExistsUTF8(fHomeDir+'images') then
     CreateDirUTF8(fHomeDir+'images');
 
-  fHelpDir := ExpandFileNameUTF8('..'+PathDelim+'share'+PathDelim+'cqrlog'+
-              PathDelim+'help'+PathDelim);
-
-  fShareDir := ExpandFileNameUTF8('..'+PathDelim+'share'+PathDelim+'cqrlog'+
-               PathDelim);
+  fHelpDir := fShareDir+'help'+PathDelim;
 
   if not DirectoryExistsUTF8(fHomeDir + 'lotw') then
     CreateDirUTF8(fHomeDir + 'lotw');
@@ -1024,7 +1455,7 @@ procedure TdmData.PrepareCtyData;
 var
   s,d : String;
 begin
-  s := ExpandFileNameUTF8('..'+PathDelim+'share'+PathDelim+'cqrlog'+PathDelim+'ctyfiles'+PathDelim);
+  s := fShareDir+'ctyfiles'+PathDelim;
   d := fHomeDir+'ctyfiles'+PathDelim;
 
   if not FileExistsUTF8(fHomeDir+'ctyfiles'+PathDelim+'AreaOK1RR.tbl') then
@@ -1097,7 +1528,7 @@ procedure TdmData.PrepareXplanetDir;
 var
   s,d : String;
 begin
-  s := ExpandFileNameUTF8('..'+PathDelim+'share'+PathDelim+'cqrlog'+PathDelim+'xplanet'+PathDelim);
+  s := fShareDir+'xplanet'+PathDelim;
   d := fHomeDir+'xplanet'+PathDelim;
   if not FileExistsUTF8(d+'geoconfig') then
     CopyFile(s+'geoconfig',d+'geoconfig')
@@ -1107,7 +1538,7 @@ procedure TdmData.PrepareVoice_keyerDir;
 var
   s,d : String;
 begin
-  s := ExpandFileNameUTF8('..'+PathDelim+'share'+PathDelim+'cqrlog'+PathDelim+'voice_keyer'+PathDelim);
+  s := fShareDir+'voice_keyer'+PathDelim;
   d := fHomeDir+'voice_keyer'+PathDelim;
   if not FileExistsUTF8(d+'voice_keyer.sh') then
     CopyFile(s+'voice_keyer.sh',d+'voice_keyer.sh')
@@ -1144,6 +1575,36 @@ begin
  end; }
 end;
 
+//one line about the system for the debug output
+function OperatingSystemInfo : String;
+{$IFDEF UNIX}
+var
+  f : TextFile;
+  u : UtsName;
+{$ENDIF}
+begin
+  {$IFDEF WINDOWS}
+  Result := Trim(Format('Windows %d.%d build %d %s',
+                        [Win32MajorVersion, Win32MinorVersion, Win32BuildNumber, Win32CSDVersion]))
+  {$ELSE}
+  Result := '';
+  if FileExists('/proc/version') then
+  try
+    AssignFile(f, '/proc/version');
+    Reset(f);
+    try
+      ReadLn(f, Result)
+    finally
+      CloseFile(f)
+    end
+  except
+    Result := ''
+  end;
+  if (Result = '') and (fpUname(u) = 0) then
+    Result := u.Sysname + ' ' + u.Release + ' ' + u.Version + ' ' + u.Machine
+  {$ENDIF}
+end;
+
 procedure TdmData.DataModuleCreate(Sender: TObject);
 var
   lib    : String;
@@ -1151,12 +1612,11 @@ var
   c      : TConnectionName;
   MySQLVer : String;
   param    : String;
-  AProcess: TProcess;
-  AStringList: TStringList;
 
 begin
   InitCriticalSection(csPreviousQSO);
   InitCriticalSection(csRbnMon);
+  InitCriticalSection(csEQSLUsers);
   cqrini       := nil;
   IsSFilter    := False;
   fDLLSSLName  := '';
@@ -1174,28 +1634,20 @@ begin
    end;
   Writeln('');
 
-  Writeln('OS:');
-  AProcess := TProcess.Create(nil);
-  AStringList := TStringList.Create;
-  Try
-  AProcess.Executable := 'cat';
-  AProcess.Parameters.Add('/proc/version');
-  AProcess.Options := AProcess.Options + [poWaitOnExit, poUsePipes];
-  AProcess.Execute;
-  AStringList.LoadFromStream(AProcess.Output);
-  for i:=0 to pred(AStringList.Count) do
-    writeln(AStringList[i]);
-  except
-    writeln('Could not get Linux version! [tried: cat /proc/version]');
-  end;
-  AStringList.Free;
-  AProcess.Free;
+  Writeln('OS: ', OperatingSystemInfo);
 
   if fDebugLevel>0 then
   begin
+    //the files actually loaded (ssl_openssl loads them at start), not the
+    //first names tried: Windows and Linux try several versions
     Writeln('SSL libraries:');
-    Writeln('   ',DLLSSLName);
-    Writeln('   ',DLLUtilName)
+    if InitSSLInterface then
+    begin
+      Writeln('   ',SSLLibFile);
+      Writeln('   ',SSLUtilFile)
+    end
+    else
+      Writeln('   none loaded, HTTPS will not work')
   end;
 
   {$IFDEF DARWIN}
@@ -1308,6 +1760,8 @@ begin
   MainCon.Connected := False;
   DoneCriticalsection(csPreviousQSO);
   DoneCriticalsection(csRbnMon);
+  FreeAndNil(fEQSLUsers);
+  DoneCriticalsection(csEQSLUsers);
   FreeAndNil(RbnLogCache);
   FreeAndNil(fScpIndex);
   KillMySQL(False)
@@ -1393,7 +1847,13 @@ begin
       if Assigned(frmMain) and frmMain.Visible then
         frmMain.acCancelFilter.Execute
     end;
-    PingConnection(BandMapCon,'BandMapCon');
+    //the band map thread runs CallExistsInLog on it under csPreviousQSO
+    EnterCriticalsection(csPreviousQSO);
+    try
+      PingConnection(BandMapCon,'BandMapCon')
+    finally
+      LeaveCriticalsection(csPreviousQSO)
+    end;
     PingRbnMon;
     dmDXCluster.PingDatabase
     //LogUploadCon on purpose not: TUploadThread uses dmLogUpload.Q without a
@@ -1492,8 +1952,13 @@ end;
 
 const
   //the indexes of cqrlog_main that PrepareImport drops for speed and
-  //DoAfterImport rebuilds: name, columns
-  C_MAIN_INDEXES : array[0..7] of array[0..1] of String = (
+  //DoAfterImport rebuilds: name, columns. EnsureForkSafeSchema creates the
+  //missing ones of a MySQL log on every open.
+  //adif_band_mode: "worked on this band/mode" of every DX cluster/RBN spot,
+  //  without it a not yet worked slot of a frequent country reads all of
+  //  its QSOs (~20 ms per spot on a 500k QSO log)
+  //contestname: the statistics of the contest window after every QSO
+  C_MAIN_INDEXES : array[0..9] of array[0..1] of String = (
     ('main_index', 'qsodate DESC,time_on DESC'),
     ('callsign', 'callsign'),
     ('name', 'name'),
@@ -1501,7 +1966,9 @@ const
     ('adif', 'adif'),
     ('idcall', 'idcall'),
     ('band', 'band'),
-    ('callsign_qsodate_band', 'callsign,qsodate,band'));
+    ('callsign_qsodate_band', 'callsign,qsodate,band'),
+    ('adif_band_mode', 'adif,band,mode'),
+    ('contestname', 'contestname'));
 
 procedure TdmData.PrepareImport;
 var
@@ -2151,49 +2618,46 @@ end;
 
 procedure TdmData.LoadeQSLCalls;
 var
-  i : Integer;
-  f : TextFile;
-  a : String;
+  NewList : TStringList;
+  Old     : TStringList;
+  i       : Integer;
 begin
-  SetLength(eQSLUsers,0);
-  SetLength(eQSLUsers,1000000);
-  if FileExists(fHomeDir+'eqsl.txt') then
-  begin
-    AssignFile(f,fHomeDir+'eqsl.txt');
-    Reset(f);
-    i := 0;
-    while not Eof(f) do
+  NewList := TStringList.Create;
+  try
+    if FileExists(fHomeDir+'eqsl.txt') then
     begin
-      Readln(f,a);
-      eQSLUsers[i] := UpperCase(Trim(a));
-      inc(i)
+      NewList.LoadFromFile(fHomeDir+'eqsl.txt');
+      for i := 0 to NewList.Count-1 do
+        NewList[i] := UpperCase(Trim(NewList[i]))
     end;
-    if fDebugLevel>=1 then Writeln('Loaded ',i,' eQSL users');
-    SetLength(eQSLUsers,i+1);
-    CloseFile(f);
-    dmUtils.SortArray(0,i)
+    NewList.CaseSensitive := True;
+    NewList.Duplicates := dupIgnore;
+    NewList.Sorted := True;
+    if fDebugLevel>=1 then Writeln('Loaded ',NewList.Count,' eQSL users');
+    //cluster threads look calls up while the list is reloaded
+    EnterCriticalsection(csEQSLUsers);
+    try
+      Old := fEQSLUsers;
+      fEQSLUsers := NewList
+    finally
+      LeaveCriticalsection(csEQSLUsers)
+    end;
+    NewList := Old
+  finally
+    NewList.Free
   end
 end;
 
-
 function TdmData.UseseQSL(call : String) : Boolean;
 var
-  l : Integer;
-  r : Integer;
   i : Integer;
 begin
-  Result := False;
-  l := 0;
-  r := Length(eQSLUsers);
-  repeat
-    i := (l+r) div 2;
-    if call < eQSLUsers[i] then
-      r := i-1
-    else
-      l := i+1;
-  until (call = eQSLUsers[i]) or (r<l);
-  if call = eQSLUsers[i] then
-    Result := True
+  EnterCriticalsection(csEQSLUsers);
+  try
+    Result := Assigned(fEQSLUsers) and (call <> '') and fEQSLUsers.Find(call, i)
+  finally
+    LeaveCriticalsection(csEQSLUsers)
+  end
 end;
 procedure TdmData.GetQSODistanceSum(var SumDist:int64; var LongestDist:integer;var MainLocCount:Integer);
 
@@ -2205,6 +2669,7 @@ var
    FilterSql : String;
    rows : TDataSet;
 
+  //one row per my_loc/loc pair, the third field is its QSO count
   procedure HandleRecord;
    Begin
         Myloc := rows.Fields[0].AsString;
@@ -2213,7 +2678,7 @@ var
         if length(loc) = 4 then loc := loc +'LL';
         dmUtils.DistanceFromLocator(dmUtils.CompleteLoc(Myloc),loc,qrb,qrc);
         if StrToIntDef(qrb,0) > LongestDist then  LongestDist := StrToIntDef(qrb,0);
-        SumDist:= SumDist + StrToIntDef(qrb,0);
+        SumDist:= SumDist + int64(StrToIntDef(qrb,0)) * rows.Fields[2].AsInteger;
   end;
 
 begin
@@ -2222,7 +2687,7 @@ begin
   MainLocCount := 0;
 
   if IsFilter then
-    FilterSql := StringReplace(dmData.qCQRLOG.SQL.Text,'*','my_loc,loc',[])
+    FilterSql := dmData.qCQRLOG.SQL.Text
   else
     FilterSql := '';
 
@@ -2252,6 +2717,12 @@ var
   lTr : TSQLTransaction;
 begin
   Q.Close;
+  //an SQLite log is its own file: no USE, the file is cleared directly
+  if DbBackend = dbSQLite then
+  begin
+    ClearSqliteLogFile(SqliteLogFileOf(nr), LogUploadSeedSql);
+    exit
+  end;
   lQ  := TSQLQuery.Create(nil);
   lTr := TSQLTransaction.Create(nil);
   try
@@ -2309,7 +2780,8 @@ begin
   finally
     lQ.Close;
     FreeAndNil(lQ);
-    FreeAndNil(lTr)
+    FreeAndNil(lTr);
+    UseOpenLogAgain
   end
 end;
 
@@ -2372,6 +2844,7 @@ begin
     except
       on E : Exception do
       begin
+        err := True;
         Application.MessageBox(PChar('Database upgrade crashed with this error:'+LineEnding+E.Message),'Error',mb_ok+mb_IconError);
       end
     end
@@ -2386,7 +2859,6 @@ end;
 
 procedure TdmData.UpgradeMainDatabase(old_version : Integer);
 var
-  err : Boolean = False;
   max : Integer;
 begin
   if fDebugLevel>=1 then Writeln('[UpgradeMainDatabase] Old version: ', old_version,  '  cDB_MAIN_VER: ', cDB_MAIN_VER);
@@ -2842,7 +3314,9 @@ end;
 //An exception leaves the rest for the next start.
 procedure TdmData.EnsureForkSafeSchema;
 var
-  cnt : Integer;
+  cnt      : Integer;
+  i        : Integer;
+  Existing : TStringList;
 begin
   if trQ1.Active then trQ1.Rollback;
   try try
@@ -2859,6 +3333,34 @@ begin
       Q1.SQL.Text := dmSqlSchema.SqlCreateCallDateBandIndex;
       if fDebugLevel>=1 then Writeln(Q1.SQL.Text);
       Q1.ExecSQL
+    end;
+    trQ1.Commit;
+
+    //indexes of cqrlog_main (C_MAIN_INDEXES) added after log version 21 have
+    //no version number, the forks would skip a numbered step. Every missing
+    //one is created, which also repairs a log whose import was killed between
+    //PrepareImport and DoAfterImport. On a large log it can take a while, once.
+    trQ1.StartTransaction;
+    Existing := TStringList.Create;
+    try
+      Existing.CaseSensitive := False;
+      Q1.SQL.Text := dmSqlSchema.SqlMainIndexNames;
+      Q1.Open;
+      while not Q1.EOF do
+      begin
+        Existing.Add(Q1.Fields[0].AsString);
+        Q1.Next
+      end;
+      Q1.Close;
+      for i := Low(C_MAIN_INDEXES) to High(C_MAIN_INDEXES) do
+        if Existing.IndexOf(C_MAIN_INDEXES[i][0]) < 0 then
+        begin
+          Q1.SQL.Text := dmSqlSchema.SqlCreateIndex(C_MAIN_INDEXES[i][0], C_MAIN_INDEXES[i][1]);
+          if fDebugLevel>=1 then Writeln(Q1.SQL.Text);
+          Q1.ExecSQL
+        end
+    finally
+      Existing.Free
     end;
     trQ1.Commit;
 
@@ -3001,11 +3503,28 @@ end;
 procedure TdmData.CreateQSLTmpTable;
 var
   i : Integer;
+  s : String;
 begin
   Q.Close;
   if trQ.Active then
     trQ.Rollback;
   trQ.StartTransaction;
+  //scQSLExport is MySQL (AUTO_INCREMENT); SQLite has its own spelling
+  if DbBackend = dbSQLite then
+  begin
+    try
+      for s in SqliteQslExportSql do
+      begin
+        Q.SQL.Text := s;
+        if fDebugLevel>=1 then Writeln(Q.SQL.Text);
+        Q.ExecSQL
+      end;
+      trQ.Commit
+    finally
+      if trQ.Active then trQ.Rollback
+    end;
+    exit
+  end;
   try try
      Q.SQL.Text := '';
     for i:=0 to scQSLExport.Script.Count-1 do
@@ -3562,6 +4081,10 @@ begin
       end
     end
   except
+    //a dead connection answered "New country", and RbnLogCache kept that for
+    //10 minutes; the RBN thread (the only caller) reconnects on this one
+    on E : ESQLDatabaseError do
+      raise;
     on E : Exception do
       Writeln(E.Message)
   end
@@ -3659,9 +4182,13 @@ begin
       con.Transaction.Rollback;
     con.Connected := False;
     con.Connected := True;
-    con.ExecuteDirect(cDBSessionSetupSql);
-    if fDBName <> '' then
-      con.ExecuteDirect(dmSqlSchema.SqlUseDb(fDBName));
+    //SQLite: the connection reopens the file itself, PRAGMAs included
+    if DbBackend = dbMySQL then
+    begin
+      con.ExecuteDirect(cDBSessionSetupSql);
+      if fDBName <> '' then
+        con.ExecuteDirect(dmSqlSchema.SqlUseDb(fDBName))
+    end;
     //ExecuteDirect leaves the transaction it started active; callers use
     //StartTransaction without checking
     if Assigned(con.Transaction) and con.Transaction.Active then
@@ -3764,8 +4291,8 @@ begin
     for i:= 1 to grid.RowCount-1 do
     begin
       qFreqMemGrid.Prepare;
-      {$IFDEF DARWIN}
-      //macOS compiler bug: FPC 3.2.2 for aarch64 with -O2 miscompiles
+      {$IF DEFINED(DARWIN) OR DEFINED(CPUAARCH64)} //aarch64 Linux too (Raspberry Pi)
+      //compiler bug: FPC 3.2.2 for aarch64 with -O2 miscompiles
       //TParam.AsFloat (silently stores 0); the Currency path avoids it
       qFreqMemGrid.Params[0].AsCurrency := StrToCurr(grid.Cells[0,i]);
       {$ELSE}
@@ -3935,17 +4462,27 @@ end;
 
 procedure TdmData.CreateDBConnections;
 begin
-  MainCon      := getNewMySQLConnectionObject();
-  BandMapCon   := getNewMySQLConnectionObject();
-  RbnMonCon    := getNewMySQLConnectionObject();
+  LoadDbBackend;
+  MainCon      := NewDbConnection;
+  BandMapCon   := NewDbConnection;
+  RbnMonCon    := NewDbConnection;
   //20000: a contest evening can bring that many distinct call/band/mode in
   //the ten minutes an entry lives
   RbnLogCache  := TRbnLogCache.Create(20000);
   RbnLogCache.OnLastQso     := @RbnLastQso;
   RbnLogCache.OnDxccStatus  := @CachedDxccStatus;
   RbnLogCache.OnMembership  := @RbnMembership;
-  LogUploadCon := getNewMySQLConnectionObject();
-  dbDXC        := getNewMySQLConnectionObject();
+  LogUploadCon := NewDbConnection;
+  dbDXC        := NewDbConnection;
+  if DbBackend = dbSQLite then
+  begin
+    TraceSqliteWrites := fDebugLevel >= 1;
+    TCqrSqliteConnection(MainCon).TraceName      := 'MainCon';
+    TCqrSqliteConnection(BandMapCon).TraceName   := 'BandMapCon';
+    TCqrSqliteConnection(RbnMonCon).TraceName    := 'RbnMonCon';
+    TCqrSqliteConnection(LogUploadCon).TraceName := 'LogUploadCon';
+    TCqrSqliteConnection(dbDXC).TraceName        := 'dbDXC'
+  end
 end;
 
 
@@ -3966,6 +4503,8 @@ var
   tr : TSQLTransaction;
   i  : Integer = 1;
 begin
+  if DbBackend = dbSQLite then
+    Exit(NextSqliteLogNr(fSqliteLogs));
   Result := 0;
   t := TSQLQuery.Create(nil);
   tr := TSQLTransaction.Create(nil);
@@ -4017,15 +4556,98 @@ begin
     QSOColorDate := now
 end;
 
-function TdmData.getNewMySQLConnectionObject : TMySQL57Connection;
+//[Login] Backend in cqrlog_login.cfg; a missing key means MySQL, so every
+//existing installation keeps running exactly as before
+//--sqlite=<file> opens that SQLite log and leaves cqrlog_login.cfg alone,
+//a developer switch; users pick the backend in the first-run dialog
+procedure TdmData.LoadDbBackend;
 var
-  Connection : TMySQL57Connection;
+  ini : TIniFile;
 begin
-  Connection := TMySQL57Connection.Create(self);
-  Connection.SkipLibraryVersionCheck := True;
-  Connection.KeepConnection := True;
+  if Application.HasOption('sqlite') then
+  begin
+    DbBackend   := dbSQLite;
+    fSqliteFileFromCmdLine := True;
+    fSqliteFile := ExpandFileName(Application.GetOptionValue('sqlite'))
+  end
+  else begin
+    ForceDirectories(GetAppConfigDir(False));
+    ini := TIniFile.Create(GetAppConfigDir(False)+'cqrlog_login.cfg');
+    try
+      {$IFDEF WINDOWS}
+      //SQLite only: the MySQL first run needs bash, sudo and a terminal
+      DbBackend := dbSQLite;
+      if not ini.ValueExists('Login','Backend') then
+      begin
+        ini.WriteString('Login','Backend',BackendToConfig(dbSQLite));
+        //the first log opens by itself, as after the first-run dialog
+        ini.WriteBool('Login','SqliteAutoOpen',True)
+      end;
+      {$ELSE}
+      //neither a backend nor a MySQL login: a new installation
+      if not (ini.ValueExists('Login','Backend') or ini.ValueExists('Login','SaveToLocal')) then
+        AskForBackend(ini)
+      else
+        DbBackend := BackendFromConfig(ini.ReadString('Login','Backend',''));
+      {$ENDIF}
+      if DbBackend = dbSQLite then
+        fSqliteFile := ini.ReadString('Login','SqliteFile','')
+    finally
+      ini.Free
+    end
+  end;
+  Writeln('Database backend: ', BackendToConfig(DbBackend), ' ', fSqliteFile)
+end;
 
-  result := Connection
+//The first-run dialog, asked here because the answer decides which class the
+//connections are. The answer is remembered in [Login] Backend and not asked
+//again. A MySQL answer leaves frmDbSqlSel for fDBConnect, which sets up the
+//server as it always did; closing the dialog without OK starts with SQLite
+//this time and asks again next time.
+procedure TdmData.AskForBackend(ini : TIniFile);
+begin
+  {$IFDEF WINDOWS}
+  DbBackend := dbSQLite
+  {$ELSE}
+  Application.CreateForm(TfrmDbSqlSel, frmDbSqlSel);
+  frmDbSqlSel.Early := True;
+  frmDbSqlSel.ShowModal;
+  if frmDbSqlSel.sqlite or (not frmDbSqlSel.Answered) then
+  begin
+    DbBackend := dbSQLite;
+    if frmDbSqlSel.Answered then
+    begin
+      ini.WriteString('Login','Backend',BackendToConfig(dbSQLite));
+      //the first log opens by itself, as the dialog promised
+      ini.WriteBool('Login','SqliteAutoOpen',True)
+    end;
+    FreeAndNil(frmDbSqlSel)
+  end
+  else begin
+    DbBackend := dbMySQL;
+    ini.WriteString('Login','Backend',BackendToConfig(dbMySQL))
+  end
+  {$ENDIF}
+end;
+
+//one place that decides which connection class the backend uses; the SQLite
+//one sets its required PRAGMAs on every connect (uSqliteConnection)
+function TdmData.NewDbConnection : TSQLConnection;
+var
+  MySQLCon : TMySQL57Connection;
+begin
+  if DbBackend = dbSQLite then
+  begin
+    Result := TCqrSqliteConnection.Create(self);
+    Result.KeepConnection := True;
+    exit
+  end;
+
+  MySQLCon := TMySQL57Connection.Create(self);
+  MySQLCon.SkipLibraryVersionCheck := True;
+  MySQLCon.KeepConnection := True;
+
+  Result := MySQLCon
 end;
 
 end.

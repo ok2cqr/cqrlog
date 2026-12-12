@@ -262,7 +262,7 @@ begin
     edtQTH.SetFocus;
     exit
   end;
-  if (cqrini.ReadString('LoTW','eQSLName','') = '') or (cqrini.ReadString('LoTW','eQSLName','')='') then
+  if (cqrini.ReadString('LoTW','eQSLName','') = '') or (cqrini.ReadString('LoTW','eQSLPass','')='') then
   begin
     Application.MessageBox('Username or password is empty!','Error',mb_ok+mb_IconError);
     exit
@@ -339,7 +339,13 @@ begin
         Writeln('QSO count:',QSOCount);
      end;
     Result := HTTP.HTTPMethod('POST', URL);
-    if Result then
+    if Result and (HTTP.ResultCode<>200) then
+    begin
+      //a 503 page has no "ERROR" in it, so it must not count as an upload
+      Result := False;
+      err    := 'HTTP '+IntToStr(HTTP.ResultCode)+' '+HTTP.ResultString
+    end
+    else if Result then
       ResultData.LoadFromStream(HTTP.Document)
     else
       err := IntToStr(HTTP.Sock.LastError)+' - '+HTTP.Sock.LastErrorDesc
@@ -392,7 +398,7 @@ begin
     begin
       mStat.Lines.Add(FormatOutput(l.Text));
       if dmData.DebugLevel >= 1 then Writeln(l.Text);
-      suc := Pos('ERROR',upcase(l.Text)) = 0
+      suc := (Trim(l.Text) <> '') and (Pos('ERROR',upcase(l.Text)) = 0)
     end
     else begin
       mStat.Lines.Add('Error: '+err);
@@ -408,8 +414,7 @@ begin
     begin
       date := FormatDateTime('yyyy-mm-dd',now);
       try
-        for i := 0 to High(FExportedIds) do
-          dmSqlQsl.MarkEqslSent(date, FExportedIds[i])
+        dmSqlQsl.MarkEqslSentIds(date, FExportedIds)
       finally
         dmSqlQsl.CommitBatch;
         lblInfo.Caption := 'Upload complete!'

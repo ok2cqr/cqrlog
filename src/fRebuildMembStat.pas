@@ -52,7 +52,7 @@ implementation
 {$R *.lfm}
 
 { TfrmRebuildMembStat }
-uses dUtils, dData, uMyIni, dLogUpload, dMembership;
+uses dUtils, dData, uMyIni, dLogUpload, dMembership, uSqlDialect;
 
 
 procedure TfrmRebuildMembStat.FormShow(Sender: TObject);
@@ -117,23 +117,44 @@ procedure TfrmRebuildMembStat.btnStartClick(Sender: TObject);
     dmData.Q.SQL.Text := 'update cqrlog_main set club_nr'+nr+' = '+QuotedStr('');
     dmData.Q.ExecSQL;
     dmData.Q.SQL.Clear;
+    //SQLite has no multi-table UPDATE ... JOIN; UPDATE ... FROM (3.33+) does
+    //the same, the target column must stay unqualified there
+    if DbBackend = dbSQLite then
+    begin
+      dmData.Q.SQL.Add('update cqrlog_main as q set club_nr'+nr+' = c.club_nr');
+      dmData.Q.SQL.Add('from club'+nr+' c where q.'+Club.MainFieled+' = c.'+Club.ClubField);
+      dmData.Q.SQL.Add(' and c.fromdate <= q.qsodate and c.todate >= q.qsodate');
+      dmData.Q.SQL.Add(' and q.qsodate >= '+QuotedStr(FromDate))
+    end
+    else begin
     dmData.Q.SQL.Add('update cqrlog_main q inner join club'+nr+' c on q.'+Club.MainFieled+
                      '= c.'+Club.ClubField);
     dmData.Q.SQL.Add(' and c.fromdate <= q.qsodate and c.todate >= q.qsodate');
     dmData.Q.SQL.Add('set q.club_nr'+nr+' = c.club_nr');
-    dmData.Q.SQL.Add('where qsodate >= '+QuotedStr(FromDate));
+    dmData.Q.SQL.Add('where qsodate >= '+QuotedStr(FromDate))
+    end;
     if dmData.DebugLevel>=1 then Writeln(dmData.Q.SQL.Text);
     dmData.Q.ExecSQL;
 
     dmData.Q.SQL.Clear;
     if (Club.StoreField <> '') and (Club.StoreText <> '') then
     begin
+      if DbBackend = dbSQLite then
+      begin
+        dmData.Q.SQL.Add('update cqrlog_main as q set '+Club.StoreField+'='+StoreText(Club));
+        dmData.Q.SQL.Add('from club'+nr+' c where q.'+Club.MainFieled+' = c.'+Club.ClubField);
+        dmData.Q.SQL.Add(' and c.fromdate <= q.qsodate and c.todate >= q.qsodate');
+        dmData.Q.SQL.Add(' and q.qsodate >= '+QuotedStr(FromDate));
+        dmData.Q.SQL.Add(' and q.'+Club.StoreField+'='+QuotedStr(''))
+      end
+      else begin
       dmData.Q.SQL.Add('update cqrlog_main q inner join club'+nr+' c on q.'+Club.MainFieled+
                        '= c.'+Club.ClubField);
       dmData.Q.SQL.Add(' and c.fromdate <= q.qsodate and c.todate >= q.qsodate');
       dmData.Q.SQL.Add(' set '+Club.StoreField+'='+StoreText(Club));
       dmData.Q.SQL.Add('where qsodate >= '+QuotedStr(FromDate));
-      dmData.Q.SQL.Add(' and '+Club.StoreField+'='+QuotedStr(''));
+      dmData.Q.SQL.Add(' and '+Club.StoreField+'='+QuotedStr(''))
+      end;
       if dmData.DebugLevel>=1 then Writeln(dmData.Q.SQL.Text);
       dmData.Q.ExecSQL
     end

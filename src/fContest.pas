@@ -458,7 +458,8 @@ begin
   ChkSerialNrUpd(chkNRInc.Checked);
   initInput;
   QsoSince:=0;
-  tmrScore.Enabled:=true;
+  cmbContestNameExit(nil); //updates status view
+  tmrScore.Enabled:=Visible;
 end;
 
 procedure TfrmContest.btClearAllClick(Sender: TObject);
@@ -716,7 +717,13 @@ begin
     frmSCP.mSCP.Text := dmData.GetSCPCalls(edtCall.Text)
   else
     frmSCP.mSCP.Clear;
-  CheckDupe(edtCall.Text);
+  //no call is shorter than 3 characters: no query for the first keystrokes
+  if Length(edtCall.Text) >= 3 then
+    CheckDupe(edtCall.Text)
+  else begin
+    edtCall.Font.Color:=clDefault;
+    edtCall.Font.Style:= []
+  end;
   if not (edtCall.Text='') then //This prevents focus move to NewQSO when edtCall deleted to empty
       frmNewQSO.edtCall.text:=edtCall.Text;
 
@@ -796,6 +803,10 @@ begin
   frmContest.KeyPreview := True;
   dmUtils.InsertContests(cmbContestName);
   QsoSince:=0;
+  //the status queries run only while the window is visible, refreshed
+  //after every save and on this timer for QSOs logged elsewhere
+  tmrScore.Enabled:=false;
+  tmrScore.Interval:=30000;
 end;
 procedure TfrmContest.SaveSettings;
 var
@@ -834,6 +845,7 @@ begin
 end;
 procedure TfrmContest.FormClose(Sender: TObject; var CloseAction: TCloseAction);
 Begin
+   tmrScore.Enabled:=false;
    SaveSettings;
    cqrini.WriteBool('CW','S&P',True);  //set default CW memories
    frmNewQSO.UpdateFKeyLabels;
@@ -841,6 +853,7 @@ end;
 
 procedure TfrmContest.FormHide(Sender: TObject);
 begin
+  tmrScore.Enabled:=false;
   frmNewQSO.gbContest.Visible := false;
   dmUtils.SaveWindowPos(frmContest);
   frmContest.Hide;
@@ -901,6 +914,7 @@ begin
   mnuOwnCountryCount.Caption:=Mycont+' country count';
   mnuOwnCountryList.Caption:=Mycont+' country list';
   cmbContestNameExit(nil);  //updates status view
+  tmrScore.Enabled:=true;
   FmemorySent:=False;
 
   tmrCQ.Enabled:=False;
@@ -1062,8 +1076,18 @@ end;
 procedure TfrmContest.tmrScoreTimer(Sender: TObject);
 begin
   tmrScore.Enabled:=false;
-  cmbContestNameExit(nil);
-  tmrScore.Enabled:=true;
+  try
+    try
+      cmbContestNameExit(nil)
+    except
+      //database outage: no dialog every refresh, the next one retries
+      on E : Exception do
+        if dmData.DebugLevel >= 1 then
+          Writeln('Contest status refresh failed: ', E.Message)
+    end
+  finally
+    tmrScore.Enabled:=Visible
+  end;
 end;
 
 procedure TfrmContest.SetActualReportForModeFromRadio;
@@ -1122,7 +1146,7 @@ begin
     stxlen := length(stx);
     if chkNRInc.Checked then //inc of number requested
     begin
-      lZero := stx[1] = '0'; //do we have leading zero(es)
+      lZero := (stx <> '') and (stx[1] = '0'); //do we have leading zero(es)
       if dmData.DebugLevel >= 1 then
         Writeln('Need inc number:', stx, ' Has leading zero:', lZero, ' len:', stxlen);
       if TryStrToInt(stx, stxint) then

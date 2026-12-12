@@ -15,17 +15,19 @@ unit uInternalConnection;
 interface
 
 uses
-  Classes, SysUtils, sqldb, mysql57dyn, mysql57conn, uConnectionInfo;
+  Classes, SysUtils, sqldb, mysql57dyn, mysql57conn, uConnectionInfo,
+  uSqlDialect, uSqliteConnection;
 
 type
   TinternalConnection = class
   private
     _ConnectionInfo : TConnectionInfo;
-    Connection : TConnectionName;
+    Connection : TSQLConnection;
     TC : TSQLTransaction;
 
     function  getNewMySQLConnectionObject() : TConnectionName;
     function  getNewMySQLConnection: TConnectionName;
+    function  getNewSqliteConnection : TSQLConnection;
 
     procedure init();
   public
@@ -37,6 +39,8 @@ type
 
     constructor Create(ConnectionInfo : TConnectionInfo);
     destructor  Destroy; override;
+    //for code that brings its own queries and transactions (copying a log)
+    property SqlConnection : TSQLConnection read Connection;
   end;
 
 implementation
@@ -54,7 +58,10 @@ end;
 
 procedure TinternalConnection.init();
 begin
-  Connection := getNewMySQLConnection();
+  if DbBackend = dbSQLite then
+    Connection := getNewSqliteConnection()
+  else
+    Connection := getNewMySQLConnection();
   T.DataBase := Connection;
   Q.DataBase := Connection;
   Q.Transaction := T;
@@ -87,6 +94,7 @@ var
 
   procedure Configure(const sslParam : String);
   begin
+    Conn.CharSet      := 'utf8mb4'; //as dData.OpenConnections: emoji need 4 bytes
     Conn.HostName     := _ConnectionInfo.HostName;
     Conn.Params.Text  := 'Port=' + _ConnectionInfo.Port + LineEnding + sslParam;
     Conn.UserName     := _ConnectionInfo.UserName;
@@ -96,6 +104,7 @@ var
 
 begin
   Conn := getNewMySQLConnectionObject();
+  try
   Conn.Transaction := TC;
 
   // This connects to the SAME server as the main app. Prefer plaintext;
@@ -118,21 +127,50 @@ begin
   end;
 
   Conn.ExecuteDirect(
-    'SET SESSION sql_mode=(SELECT REPLACE(@@sql_mode,'+QuotedStr('ONLY_FULL_GROUP_BY')+','+QuotedStr('')+'));'
+    //as cDBSessionSetupSql in dData: a backslash in a value is not an escape
+    'SET SESSION sql_mode=(SELECT CONCAT(REPLACE(@@sql_mode,'+QuotedStr('ONLY_FULL_GROUP_BY')+','+QuotedStr('')+'),'+QuotedStr(',NO_BACKSLASH_ESCAPES')+'));'
   );
 
-  Conn.ExecuteDirect('use ' + _ConnectionInfo.DatabaseName);
+  //no log opened yet (File -> Open log at start): the server only
+  if _ConnectionInfo.DatabaseName <> '' then
+    Conn.ExecuteDirect('use ' + _ConnectionInfo.DatabaseName);
+  except
+    Conn.Free;
+    raise
+  end;
 
   Result := Conn;
+end;
+
+//SQLite: ConnectionInfo.DatabaseName is the log file; there is no server,
+//no login and no `use`, the one file holds the shared tables too
+function TInternalConnection.getNewSqliteConnection : TSQLConnection;
+var
+  Conn : TCqrSqliteConnection;
+begin
+  Conn := TCqrSqliteConnection.Create(nil);
+  try
+    Conn.TraceName    := 'InternalConnection';
+    Conn.Transaction  := TC;
+    Conn.DatabaseName := _ConnectionInfo.DatabaseName;
+    Conn.Connected    := True
+  except
+    Conn.Free;
+    raise
+  end;
+  Result := Conn
 end;
 
 destructor TInternalConnection.Destroy;
 begin
   inherited;
 
-  Q.Close;
-  Q2.Close;
-  Connection.Close(True);
+  //also runs when Create failed to connect: Connection is nil then, and an
+  //AV here used to replace the real error
+  if Assigned(Q) then Q.Close;
+  if Assigned(Q2) then Q2.Close;
+  if Assigned(Connection) then
+    Connection.Close(True);
   FreeAndNil(Q);
   FreeAndNil(Q2);
   FreeAndNil(T);

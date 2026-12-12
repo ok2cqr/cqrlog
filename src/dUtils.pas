@@ -19,8 +19,8 @@ uses
   Classes, SysUtils, LResources, Forms, Controls, Dialogs, StdCtrls, iniFiles,
   DBGrids, aziloc, azidis3, process, DB, sqldb, Grids, Buttons, spin, colorbox,
   Menus, Graphics, Math, LazHelpHTML, lNet, DateUtils, fileutil, httpsend,
-  sqlscript, BaseUnix, Unix, LazFileUtils, LazUTF8, RegExpr,
-  laz2_XMLRead, laz2_DOM, fpjson,jsonparser,StrUtils, Themes, uBandPlan,
+  sqlscript, {$IFDEF UNIX}BaseUnix, Unix,{$ENDIF} LazFileUtils, LazUTF8, RegExpr,
+  laz2_XMLRead, laz2_DOM, fpjson,jsonparser,StrUtils, Themes, uBandPlan, uHamlibArgs,
   uLocator;
 
   //"XMLRead, DOM," replced. These have system encoding. "laz2_" ones have full UTF-8 Unicode support
@@ -76,13 +76,17 @@ const
   cIngnoreFreq: array [0..cMaxIgnoreFreq] of string =
     ('1800.0', '3500.0', '7000.0', '10100.0', '14000.0', '21000.0', '28000.0');
 
-  {$IFDEF LCLCocoa}
+  {$IF DEFINED(LCLCocoa)}
   cDefaultMonoFont = 'Menlo';
   cDefaultSansFont = 'Helvetica Neue';
+  {$ELSEIF DEFINED(WINDOWS)}
+  //Windows has no 'Monospace' or 'Sans' and substitutes a poor match
+  cDefaultMonoFont = 'Courier New';
+  cDefaultSansFont = 'Segoe UI';
   {$ELSE}
   cDefaultMonoFont = 'Monospace';
   cDefaultSansFont = 'Sans';
-  {$ENDIF}
+  {$IFEND}
 
   C_RBN_CONT  = 'AF,AN,AS,EU,NA,SA,OC';
   C_RBN_BANDS = '630M,160M,80M,60M,40M,30M,20M,17M,15M,12M,10M,8M,6M,5M,2M';
@@ -140,8 +144,10 @@ type
       var nick, qth, address, zip, grid, state, county, qsl, iota, waz, itu, ErrMsg: string): boolean;
     function GetHamQTHInfo(call: string;
       var nick, qth, address, zip, grid, state, county, qsl, iota, waz, itu, dok, ErrMsg: string): boolean;
+    //Retry: a timed out session is renewed once, not again and again
     function GetQRZCQInfo(call: string;
-      var nick, qth, address, zip, grid, state, county, qsl, iota, waz, itu, dok, ErrMsg: string): boolean;
+      var nick, qth, address, zip, grid, state, county, qsl, iota, waz, itu, dok, ErrMsg: string;
+      Retry : Boolean = True): boolean;
 
   public
     s136: string;
@@ -194,9 +200,6 @@ type
     procedure InsertBands(cmbBand: TComboBox);
     procedure InsertWorkedContests(cmbContest: TComboBox);
     procedure DateInRightFormat(date: TDateTime; var Mask, sDate: string);
-    procedure FileCopy(const FileFrom, FileTo: string);
-    procedure CopyData(Source, Destination: string);
-    procedure DeleteData(Directory: string);
     procedure SaveForm(aForm: TForm);
     procedure LoadForm(aForm: TForm);
     procedure SaveLog(Text: string);
@@ -211,11 +214,9 @@ type
     procedure EnterFreq;
     procedure LoadFontSettings(aForm: TForm);
     procedure LoadBandLabelSettins;
-    procedure SortList(l: TStringList);
     procedure RunXplanet;
     procedure CloseXplanet;
     procedure ModifyXplanetConf;
-    procedure DeleteMarkerFile;
     procedure ReadZipList(cmbZip: TComboBox);
     procedure CalcSunRiseSunSet(Lat, Long: double; var SunRise, SunSet: TDateTime);
     procedure ExecuteCommand(cmd: string);
@@ -238,7 +239,6 @@ type
       var ResultCode : Integer; var Response : String) : Boolean;
     procedure ShowHamQTHInBrowser(call : String);
     procedure ShowUsrUrl;
-    procedure SortArray(l,r : Integer);
     procedure OpenInApp(what : String);
     procedure LoadRigsToComboBox(CurrentRigId : String; RigCtlBinaryPath : String; RigComboBox : TComboBox);
     procedure GetSerialPorts(Ports : TStringList);
@@ -251,9 +251,22 @@ type
     procedure UpdateCallBookcnf;
     procedure ClearStatGrid(g:TStringGrid);
     procedure AddBandsToStatGrid(g:TStringGrid);
-    procedure ShowStatistic(ref_adif,old_stat_adif:Word; g:TStringGrid; call:String='');
+    procedure ShowStatistic(ref_adif:Word; var old_stat_adif:Word; g:TStringGrid; call:String='');
     procedure OpenWithDesktop(const Target : String);
-    procedure SetupHostProcess(AProcess : TProcess; ParamList : TStrings);
+    //Executable and parameters from a command line of the settings; a path
+    //with spaces stays whole, ExtraArgs (file names) are never split.
+    //OnHost: a host tool (tqsl, xplanet) run through flatpak-spawn in Flatpak.
+    //False when the program was not found.
+    function  PrepareProcess(AProcess : TProcess; const CommandLine : String;
+                const ExtraArgs : array of String; OnHost : Boolean = False;
+                const Placeholder : String = ''; const Value : String = '') : Boolean;
+    //BaseName.sh, BaseName.cmd on Windows: the scripts users put in the config dir
+    function  ScriptFile(const BaseName : String) : String;
+    //a shell script by bash, a .cmd by cmd.exe; does not wait
+    procedure RunScript(const FileName : String; const Args : array of String);
+    procedure RunProgram(const CommandLine : String; const ExtraArgs : array of String;
+                Wait : Boolean = False);
+    function  CommandExists(const CommandLine : String) : Boolean;
 
     function  BandFromArray(tmp:Currency):string;
     function  MyDefaultBrowser:String;
@@ -261,7 +274,6 @@ type
     function  DateToSQLIteDate(date : TDateTime) : String;
     function  GetBandFromFreq(MHz : string): String;
     function  LetterFromMode(mode : String) : String;
-    function  DateToFilterDate(date : TDateTime) : String;
     function  ADIFDateToDate(date : String) : String;
     function  IsModeOK(mode : String) : Boolean;
     function  IsTimeOK(time : String) : Boolean;
@@ -277,9 +289,9 @@ type
                        itu,waz,loc,my_loc,band : String; var error : String) : Boolean;
     function  IsFreqOK(freq : String) : boolean;
     function  FreqFromBand(band,mode : String) : String;
+    function  BandSegmentColumn(mode : String) : String;
     function  RemoveSpaces(S : String) : String;
     function  StripHTML(S: string): string;
-    function  ExtractQTH( qth : String) : String;
     function  GetModeFromFreq(freq : String) : String;
     function  FromJS8CALLToAdif(buf:string):string;
     function  FromN1MMToAdif(buf:string):string;
@@ -288,19 +300,14 @@ type
     function  ReplaceSpace(txt : String) : String;
     function  ReplaceEnter(txt : String) : String;
     function  MyStrToFloat(num : String) : Extended;
-    function  ExtractQSLMgr(text : String) : String;
     function  ExtractPower(power : String) : String;
     function  ExtractFontSize(sFont : String) : Integer;
-    function  ExtractCallsign(call : String) : String;
     function  GetGreetings(time : String) : String;
     function  IsIOTAOK(iota : String) : Boolean;
     function  SetSize(text : String;Len : Integer) : String;
     function  SetSizeLeft(text : String;Len : Integer) : String;
-    function  MonthToStr(mon : Integer) : String;
     function  GetIDCall(callsign : String) : String;
-    function  ExtractIOTAPrefix(call : String; date : TDateTime) : String;
     function  IncludesNum(text : String) : Boolean;
-    function  GetRigError(err : Integer) : String;
     function  IncColor(AColor: TColor; AQuantity: Byte) : TColor;
     function  DarkThemeActive : Boolean;
     function  GreenBarColor : TColor;
@@ -311,9 +318,7 @@ type
     function  UnTarFiles(FileName,TargetDir : String) : Boolean;
     function  ExtractZipCode(qth : String; Position : Integer) : String;
     function  GetLabelBand(freq : String) : String;
-    function  GetAdifBandFromFreq(MHz : string): String;
     function  GetCWMessage(Key,call,rst_s,stx,stx_str,srx,srx_str,HisName,HelloMsg, text: String) : String;
-    function  RigGetcmd(r : String): String;
     function  GetLastQSLUpgradeDate : TDateTime;
     function  GetLastDOKUpgradeDate : TDateTime;
     function  CallTrim(call : String) : String;
@@ -321,8 +326,6 @@ type
     function  IsQSLViaValid(text : String) : Boolean;
     function  GetShortState(state : String) : String;
     function  GetCallAttachDir(call : String) : String;
-    function  GetApplicationName(FileExt : String) : String;
-    function  FindInMailCap(mime : String) : String;
     function  GetHomeDirectory : String;
     function  DateInRightFormat(date : TDateTime) : String;
     function  QSLFrontImageExists(fCall : String) : String;
@@ -336,8 +339,9 @@ type
     function  GetLocalUTCDelta : Double;
     function  GetRadioRigCtldCommandLine(radio : Word) : String;
     function  GetRotorRotCtldCommandLine(rotor : Word) : String;
+    //the rigctld/rotctld arguments of one TRXn/ROTn section, see core/uHamlibArgs.pas
+    function  CtldCommandLine(const Section, PortKey, ExtraArgsKey : String) : String;
     function  IgnoreFreq(kHz : String) : Boolean;
-    function  HTMLEncode(const Data: string): string;
     function  KmToMiles(qra : Double) : Double;
     function  GetDescKeyFromCode(key : Word) : String;
     function  EncodeURLData(data : String) : String;
@@ -356,9 +360,10 @@ type
     function  FindExecutable(const ExeName : String) : String;
     function  DefaultToolPath(const ToolName, LinuxDefault : String) : String;
     function  DefaultRotCtldPath : String;
-    function  InFlatpak : Boolean;
-    function  isSnap : Boolean;
-    function  isMacOS : Boolean;
+    //class: the first-run dialog asks before dmUtils exists
+    class function InFlatpak : Boolean;
+    class function isSnap : Boolean;
+    class function isMacOS : Boolean;
 end;
 
 var
@@ -369,7 +374,8 @@ implementation
 
 { TdmUtils }
 uses dData, dDXCC, fEnterFreq, fTRXControl, uMyini, fNewQSO, uVersion, fContest, dSqlRef, dSqlStat, uHamQTHApi, uQRZApi,
-  uCWMacros;
+  uCommandLine, LCLIntf,
+  uCWMacros, uSqlDialect{$IFDEF WINDOWS}, uWinComPorts{$ENDIF};
 
 function TdmUtils.LetterFromMode(mode: string): string;
 begin
@@ -451,44 +457,8 @@ begin
 end;
 
 function TdmUtils.GetBandFromFreq(MHz: string): string;
-var
-  x: integer;
-  tmp: currency;
-  Dec: currency;
-  band: string;
 begin
-  Result := '';
-  band := '';
-  if Pos('.', MHz) > 0 then
-    MHz[Pos('.', MHz)] := FormatSettings.DecimalSeparator;
-
-  if pos(',', MHz) > 0 then
-    MHz[pos(',', MHz)] := FormatSettings.DecimalSeparator;
-
-  if not TryStrToCurr(MHz, tmp) then
-    exit
-   else
-    Result := BandFromArray(tmp);
-end;
-
-function TdmUtils.GetAdifBandFromFreq(MHz: string): string;
-var
-  x: integer;
-  tmp: currency;
-  Dec: currency;
-  band: string;
-begin
-  Result := '';
-  band := '';
-  if Pos('.', MHz) > 0 then
-    MHz[Pos('.', MHz)] := FormatSettings.DecimalSeparator;
-
-  if pos(',', MHz) > 0 then
-    MHz[pos(',', MHz)] := FormatSettings.DecimalSeparator;
-
-  if not TextToFloat(PChar(MHZ), tmp, fvCurrency) then
-    exit
-   else Result := BandFromArray(tmp);
+  Result := BandFromFreqText(MHz, BandFreq)
 end;
 
 procedure TdmUtils.SaveForm(aForm: TForm);
@@ -497,11 +467,15 @@ var
   Section, Ident: string;
   i, j, y: integer;
   l: TStringList;
+  WasCached: boolean;
 begin
   if dmData.DBName = '' then
     exit;
   if dmData.DebugLevel >= 1 then
     Writeln('SaveForm: ', aForm.Name);
+  //every write rewrote the whole file without the cache, ~90 per grid
+  WasCached := cqrini.CacheEnabled;
+  cqrini.SetCache(True);
   l := TStringList.Create;
   try
     for i := 0 to aForm.ComponentCount - 1 do
@@ -528,6 +502,7 @@ begin
     end
   finally
     l.Free;
+    cqrini.SetCache(WasCached);
     cqrini.SaveToDisk
   end
 end;
@@ -768,8 +743,12 @@ begin
   cmbContest.Clear;
   dmData.qWorkedContests.Close;
   try
-   dmData.qWorkedContests.SQL.Text := dmSqlStat.SqlSetCharacterSetUtf8;
-   dmData.qWorkedContests.ExecSQL;
+   //MySQL only; an SQLite file is always UTF-8
+   if DbBackend = dbMySQL then
+   begin
+     dmData.qWorkedContests.SQL.Text := dmSqlStat.SqlSetCharacterSetUtf8;
+     dmData.qWorkedContests.ExecSQL
+   end;
    dmData.qWorkedContests.SQL.Text := dmSqlStat.SqlWorkedContests;
     if dmData.DebugLevel >=1 then
       Writeln(dmData.qWorkedContests.SQL.Text);
@@ -893,97 +872,14 @@ begin
   end;
 end;
 
-procedure TdmUtils.FileCopy(const FileFrom, FileTo: string);
-var
-  FromF, ToF: file;
-  NumRead : Word = 0;
-  NumWritten: Word = 0;
-  Buffer: array[1..2048] of byte;
-begin
-  AssignFile(FromF, FileFrom);
-  Reset(FromF, 1);
-  AssignFile(ToF, FileTo);
-  Rewrite(ToF, 1);
-  repeat
-    BlockRead(FromF, Buffer, SizeOf(Buffer), NumRead);
-    BlockWrite(ToF, Buffer, NumRead, NumWritten);
-  until (NumRead = 0) or (NumWritten <> NumRead);
-  CloseFile(FromF);
-  CloseFile(ToF);
-end;
-
-
-procedure TdmUtils.CopyData(Source, Destination: string);
-var
-  res: byte;
-  SearchRec: TSearchRec;
-begin
-  if (Length(Source) = 0) or (Length(Destination) = 0) then
-    exit;
-  if Source[Length(Source)] <> '/' then
-    Source := Source + '/';
-  if Destination[Length(Destination)] <> '/' then
-    Destination := Destination + '/';
-
-  if not DirectoryExists(Destination) then
-    CreateDir(Destination);
-  res := FindFirst(Source + '*.*', faAnyFile, SearchRec);
-  while Res = 0 do
-  begin
-    if (Pos('.', SearchRec.Name) > 1) then
-      FileCopy(Source + SearchRec.Name, Destination + SearchRec.Name);
-    Res := FindNext(SearchRec);
-    //Application.ProcessMessages;
-  end;
-  FindClose(SearchRec);
-end;
-
-procedure TdmUtils.DeleteData(Directory: string);
-var
-  res: byte;
-  SearchRec: TSearchRec;
-begin
-  if (Length(Directory) = 0) then
-    exit;
-  if Directory[Length(Directory)] <> '/' then
-    Directory := Directory + '/';
-
-  res := FindFirst(Directory + '*.*', faAnyFile, SearchRec);
-  while Res = 0 do
-  begin
-    if FileExists(Directory + SearchRec.Name) then
-      DeleteFile(Directory + SearchRec.Name);
-    Res := FindNext(SearchRec);
-    //Application.ProcessMessages;
-  end;
-  FindClose(SearchRec);
-end;
-
-function TdmUtils.DateToFilterDate(date: TDateTime): string;
-var
-  d, m, y: word;
-  sd, sm, sy: string;
-begin
-  DecodeDate(Date, y, m, d);
-  sy := IntToStr(y);
-  if Length(sy) = 1 then
-    sy := '0' + sy;
-  sm := IntToStr(m);
-  if Length(sm) = 1 then
-    sm := '0' + sm;
-  sd := IntToStr(d);
-  if Length(sd) = 1 then
-    sd := '0' + sd;
-
-  Result := sy + sm + sd;
-end;
 
 function TdmUtils.ADIFDateToDate(date: string): string;
 var
   d, m, y: string;
 begin
-  if (date = '') then
-    Result := ''
+  //a short value read past its end; IsDateOK rejects it as it is
+  if Length(date) < 8 then
+    Result := date
   else
   begin
     y := Date[1] + Date[2] + Date[3] + Date[4];
@@ -1092,15 +988,23 @@ begin
 end;
 
 function TdmUtils.GetDateTime(delta: currency): TDateTime;
+{$IFDEF UNIX}
 var
   tv: ttimeval;
   res: longint;
+{$ENDIF}
 begin
   if dmUtils.SysUTC then
   begin
+    {$IFDEF UNIX}
     fpgettimeofday(@tv, nil);
     res := tv.tv_sec;
     Result := (res / 86400) + 25569.0;  // Same line as used in Unixtodatetime
+    {$ELSE}
+    //Windows asks for the time zone on every call, so this follows DST;
+    //whole seconds as above
+    Result := UnixToDateTime(DateTimeToUnix(LocalTimeToUniversal(Now)));
+    {$ENDIF}
     if delta <> 0 then
       Result := Result - (delta / 24);
   end
@@ -1242,25 +1146,30 @@ begin
     Result := False;
 end;
 
+//the column of the bands table that holds the start of the mode's segment
+function TdmUtils.BandSegmentColumn(mode : String) : String;
+begin
+  mode := LowerCase(mode);
+  if mode='' then
+     Result:='b_begin'
+   else
+    case mode of
+     'usb','lsb',
+     'fm','am',
+     'ssb'       : Result:='ssb';
+     'cw'        : Result:='cw';
+      else
+       Result:='rtty'  //this covers all modes not phone or cw
+    end
+end;
+
 function TdmUtils.FreqFromBand(band, mode: string): string;
 var
   rows : TDataSet;
 begin
   Result := '';
-  mode := LowerCase(mode);
+  mode := BandSegmentColumn(mode);
   band := UpperCase(band);
-
-  if mode='' then
-     mode:='b_begin'
-   else
-    case mode of
-     'usb','lsb',
-     'fm','am',
-     'ssb'       : mode:='ssb';
-     'cw'        : mode:='cw';
-      else
-       mode:='rtty'  //this covers all modes not phone or cw
-    end;
 
   rows := dmSqlRef.OpenBandModeSegmentRows(mode, band);
   try
@@ -1287,6 +1196,14 @@ begin
   begin
     Result := False;
     error := 'Wrong QSO date: ' + qsodate;
+    exit;
+  end;
+
+  //a record without TIME_ON was stored with time_on ':'
+  if not IsTimeOK(time_on) then
+  begin
+    Result := False;
+    error := 'Wrong QSO time: ' + time_on;
     exit;
   end;
 
@@ -1407,36 +1324,6 @@ begin
   Result := S;                   // give the result
 end;
 
-function TdmUtils.ExtractQTH(qth: string): string;
-var
-  i: integer;
-  a: TExplodeArray;
-begin
-  qth := Trim(qth);
-  if Pos(' ', qth) < 1 then
-  begin
-    Result := QTH;
-    exit;
-  end;
-  a := Explode(' ', qth);
-  if (IncludesNum(a[0])) then
-  begin
-    for i := 1 to Length(a) - 1 do
-      Result := Result + ' ' + a[i];
-  end
-  else
-  begin
-    if IncludesNum(a[Length(a) - 1]) then
-    begin
-      for i := 0 to Length(a) - 2 do
-        Result := Result + ' ' + a[i];
-    end
-    else
-      Result := qth;
-  end;
-  Result := Trim(Result);
-end;
-
 procedure TdmUtils.EnterFreq;
 begin
   with TfrmEnterFreq.Create(self) do
@@ -1453,12 +1340,26 @@ var
   adi,a   :String;
   Jdata   :TJSONData;
 Begin
-  Jdata:=GetJSON(Buf);
-  adi:= Jdata.FindPath('value').AsString;
-  if pos('<CALL',UpperCase(adi))>0 then    //there should be call-tag
-       Result:= '<ADIF_VER:5>3.1.0<EOH>'+adi+'<EOR>'
-    else
-       Result:= '';
+  Result := '';
+  //a malformed datagram used to raise into the socket handler, and the
+  //parsed tree was never freed (one leak per remote QSO)
+  Jdata := nil;
+  try
+    try
+      Jdata:=GetJSON(Buf);
+      if Assigned(Jdata) and Assigned(Jdata.FindPath('value')) then
+      begin
+        adi:= Jdata.FindPath('value').AsString;
+        if pos('<CALL',UpperCase(adi))>0 then    //there should be call-tag
+          Result:= '<ADIF_VER:5>3.1.0<EOH>'+adi+'<EOR>'
+      end
+    except
+      on E : Exception do
+        if dmData.DebugLevel>=1 then Writeln('JS8Call datagram ignored: ', E.Message)
+    end
+  finally
+    Jdata.Free
+  end
 end;
 
 function TdmUtils.FromN1MMToAdif(buf:string):string;
@@ -1483,11 +1384,13 @@ var
 Begin
  adi:='<ADIF_VER:5>3.1.0<EOH>';
  IsOriginal := false;
+ iDoc := nil;
  AStream := TStringStream.Create(Buf);
  mhz:='';
  Rmhz:='';
   if dmData.DebugLevel>=1 then
                             Writeln('IN->',buf);
+  try
   try
     if Assigned(AStream) then
      begin
@@ -1525,7 +1428,7 @@ Begin
                                                Fdes :=Fdes/1000000.0;
                                                mhz:=FloatToStrF(Fdes,ffFixed,8,5);
                                              end;
-                  'BAND'          : adi:=adi+'<'+StringToADIF('BAND',GetAdifBandFromFreq(Nval));
+                  'BAND'          : adi:=adi+'<'+StringToADIF('BAND',GetBandFromFreq(Nval));
                   'OPERATOR'      : adi:=adi+'<'+StringToADIF('OPERATOR',Nval);
                   'MODE'          : adi:=adi+'<'+StringToADIF('MODE',Nval);
                   'SNT'           : adi:=adi+'<'+StringToADIF('RST_SENT',Nval);
@@ -1553,7 +1456,16 @@ Begin
             end
           end; //assigned nodelist
         end; //assigned Astream
+   except
+     //malformed XML used to raise into the socket handler
+     on E : Exception do
+     begin
+       if dmData.DebugLevel>=1 then Writeln('N1MM datagram ignored: ', E.Message);
+       IsOriginal := False
+     end
+   end;
    finally
+     iDoc.Free;  //was never freed: one leak per remote QSO
      AStream.free;
    end;
    adi:=adi+'<EOR>';
@@ -1642,21 +1554,6 @@ begin
   if Pos('.', num) > 0 then
     num[Pos('.', num)] := FormatSettings.DecimalSeparator;
   Result := StrToFloat(num);
-end;
-
-function TdmUtils.ExtractQSLMgr(Text: string): string;
-begin
-  Text := UpperCase(Text);
-  if pos('QSL VIA', Text) > 0 then
-  begin
-    Text := copy(Text, pos('QSL VIA', Text) + 8, Length(Text) - pos('QSL VIA', Text) + 1);
-    Text := Trim(Text);
-    if Pos(' ', Text) > 0 then
-      Text := copy(Text, 1, Pos(' ', Text) - 1);
-    Result := Text;
-  end
-  else
-    Result := '';
 end;
 
 function TdmUtils.ExtractPower(power: string): string;
@@ -1892,56 +1789,6 @@ begin
     Result := 10;
 end;
 
-function TdmUtils.ExtractCallsign(call: string): string;
-var
-  Before: string = '';
-  After: string = '';
-  Middle: string = '';
-  ar: TExplodeArray;
-  num: integer = 0;
-begin
-  Result := call;
-  if Pos('/', call) = 0 then
-    exit;
-
-  SetLength(ar, 0);
-  ar := Explode('/', call);
-  num := Length(ar) - 1;
-
-  if num = 2 then
-  begin
-    Before := ar[0];
-    Middle := ar[1];
-
-    if Length(Before) > Length(middle) then
-      Result := Before // RA1AA/1/M
-    else
-      Result := Middle; //KH6/OK2CQR/P
-  end
-  else
-  begin
-    Before := ar[0];
-    After := ar[1];
-
-    if Length(Before) <= 3 then
-    begin
-      Result := After;
-      exit;
-    end;
-
-    if Length(After) <= 3 then
-    begin
-      Result := Before;
-      exit;
-    end;
-
-    if dmDXCC.IsException(After) then
-      Result := Before
-    else
-      Result := After;
-  end;
-end;
-
 function TdmUtils.GetGreetings(time: string): string;
 var
   h: integer;
@@ -1954,7 +1801,7 @@ begin
       Result := 'GE/GM'
     else
     begin
-      if (h > 3) and (h < 12) then
+      if (h >= 3) and (h < 12) then
         Result := 'GM'
       else
       begin
@@ -2080,25 +1927,6 @@ begin
     Result := ' ' + Result;
 end;
 
-function TdmUtils.MonthToStr(mon: integer): string;
-begin
-  Result := 'JAN';
-  case mon of
-    1: Result := 'JAN';
-    2: Result := 'FEB';
-    3: Result := 'MAR';
-    4: Result := 'APR';
-    5: Result := 'MAY';
-    6: Result := 'JUN';
-    7: Result := 'JUL';
-    8: Result := 'AUG';
-    9: Result := 'SEP';
-    10: Result := 'OCT';
-    11: Result := 'NOV';
-    12: Result := 'DEC';
-  end; //case
-end;
-
 function TdmUtils.GetIDCall(callsign: string): string;
 var
   Pole: TExplodeArray;
@@ -2119,49 +1947,6 @@ begin
   end;
 end;
 
-function TdmUtils.ExtractIOTAPrefix(call: string; date: TDateTime): string;
-var
-  before, after, between: string;
-  p: integer;
-begin
-  Result := '';
-  p := Pos('/', call);
-  if p > 0 then
-  begin
-    before := copy(call, 1, p);
-    after := copy(call, p + 1, Length(call) - p);
-    if Pos('/', after) > 0 then
-    begin
-      between := copy(after, 1, Pos('/', after) - 1);
-      after := copy(after, Pos('/', after) + 1, Length(after) - Pos('/', after));
-      if (between[1] in ['0'..'9']) and (Length(before) >= 3) and
-        (Length(between) = 1) then
-        before[3] := between[1];
-      Result := before;
-    end
-    else
-    begin
-      if (Length(after) = 1) and (after[1] in ['0'..'9']) then
-      begin
-        before[3] := after[1];
-        Result := copy(before, 1, 3);
-      end
-      else
-      begin
-        if dmDXCC.IsPrefix(before, date) then
-          Result := Before
-        else
-        begin
-          if dmDXCC.IsPrefix(After, date) then
-            Result := After;
-        end;
-      end;
-    end;
-  end
-  else
-    Result := copy(before, 1, 3);
-end;
-
 function TdmUtils.IncludesNum(Text: string): boolean;
 var
   i: integer;
@@ -2175,57 +1960,6 @@ begin
       exit;
     end;
   end;
-end;
-
-procedure TdmUtils.SortList(l: TStringList);
-var
-  i: integer;
-  min: integer;
-  y: integer;
-  a, b: double;
-  tmp: string;
-begin
-  for i := 0 to l.Count - 1 do  //projdeme prvky pole
-  begin
-    min := i;
-    for y := i to l.Count - 1 do
-    begin
-      tmp := copy(l.Strings[min], 1, Pos(';', l.Strings[min]) - 1);
-      if not TryStrToFloat(tmp, a) then
-        exit;
-      tmp := copy(l.Strings[y], 1, Pos(';', l.Strings[y]) - 1);
-      if not TryStrToFloat(tmp, b) then
-        exit;
-      if a > b then
-        min := y;
-    end;
-    tmp := l.Strings[i];
-    l.Strings[i] := l.Strings[min];
-    l.Strings[min] := tmp;
-  end;
-  {
-  for i:=0 to l.Count-1 do
-    WriteLn(l.Strings[i]);
-  }
-end;
-
-function TdmUtils.GetRigError(err: integer): string;
-begin
-  Result := '';
-  case err of
-    1: Result := 'RIG_EINVAL: Invalid parameter';
-    2: Result := 'RIG_ECONF: Invalid configuration (serial,..)';
-    3: Result := 'RIG_ENOMEM: Memory shortage';
-    4: Result := 'RIG_ENIMPL: Function not implemented, but will be';
-    5: Result := 'RIG_ETIMEOUT: Communication timed out';
-    6: Result := 'RIG_EIO: IO error, including open failed';
-    7: Result := 'RIG_EINTERNAL: Internal Hamlib error, huh!';
-    8: Result := 'RIG_EPROTO: Protocol error';
-    9: Result := 'RIG_ERJCTED: Command rejected by the rig';
-    10: Result := 'RIG_ETRUNC: Command performed, but arg truncated';
-    11: Result := 'RIG_ENAVAIL: Function not available';
-    12: Result := 'RIG_ENTARGET: VFO not targetable';
-  end; //case
 end;
 
 function TdmUtils.IncColor(AColor: TColor; AQuantity: byte): TColor;
@@ -2437,32 +2171,27 @@ begin
   end;
   case cqrini.ReadInteger('xplanet', 'project', 0) of
     0: proj := '';
-    1: proj := ' -projection azimuthal -background ' + dmData.HomeDir +
-        'xplanet' + PathDelim + 'bck.png';
+    1: proj := ' -projection azimuthal -background "' + dmData.HomeDir +
+        'xplanet' + PathDelim + 'bck.png"';
     2: proj := ' -projection azimuthal';
     3: proj := ' -projection rectangular';
   end; //case
   wait := '-wait ' + cqrini.ReadString('xplanet', 'refresh', '5');
-  Result := Result + ' -config ' + dmData.HomeDir +
-    'xplanet' + PathDelim + 'geoconfig  -glare 28 ' + '-light_time -range 2.5 ' +
+  //quoted: the home dir may contain spaces
+  Result := Result + ' -config "' + dmData.HomeDir +
+    'xplanet' + PathDelim + 'geoconfig"  -glare 28 ' + '-light_time -range 2.5 ' +
     wait + ' ' + geom + ' -window_title "CQRLOG - xplanet"' + myloc + proj
 end;
 
 procedure TdmUtils.RunXplanet;
 var
   AProcess: TProcess;
-  paramList :TStringList;
 begin
   if dmData.DebugLevel>=1 then Writeln('RunXplanet - start');
   if (GetXplanetCommand = '') then exit;
   AProcess := TProcess.Create(nil);
   try
-    paramList := TStringList.Create;
-    paramList.Delimiter := ' ';
-    paramList.DelimitedText := GetXplanetCommand;
-    SetupHostProcess(AProcess, paramList);
-    paramList.Free;
-    if dmData.DebugLevel>=1 then Writeln('AProcess.Executable: ',AProcess.Executable,' Parameters: ',AProcess.Parameters.Text);
+    PrepareProcess(AProcess, GetXplanetCommand, [], True);
     AProcess.Execute;
   finally
     AProcess.Free;
@@ -2475,8 +2204,15 @@ var
 begin
   AProcess := TProcess.Create(nil);
   try
+    {$IFDEF WINDOWS}
+    AProcess.Executable  := 'taskkill';
+    AProcess.Parameters.Add('/F');
+    AProcess.Parameters.Add('/IM');
+    AProcess.Parameters.Add('xplanet.exe');
+    {$ELSE}
     AProcess.Executable  := 'killall';
     AProcess.Parameters.Add('xplanet');
+    {$ENDIF}
     AProcess.Options := [poNoConsole, poNewProcessGroup];
     if dmData.DebugLevel>=1 then Writeln('AProcess.Executable: ',AProcess.Executable,' Parameters: ',AProcess.Parameters.Text);
     AProcess.Execute;
@@ -2505,11 +2241,6 @@ begin
   finally
     l.Free
   end;
-end;
-
-procedure TdmUtils.DeleteMarkerFile;
-begin
-  DeleteFile(dmData.HomeDir + 'xplanet' + PathDelim + 'marker');
 end;
 
 function TdmUtils.GetLastUpgradeDate: TDateTime;
@@ -2686,78 +2417,6 @@ begin
 
     if dmData.DebugLevel>=1 then
                                 Writeln('Sending:',Result)
-end;
-
-function TdmUtils.RigGetcmd(r : String) : String;
-var
-  cmd : String = '';
-  rigid : String ='';
-  device : String = '';
-  port : String = '';
-  speed : String = '';
-  parity : Integer = 0;
-  databits : Integer = 0;
-  stopbits : Integer = 0;
-  handshake : Integer = 0;
-  RTS : Boolean = False;
-  DTR : Boolean = False;
-  civadr : String = '';
-begin
-  if r = '' then exit;
-  result := '';
-  civadr    := cqrini.ReadString('TRX'+r,PlatformKey('civ'),'');
-  speed     := cqrini.ReadString('TRX'+r,PlatformKey('Speed'),'4800');
-  DataBits  := cqrini.ReadInteger('TRX'+r,PlatformKey('DataBits'),8);
-  stopbits  := cqrini.ReadInteger('TRX'+r,PlatformKey('StopBits'),1);
-  handshake := cqrini.ReadInteger('TRX'+r,PlatformKey('Handshake'),0);
-  parity    := cqrini.ReadInteger('TRX'+r,PlatformKey('Parity'),0);
-  DTR       := cqrini.ReadInteger('TRX'+r,PlatformKey('dtr'),0) > 0;
-  RTS       := cqrini.ReadInteger('TRX'+r,PlatformKey('rts'),0) > 0;
-  rigid     := cqrini.ReadString('TRX'+r,PlatformKey('model'),'');
-  device    := cqrini.ReadString('TRX'+r, PlatformKey('device'), '');
-
-  if not cqrini.ReadBool('TRX'+r,PlatformKey('Run'),False) then
-    exit;
-
-  if rigid = '' then
-    exit;
-  if Device = '' then
-    exit;
-
-  cmd := cqrini.ReadString('TRX', PlatformKey('RigCtldPath'), DefaultToolPath('rigctld', '/usr/bin/rigctld'));
-  if not FileExists(cmd) then
-    exit;
-  cmd := cmd + ' --model=' + rigid;
-  cmd := cmd + ' --rig-file=' + Device;
-  if Port <> '' then
-    cmd := cmd + ' --port=' + port;
-  if Speed <> '' then
-    cmd := cmd + ' --serial-speed=' + Speed;
-  case parity of
-    0: cmd := cmd + ' --set-conf=serial_parity=None';
-    1: cmd := cmd + ' --set-conf=serial_parity=Odd';
-    2: cmd := cmd + ' --set-conf=serial_parity=Even'
-  end; //case
-  if (DataBits < 9) and (DataBits > 4) then
-    cmd := cmd + ' --set-conf=data_bits=' + IntToStr(DataBits);
-  if (StopBits > 0) and (StopBits < 4) then
-    cmd := cmd + ' --set-conf=stop_bits=' + IntToStr(StopBits);
-  case HandShake of
-    0: cmd := cmd + ' --set-conf=serial_handshake=None';
-    1: cmd := cmd + ' --set-conf=serial_handshake=XONXOFF';
-    2: cmd := cmd + ' --set-conf=serial_handshake=Hardware'
-  end;
-  if RTS then
-    cmd := cmd + ' --set-conf=rts_state=ON'
-  else
-    cmd := cmd + ' --set-conf=rts_state=OFF';
-  if DTR then
-    cmd := cmd + ' --set-conf=dtr_state=ON'
-  else
-    cmd := cmd + ' --set-conf=dtr_state=OFF';
-  if civadr <> '' then
-    cmd := cmd + '--civaddr=' + civadr;
-  Result := cmd + ' >> /dev/null &';
 end;
 
 procedure TdmUtils.CalcSunRiseSunSet(Lat, Long: double; var SunRise, SunSet: TDateTime);
@@ -2941,31 +2600,8 @@ begin
 end;
 
 procedure TdmUtils.ExecuteCommand(cmd: string);
-var
-  AProcess: TProcess;
-  index     :integer;
-  paramList : TStringList;
 begin
-  AProcess := TProcess.Create(nil);
-  try
-    index:=0;
-    paramList := TStringList.Create;
-    paramList.Delimiter := ' ';
-    paramList.DelimitedText := cmd;
-    AProcess.Parameters.Clear;
-    while index < paramList.Count do
-    begin
-      if (index = 0) then AProcess.Executable := paramList[index]
-        else AProcess.Parameters.Add(paramList[index]);
-      inc(index);
-    end;
-    paramList.Free;
-    if dmData.DebugLevel>=1 then Writeln('AProcess.Executable: ',AProcess.Executable,' Parameters: ',AProcess.Parameters.Text);
-    AProcess.Options := AProcess.Options + [poWaitOnExit];
-    AProcess.Execute
-  finally
-    AProcess.Free
-  end;
+  RunProgram(cmd, [], True)
 end;
 
 function TdmUtils.CallTrim(call: string): string;
@@ -3023,39 +2659,121 @@ begin
 end;
 
 procedure TdmUtils.RunOnBackground(path: string);
-var
-  AProcess: TProcess;
-  index     :integer;
-  paramList : TStringList;
 begin
- if dmData.DebugLevel>=1 then Writeln('RunOnBackground start ',path);
-  if (path = '') then  exit;
-  //following will fail if exec does not have full path or exec is not in current directory!
-  //this could be fixed by using getEnv('PATH') for search, but adding "Dos" unit that is then neeed (laz 2.0.12)
-  //breaks all FindFIle searches in other procedures (fpc bug or property?)
-  //Easy Fix will be to require full path at preferences/External Viewers   (OH1KH 2021.05.21)
+  if dmData.DebugLevel>=1 then Writeln('RunOnBackground start ',path);
+  RunProgram(path, [])
+end;
 
+//a name with a directory must exist, a bare name is looked up on PATH
+//(with .exe on Windows)
+function ResolveProgramPath(const Name : String) : String;
+begin
+  if ExtractFilePath(Name) <> '' then
+  begin
+    if FileExists(Name) then
+      Result := Name
+    else
+      Result := ''
+  end
+  else
+    Result := FindDefaultExecutablePath(Name)
+end;
+
+function TdmUtils.PrepareProcess(AProcess : TProcess; const CommandLine : String;
+  const ExtraArgs : array of String; OnHost : Boolean; const Placeholder, Value : String) : Boolean;
+var
+  Exe  : String;
+  Args : TStringArray;
+  i    : Integer;
+begin
+  AProcess.Parameters.Clear;
+  if OnHost and InFlatpak then
+  begin
+    //the sandbox cannot see the host's tools; flatpak-spawn finds them there
+    Args := SplitCommandLine(CommandLine);
+    if Placeholder <> '' then
+      Args := SubstituteArg(Args, Placeholder, Value);
+    AProcess.Executable := 'flatpak-spawn';
+    AProcess.Parameters.Add('--host');
+    Result := Length(Args) > 0
+  end
+  else begin
+    Result := ResolveCommandLine(CommandLine, @ResolveProgramPath, Exe, Args);
+    if Placeholder <> '' then
+      Args := SubstituteArg(Args, Placeholder, Value);
+    AProcess.Executable := Exe
+  end;
+  for i := 0 to High(Args) do
+    AProcess.Parameters.Add(Args[i]);
+  for i := 0 to High(ExtraArgs) do
+    AProcess.Parameters.Add(ExtraArgs[i]);
+  if dmData.DebugLevel>=1 then
+    Writeln('AProcess.Executable: ',AProcess.Executable,' Parameters: ',AProcess.Parameters.Text)
+end;
+
+procedure TdmUtils.RunProgram(const CommandLine : String; const ExtraArgs : array of String;
+  Wait : Boolean);
+var
+  AProcess : TProcess;
+begin
+  if Trim(CommandLine) = '' then
+    exit;
   AProcess := TProcess.Create(nil);
   try
-      index:=0;
-      paramList := TStringList.Create;
-      paramList.Delimiter := ' ';
-      paramList.DelimitedText := path;
-      AProcess.Parameters.Clear;
-      while index < paramList.Count do
-      begin
-        if (index = 0) then AProcess.Executable := paramList[index]
-          else AProcess.Parameters.Add(paramList[index]);
-        inc(index);
-      end;
-      paramList.Free;
-    if dmData.DebugLevel>=1 then
-     Writeln('AProcess.Executable: ',AProcess.Executable,' Parameters: ',AProcess.Parameters.Text);
-    if FileExists(AProcess.Executable) then AProcess.Execute
-      else if dmData.DebugLevel>=1 then writeln(AProcess.Executable,' not found!');
+    if not PrepareProcess(AProcess, CommandLine, ExtraArgs) then
+    begin
+      if dmData.DebugLevel>=1 then Writeln(CommandLine,' not found!');
+      exit
+    end;
+    if Wait then
+      AProcess.Options := AProcess.Options + [poWaitOnExit];
+    AProcess.Execute
   finally
     AProcess.Free
-  end;
+  end
+end;
+
+function TdmUtils.ScriptFile(const BaseName : String) : String;
+begin
+  {$IFDEF WINDOWS}
+  Result := BaseName + '.cmd'
+  {$ELSE}
+  Result := BaseName + '.sh'
+  {$ENDIF}
+end;
+
+procedure TdmUtils.RunScript(const FileName : String; const Args : array of String);
+var
+  AProcess : TProcess;
+  i : Integer;
+begin
+  AProcess := TProcess.Create(nil);
+  try
+    {$IFDEF WINDOWS}
+    AProcess.Executable := 'cmd.exe';
+    AProcess.Parameters.Add('/C');
+    AProcess.Options := [poNoConsole];
+    {$ELSE}
+    AProcess.Executable := 'bash';
+    {$ENDIF}
+    //one parameter: the config dir may contain spaces
+    AProcess.Parameters.Add(FileName);
+    for i := 0 to High(Args) do
+      AProcess.Parameters.Add(Args[i]);
+    if dmData.DebugLevel>=1 then
+      Writeln('AProcess.Executable: ',AProcess.Executable,' Parameters: ',AProcess.Parameters.Text);
+    AProcess.Execute
+  finally
+    AProcess.Free
+  end
+end;
+
+function TdmUtils.CommandExists(const CommandLine : String) : Boolean;
+var
+  Exe  : String;
+  Args : TStringArray;
+begin
+  Result := ResolveCommandLine(CommandLine, @ResolveProgramPath, Exe, Args)
 end;
 
 function TdmUtils.GetQRZInfo(call: string;
@@ -3098,8 +2816,8 @@ begin
       http := THTTPSend.Create;
       http.ProxyHost := cqrini.ReadString('Program', 'Proxy', '');
       http.ProxyPort := cqrini.ReadString('Program', 'Port', '');
-      http.UserName := cqrini.ReadString('Program', 'User', '');
-      http.Password := cqrini.ReadString('Program', 'Passwd', '');
+      http.ProxyUser := cqrini.ReadString('Program', 'User', '');
+      http.ProxyPass := cqrini.ReadString('Program', 'Passwd', '');
       if not http.HTTPMethod('GET', QRZLookupUrl(fQRZSession, GetIDCall(call))) then
       begin
         ErrMsg := '(' + IntToStr(http.ResultCode) + '):' + http.ResultString;
@@ -3154,7 +2872,8 @@ begin
   end;
 end;
 function TdmUtils.GetQRZCQInfo(call: string;
-  var  nick, qth, address, zip, grid, state, county, qsl, iota, waz, itu, dok, ErrMsg: string): boolean;
+  var  nick, qth, address, zip, grid, state, county, qsl, iota, waz, itu, dok, ErrMsg: string;
+  Retry : Boolean): boolean;
 var
   http: THTTPSend;
   req: string = '';
@@ -3179,8 +2898,8 @@ begin
   try
     http.ProxyHost := cqrini.ReadString('Program', 'Proxy', '');
     http.ProxyPort := cqrini.ReadString('Program', 'Port', '');
-    http.UserName := cqrini.ReadString('Program', 'User', '');
-    http.Password := cqrini.ReadString('Program', 'Passwd', '');
+    http.ProxyUser := cqrini.ReadString('Program', 'User', '');
+    http.ProxyPass := cqrini.ReadString('Program', 'Passwd', '');
     if (call = '') then
     begin
       ErrMsg := 'Callsign field empty!';
@@ -3196,8 +2915,12 @@ begin
       begin
         fQRZCQSession := '';
         cqrini.WriteString('CallBook', 'CbQRZCQKey', fQRZCQSession);
-        Result := GetQRZCQInfo(call, nick, qth, address, zip, grid, state,
-          county, qsl, iota, waz, itu, dok, ErrMsg);
+        //a new session that times out at once would recurse until the stack overflows
+        if Retry then
+          Result := GetQRZCQInfo(call, nick, qth, address, zip, grid, state,
+            county, qsl, iota, waz, itu, dok, ErrMsg, False)
+        else
+          ErrMsg := 'QRZCQ: session timeout right after login';
       end
       else
       begin
@@ -3329,8 +3052,13 @@ end;
 
 function TdmUtils.PlatformKey(const Key: string): string;
 begin
-  {$IFDEF DARWIN}
+  {$IF DEFINED(DARWIN)}
   Result := Key + '_mac';
+  {$ELSEIF DEFINED(WINDOWS)}
+  //Windows keeps its settings in %LOCALAPPDATA%\cqrlog, but a configuration
+  //copied over from Linux (the SQLite logs move as plain files) must not bring
+  //the Linux serial ports and program paths along
+  Result := Key + '_win';
   {$ELSE}
   //Flatpak ships helper tools at different paths (/app/bin) than a native Linux
   //install yet shares the same ~/.config/cqrlog (HOME is the real home), so give
@@ -3401,18 +3129,77 @@ end;
 
 procedure TdmUtils.OpenWithDesktop(const Target: string);
 begin
-  {$IFDEF DARWIN}
-  // full path: RunOnBackground only starts executables it can FileExists()
-  RunOnBackground('/usr/bin/open ' + Target);
-  {$ELSE}
-  RunOnBackground('xdg-open ' + Target);
-  {$ENDIF}
+  //open on macOS, xdg-open on Linux, the shell on Windows
+  if Pos('://', Target) > 0 then
+    OpenURL(Target)
+  else
+    OpenDocument(Target)
 end;
+
+{$IFDEF WINDOWS}
+//where the Windows installers of the tools put them; the newest hamlib
+//(C:\Program Files\hamlib-w64-4.6.2\bin) when there are more
+function WindowsToolPath(const ToolName : String) : String;
+var
+  Exe : String;
+  ProgramDirs : array[0..1] of String;
+  Found : TStringList;
+  sr : TSearchRec;
+  i : Integer;
+begin
+  Exe := ToolName + '.exe';
+  Result := ExtractFilePath(ParamStr(0)) + Exe;
+  if FileExists(Result) then
+    exit;
+  ProgramDirs[0] := GetEnvironmentVariable('ProgramFiles');
+  ProgramDirs[1] := GetEnvironmentVariable('ProgramFiles(x86)');
+  Found := TStringList.Create;
+  try
+    for i := 0 to High(ProgramDirs) do
+    begin
+      if ProgramDirs[i] = '' then
+        continue;
+      if (ToolName = 'rigctld') or (ToolName = 'rotctld') or (ToolName = 'rigctl') then
+      begin
+        if FindFirst(IncludeTrailingPathDelimiter(ProgramDirs[i]) + 'hamlib*', faDirectory, sr) = 0 then
+        begin
+          repeat
+            if ((sr.Attr and faDirectory) <> 0) and
+               FileExists(IncludeTrailingPathDelimiter(ProgramDirs[i]) + sr.Name + '\bin\' + Exe) then
+              Found.Add(IncludeTrailingPathDelimiter(ProgramDirs[i]) + sr.Name + '\bin\' + Exe)
+          until FindNext(sr) <> 0;
+          FindClose(sr)
+        end
+      end
+      else if ToolName = 'tqsl' then
+      begin
+        if FileExists(IncludeTrailingPathDelimiter(ProgramDirs[i]) + 'TrustedQSL\tqsl.exe') then
+          Found.Add(IncludeTrailingPathDelimiter(ProgramDirs[i]) + 'TrustedQSL\tqsl.exe')
+      end
+      else if FileExists(IncludeTrailingPathDelimiter(ProgramDirs[i]) + ToolName + '\' + Exe) then
+        Found.Add(IncludeTrailingPathDelimiter(ProgramDirs[i]) + ToolName + '\' + Exe)
+    end;
+    if Found.Count > 0 then
+    begin
+      Found.Sort;
+      exit(Found[Found.Count-1])
+    end
+  finally
+    Found.Free
+  end;
+  Result := FindDefaultExecutablePath(Exe);
+  if Result = '' then
+    Result := Exe
+end;
+{$ENDIF}
 
 function TdmUtils.DefaultToolPath(const ToolName, LinuxDefault: string): string;
 var
   BundlePath: String;
 begin
+  {$IFDEF WINDOWS}
+  Result := WindowsToolPath(ToolName)
+  {$ELSE}
   //Prefer a helper binary shipped next to the running cqrlog executable. This
   //covers every self-contained layout the same way: macOS .app/Contents/MacOS,
   //Linux AppImage usr/bin, Flatpak /app/bin and snap $SNAP/usr/bin - rigctld/
@@ -3438,6 +3225,7 @@ begin
   Result := FindExecutable(ToolName);
   if Result = '' then
     Result := LinuxDefault;
+  {$ENDIF}
 end;
 
 function TdmUtils.DefaultRotCtldPath: string;
@@ -3448,17 +3236,18 @@ begin
   //from the effective rigctld path (saved value or its own default) and just
   //swap the binary name, so rotctld follows rigctld (app bundle / system / homebrew).
   rigCtldPath := cqrini.ReadString('TRX', PlatformKey('RigCtldPath'), DefaultToolPath('rigctld', '/usr/bin/rigctld'));
-  Result := ExtractFilePath(rigCtldPath) + 'rotctld';
+  //rotctld.exe next to rigctld.exe on Windows
+  Result := ExtractFilePath(rigCtldPath) + 'rotctld' + ExtractFileExt(rigCtldPath);
 end;
 
-function TdmUtils.InFlatpak : Boolean;
+class function TdmUtils.InFlatpak : Boolean;
 begin
   //Flatpak always mounts this file inside the sandbox. Used to decide whether
   //host-only helper tools (tqsl, xplanet) must be launched via flatpak-spawn.
   Result := FileExists('/.flatpak-info');
 end;
 
-function TdmUtils.isSnap : Boolean;
+class function TdmUtils.isSnap : Boolean;
 begin
   //The snap runtime always exports SNAP=/snap/cqrlog/current. Used (like
   //InFlatpak) to give the snap its own settings keys (PlatformKey) and to keep
@@ -3468,7 +3257,7 @@ begin
 end;
 
 
-function TdmUtils.isMacOS : Boolean;
+class function TdmUtils.isMacOS : Boolean;
 begin
   {$IFDEF DARWIN}
   Result := True;
@@ -3477,141 +3266,6 @@ begin
   {$ENDIF}
 end;
 
-procedure TdmUtils.SetupHostProcess(AProcess : TProcess; ParamList : TStrings);
-var
-  index : Integer;
-begin
-  //Configure AProcess from a parsed command line (ParamList[0] = executable,
-  //rest = arguments). Inside a Flatpak sandbox the bundled binaries are not the
-  //ones the user has installed (tqsl/xplanet), so run them on the host through
-  //flatpak-spawn --host. Outside Flatpak this behaves exactly as before.
-  AProcess.Parameters.Clear;
-  if InFlatpak then
-  begin
-    AProcess.Executable := 'flatpak-spawn';
-    AProcess.Parameters.Add('--host');
-    for index := 0 to ParamList.Count-1 do
-      AProcess.Parameters.Add(ParamList[index]);
-  end
-  else
-  begin
-    AProcess.Executable := ParamList[0];
-    for index := 1 to ParamList.Count-1 do
-      AProcess.Parameters.Add(ParamList[index]);
-  end;
-end;
-
-
-function TdmUtils.FindInMailCap(mime: string): string;
-const
-  READ_ONLY = 0;
-  WRITE_ONLY = 1;
-  READ_WRITE = 2;
-
-var
-  f: Text;
-  fm: byte;
-  tmp: string = '';
-begin
-  Result := '';
-  if Length(mime) = 0 then
-    exit;
-  fm := Filemode;
-  try
-    Filemode := READ_ONLY;
-    if FileExists(GetHomeDirectory + '.mailcap') then
-    begin
-      AssignFile(f, GetHomeDirectory + '.mailcap');
-      Reset(f);
-      while not EOF(f) do
-      begin
-        ReadLn(f, tmp);
-        if Pos(mime + ';', tmp) = 1 then
-        begin
-          tmp := copy(tmp, Pos(';', tmp) + 1, 100);
-          tmp := copy(tmp, 1, Pos(#39, tmp) - 1);
-          Result := tmp;
-          break;
-        end;
-      end;
-      CloseFile(f);
-    end;
-    if Result <> '' then  //we find right application for our file
-      exit;
-
-    if FileExists('/etc/mailcap') then
-    begin
-      AssignFile(f, '/etc/mailcap');
-      Reset(f);
-      while not EOF(f) do
-      begin
-        ReadLn(f, tmp);
-        if Pos(mime + ';', tmp) = 1 then
-        begin
-          tmp := copy(tmp, Pos(';', tmp) + 1, 100);
-          tmp := copy(tmp, 1, Pos(#39, tmp) - 1);
-          Result := tmp;
-        end;
-      end;
-      CloseFile(f);
-    end
-  finally
-    Filemode := fm
-  end;
-end;
-
-
-function TdmUtils.GetApplicationName(FileExt: string): string;
-const
-  READ_ONLY = 0;
-  WRITE_ONLY = 1;
-  READ_WRITE = 2;
-
-var
-  f: Text;
-  fm: byte;
-  tmp: string = '';
-  p: word;
-begin
-  Result := '';
-  if Length(FileExt) = 0 then
-    exit;
-  if FileExt[1] = '.' then
-    FileExt := Copy(FileExt, 2, Length(FileExt) - 1);
-  fm := Filemode;
-  try
-    Filemode := READ_ONLY;
-    if not FileExists('/etc/mime.types') then
-      exit;
-    AssignFile(f, '/etc/mime.types');
-    Reset(f);
-    try
-      while not EOF(f) do
-      begin
-        ReadLn(f, tmp);
-        p := Pos(#9, tmp);
-        if p = 0 then
-          p := Pos(' ', tmp);
-        if p = 0 then
-          Continue;
-        if Pos(FileExt, trim(copy(tmp, p, 100))) > 0 then
-        begin
-          Result := copy(tmp, 1, p - 1);
-          Break;
-        end
-        else
-          Continue;
-      end;
-      if Result = '' then
-        exit;
-      Result := trim(FindInMailCap(Result));
-    finally
-      CloseFile(f)
-    end
-  finally
-    Filemode := fm
-  end;
-end;
 
 function TdmUtils.QSLFrontImageExists(fCall: string): string;
 var
@@ -3658,10 +3312,9 @@ begin
     SetCurrentDir(dmData.HomeDir + 'call_data' + PathDelim + call + PathDelim);
     prg := cqrini.ReadString('ExtView', PlatformKey('img'), 'eog');
     if prg = '' then
-      dmUtils.RunOnBackground(cqrini.ReadString('Program', PlatformKey('WebBrowser'), MyDefaultBrowser) +
-        ' ' + qsl)
+      RunProgram(cqrini.ReadString('Program', PlatformKey('WebBrowser'), MyDefaultBrowser), [qsl])
     else
-      dmUtils.RunOnBackground(prg + ' ' + qsl)
+      RunProgram(prg, [qsl])
   finally
     SetCurrentDir(dir)
   end;
@@ -4029,8 +3682,8 @@ begin
   try
     http.ProxyHost := cqrini.ReadString('Program', 'Proxy', '');
     http.ProxyPort := cqrini.ReadString('Program', 'Port', '');
-    http.UserName := cqrini.ReadString('Program', 'User', '');
-    http.Password := cqrini.ReadString('Program', 'Passwd', '');
+    http.ProxyUser := cqrini.ReadString('Program', 'User', '');
+    http.ProxyPass := cqrini.ReadString('Program', 'Passwd', '');
     if not http.HTTPMethod('GET', QRZLoginUrl(UserName, cqrini.ReadString('CallBook', 'CbQRZPass', ''),
       'Cqrlog_' + uVersion.cVERSION)) then
       ErrMsg := '(' + IntToStr(http.ResultCode) + '):' + http.ResultString
@@ -4091,8 +3744,8 @@ begin
   try
     http.ProxyHost := cqrini.ReadString('Program', 'Proxy', '');
     http.ProxyPort := cqrini.ReadString('Program', 'Port', '');
-    http.UserName := cqrini.ReadString('Program', 'User', '');
-    http.Password := cqrini.ReadString('Program', 'Passwd', '');
+    http.ProxyUser := cqrini.ReadString('Program', 'User', '');
+    http.ProxyPass := cqrini.ReadString('Program', 'Passwd', '');
     req := 'https://ssl.qrzcq.com/xml?username=' + cqrini.ReadString(
       'CallBook', 'CbQRZCQUser', '') + '&password=' + cqrini.ReadString(
       'CallBook', 'CbQRZCQPass', '') + '&agent=Cqrlog_'+uVersion.cVERSION;
@@ -4138,8 +3791,8 @@ begin
   try
     http.ProxyHost := cqrini.ReadString('Program', 'Proxy', '');
     http.ProxyPort := cqrini.ReadString('Program', 'Port', '');
-    http.UserName := cqrini.ReadString('Program', 'User', '');
-    http.Password := cqrini.ReadString('Program', 'Passwd', '');
+    http.ProxyUser := cqrini.ReadString('Program', 'User', '');
+    http.ProxyPass := cqrini.ReadString('Program', 'Passwd', '');
     if Token <> '' then
       http.Headers.Add('Authorization: Bearer ' + Token);
     if Body <> '' then
@@ -4266,8 +3919,8 @@ begin
   try
     AProcess.Executable  := cqrini.ReadString('Program', PlatformKey('WebBrowser'), MyDefaultBrowser);
     AProcess.Parameters.Add('https://www.hamqth.com/' + GetIDCall(call));
-    if dmData.DebugLevel>=1 then ;
-    Writeln('AProcess.Executable: ',AProcess.Executable,' Parameters: ',AProcess.Parameters.Text);
+    if dmData.DebugLevel>=1 then
+      Writeln('AProcess.Executable: ',AProcess.Executable,' Parameters: ',AProcess.Parameters.Text);
     AProcess.Execute
   finally
     AProcess.Free
@@ -4285,15 +3938,15 @@ begin
       try
           cmd := StringReplace(cmd,'$CALL',frmNewQSO.edtCall.Text,[rfReplaceAll]);
           cmd := StringReplace(cmd,'$BAND',dmUtils.GetBandFromFreq(frmNewQSO.cmbFreq.Text),[rfReplaceAll]);
-          cmd := StringReplace(cmd,'$MODE',frmNewQSO.cmbFreq.Text,[rfReplaceAll]);
-          cmd := StringReplace(cmd,'$FREQ',frmNewQSO.cmbMode.Text,[rfReplaceAll]);
+          cmd := StringReplace(cmd,'$MODE',frmNewQSO.cmbMode.Text,[rfReplaceAll]);
+          cmd := StringReplace(cmd,'$FREQ',frmNewQSO.cmbFreq.Text,[rfReplaceAll]);
           cmd := StringReplace(cmd,'$LOC',frmNewQSO.edtGrid.Text,[rfReplaceAll]);
           if not(frmNewQSO.fEditQSO or frmNewQSO.fViewQSO) then
              cmd := StringReplace(cmd,'$MYLOC',frmNewQSO.CurrentMyLoc,[rfReplaceAll])
             else  cmd := StringReplace(cmd,'$MYLOC',frmNewQSO.EditViewMyLoc,[rfReplaceAll]);
         AProcess.Executable  := cqrini.ReadString('Program', PlatformKey('WebBrowser'), MyDefaultBrowser);
         AProcess.Parameters.Add(cmd);
-        if dmData.DebugLevel>=1 then ;
+        if dmData.DebugLevel>=1 then
         Writeln('AProcess.Executable: ',AProcess.Executable,' Parameters: ',AProcess.Parameters.Text);
         AProcess.Execute
       finally
@@ -4320,261 +3973,36 @@ begin
   Result := (now - GetDateTime(0)) * 24; //in hours
 end;
 
-procedure TdmUtils.SortArray(l, r: integer);
-var
-  i, j: integer;
-  x: string;
-  w: string;
-begin
-  i := l;
-  j := r;
-  x := dmData.eQSLUsers[(l + r) div 2];
-  repeat
-    while dmData.eQSLUsers[i] < x do
-      i := i + 1;
-    while x < dmData.eQSLUsers[j] do
-      j := j - 1;
 
-    if i <= j then
-    begin
-      w := dmData.eQSLUsers[i];
-      dmData.eQSLUsers[i] := dmData.eQSLUsers[j];
-      dmData.eQSLUsers[j] := w;
-      i := i + 1;
-      j := j - 1;
-    end
-  until i > j;
-  if l < j then
-    SortArray(l, j);
-  if i < r then
-    SortArray(i, r);
+function TdmUtils.CtldCommandLine(const Section, PortKey, ExtraArgsKey : String) : String;
+var
+  S : THamlibCtldSettings;
+begin
+  S.Model       := cqrini.ReadString(Section, PlatformKey('model'), '');
+  S.Device      := cqrini.ReadString(Section, PlatformKey('device'), '');
+  S.Port        := cqrini.ReadString(Section, PlatformKey(PortKey), '');
+  S.ExtraArgs   := cqrini.ReadString(Section, PlatformKey(ExtraArgsKey), '');
+  S.SerialSpeed := cqrini.ReadInteger(Section, PlatformKey('SerialSpeed'), 0);
+  S.DataBits    := cqrini.ReadInteger(Section, PlatformKey('DataBits'), 0);
+  S.StopBits    := cqrini.ReadInteger(Section, PlatformKey('StopBits'), 0);
+  S.Parity      := cqrini.ReadInteger(Section, PlatformKey('Parity'), 0);
+  S.HandShake   := cqrini.ReadInteger(Section, PlatformKey('HandShake'), 0);
+  S.DTR         := cqrini.ReadInteger(Section, PlatformKey('DTR'), 0);
+  S.RTS         := cqrini.ReadInteger(Section, PlatformKey('RTS'), 0);
+  //bundled Hamlib's daemons listen on ANY, which binds IPv6 only on macOS;
+  //lNet connects over IPv4 and got "connection refused"
+  S.BindIPv4Loopback := {$IFDEF DARWIN}True{$ELSE}False{$ENDIF};
+  Result := HamlibCtldArgs(S)
 end;
 
-
 function TdmUtils.GetRadioRigCtldCommandLine(radio: word): string;
-var
-  section: ShortString = '';
-  arg: string = '';
-  set_conf: string = '';
 begin
-  section := 'TRX' + IntToStr(radio);
-
-  if cqrini.ReadString(section, PlatformKey('model'), '') = '' then
-  begin
-    Result := '';
-    exit;
-  end;
-
-  //if parameter data is empty ignore parameter
-  Result:='-m ' + cqrini.ReadString(section, PlatformKey('model'), '') + ' ';
-  if  (trim(cqrini.ReadString(section, PlatformKey('device'), ''))<>'') then
-         Result:=Result+'-r ' + cqrini.ReadString(section, PlatformKey('device'), '') + ' ';
-  if  (trim(cqrini.ReadString(section, PlatformKey('RigCtldPort'), ''))<>'') then
-         Result:=Result+'-t ' + cqrini.ReadString(section, PlatformKey('RigCtldPort'), '') + ' ';
-  {$IFDEF DARWIN}
-  //Bundled Hamlib's rigctld defaults to listen-addr ANY, which binds IPv6-only on macOS.
-  //lNet connects over IPv4 (localhost -> 127.0.0.1), so force IPv4 loopback bind here,
-  //otherwise CQRLOG gets "connection refused" even though rigctld is listening.
-  Result := Result + '-T 127.0.0.1 ';
-  {$ENDIF}
-  Result := Result + cqrini.ReadString(section, PlatformKey('ExtraRigCtldArgs'), '') + ' ';
-
-  case cqrini.ReadInteger(section, PlatformKey('SerialSpeed'), 0) of
-    0: arg := '';
-    1: arg := '-s 1200 ';
-    2: arg := '-s 2400 ';
-    3: arg := '-s 4800 ';
-    4: arg := '-s 9600 ';
-    5: arg := '-s 144000 ';
-    6: arg := '-s 19200 ';
-    7: arg := '-s 38400 ';
-    8: arg := '-s 57600 ';
-    9: arg := '-s 115200 '
-    else
-      arg := ''
-  end; //case
-  Result := Result + arg;
-
-  case cqrini.ReadInteger(section, PlatformKey('DataBits'), 0) of
-    0: arg := '';
-    1: arg := 'data_bits=5';
-    2: arg := 'data_bits=6';
-    3: arg := 'data_bits=7';
-    4: arg := 'data_bits=8';
-    5: arg := 'data_bits=9'
-    else
-      arg := ''
-  end; //case
-  if arg <> '' then
-    set_conf := set_conf + arg + ',';
-
-  if cqrini.ReadInteger(section, PlatformKey('StopBits'), 0) > 0 then
-    set_conf := set_conf + 'stop_bits=' + IntToStr(cqrini.ReadInteger(
-      section, PlatformKey('StopBits'), 0) - 1) + ',';
-
-  case cqrini.ReadInteger(section, PlatformKey('Parity'), 0) of
-    0: arg := '';
-    1: arg := 'serial_parity=None';
-    2: arg := 'serial_parity=Odd';
-    3: arg := 'serial_parity=Even';
-    4: arg := 'serial_parity=Mark';
-    5: arg := 'serial_parity=Space'
-    else
-      arg := ''
-  end; //case
-  if arg <> '' then
-    set_conf := set_conf + arg + ',';
-
-  case cqrini.ReadInteger(section, PlatformKey('HandShake'), 0) of
-    0: arg := '';
-    1: arg := 'serial_handshake=None';
-    2: arg := 'serial_handshake=XONXOFF';
-    3: arg := 'serial_handshake=Hardware';
-    else
-      arg := ''
-  end; //case
-  if arg <> '' then
-    set_conf := set_conf + arg + ',';
-
-  case cqrini.ReadInteger(section, PlatformKey('DTR'), 0) of
-    0: arg := '';
-    1: arg := 'dtr_state=Unset';
-    2: arg := 'dtr_state=ON';
-    3: arg := 'dtr_state=OFF';
-    else
-      arg := ''
-  end; //case
-  if arg <> '' then
-    set_conf := set_conf + arg + ',';
-
-  case cqrini.ReadInteger(section, PlatformKey('RTS'), 0) of
-    0: arg := '';
-    1: arg := 'rts_state=Unset';
-    2: arg := 'rts_state=ON';
-    3: arg := 'rts_state=OFF';
-    else
-      arg := ''
-  end; //case
-  if arg <> '' then
-    set_conf := set_conf + arg + ',';
-
-  if (set_conf <> '') then
-  begin
-    set_conf := copy(set_conf, 1, Length(set_conf) - 1);
-    Result := Result + ' --set-conf=' + set_conf;
-  end;
+  Result := CtldCommandLine('TRX' + IntToStr(radio), 'RigCtldPort', 'ExtraRigCtldArgs')
 end;
 
 function TdmUtils.GetRotorRotCtldCommandLine(rotor: word): string;
-var
-  section: ShortString = '';
-  arg: string = '';
-  set_conf: string = '';
 begin
-  section := 'ROT' + IntToStr(rotor);
-
-  if cqrini.ReadString(section, PlatformKey('model'), '') = '' then
-  begin
-    Result := '';
-    exit;
-  end;
-
-   //if parameter data is empty ignore parameter
-  Result:='-m ' + cqrini.ReadString(section, PlatformKey('model'), '') + ' ';
-  if  (trim(cqrini.ReadString(section, PlatformKey('device'), ''))<>'') then
-         Result:=Result+'-r ' + cqrini.ReadString(section, PlatformKey('device'), '') + ' ';
-  if  (trim(cqrini.ReadString(section, PlatformKey('RotCtldPort'), ''))<>'') then
-         Result:=Result+'-t ' + cqrini.ReadString(section, PlatformKey('RotCtldPort'), '') + ' ';
-  {$IFDEF DARWIN}
-  //Same IPv6-only bind issue as rigctld - force IPv4 loopback so lNet can connect.
-  Result := Result + '-T 127.0.0.1 ';
-  {$ENDIF}
-  Result := Result + cqrini.ReadString(section, PlatformKey('ExtraRotCtldArgs'), '') + ' ';
-
-  case cqrini.ReadInteger(section, PlatformKey('SerialSpeed'), 0) of
-    0: arg := '';
-    1: arg := '-s 1200 ';
-    2: arg := '-s 2400 ';
-    3: arg := '-s 4800 ';
-    4: arg := '-s 9600 ';
-    5: arg := '-s 144000 ';
-    6: arg := '-s 19200 ';
-    7: arg := '-s 38400 ';
-    8: arg := '-s 57600 ';
-    9: arg := '-s 115200 '
-    else
-      arg := ''
-  end; //case
-  Result := Result + arg;
-
-  case cqrini.ReadInteger(section, PlatformKey('DataBits'), 0) of
-    0: arg := '';
-    1: arg := 'data_bits=5';
-    2: arg := 'data_bits=6';
-    3: arg := 'data_bits=7';
-    4: arg := 'data_bits=8';
-    5: arg := 'data_bits=9'
-    else
-      arg := ''
-  end; //case
-  if arg <> '' then
-    set_conf := set_conf + arg + ',';
-
-  if cqrini.ReadInteger(section, PlatformKey('StopBits'), 0) > 0 then
-    set_conf := set_conf + 'stop_bits=' + IntToStr(cqrini.ReadInteger(
-      section, PlatformKey('StopBits'), 0) - 1) + ',';
-
-  case cqrini.ReadInteger(section, PlatformKey('Parity'), 0) of
-    0: arg := '';
-    1: arg := 'serial_parity=None';
-    2: arg := 'serial_parity=Odd';
-    3: arg := 'serial_parity=Even';
-    4: arg := 'serial_parity=Mark';
-    5: arg := 'serial_parity=Space'
-    else
-      arg := ''
-  end; //case
-  if arg <> '' then
-    set_conf := set_conf + arg + ',';
-
-  case cqrini.ReadInteger(section, PlatformKey('HandShake'), 0) of
-    0: arg := '';
-    1: arg := 'serial_handshake=None';
-    2: arg := 'serial_handshake=XONXOFF';
-    3: arg := 'serial_handshake=Hardware';
-    else
-      arg := ''
-  end; //case
-  if arg <> '' then
-    set_conf := set_conf + arg + ',';
-
-  case cqrini.ReadInteger(section, PlatformKey('DTR'), 0) of
-    0: arg := '';
-    1: arg := 'dtr_state=Unset';
-    2: arg := 'dtr_state=ON';
-    3: arg := 'dtr_state=OFF';
-    else
-      arg := ''
-  end; //case
-  if arg <> '' then
-    set_conf := set_conf + arg + ',';
-
-  case cqrini.ReadInteger(section, PlatformKey('RTS'), 0) of
-    0: arg := '';
-    1: arg := 'rts_state=Unset';
-    2: arg := 'rts_state=ON';
-    3: arg := 'rts_state=OFF';
-    else
-      arg := ''
-  end; //case
-  if arg <> '' then
-    set_conf := set_conf + arg + ',';
-
-  if (set_conf <> '') then
-  begin
-    set_conf := copy(set_conf, 1, Length(set_conf) - 1);
-    Result := Result + ' --set-conf=' + set_conf;
-  end;
+  Result := CtldCommandLine('ROT' + IntToStr(rotor), 'RotCtldPort', 'ExtraRotCtldArgs')
 end;
 
 function TdmUtils.IgnoreFreq(kHz: string): boolean;
@@ -4593,24 +4021,6 @@ begin
   end;
 end;
 
-function TdmUtils.HTMLEncode(const Data: string): string;
-var
-  i: integer;
-begin
-  Result := '';
-  for i := 1 to length(Data) do
-  begin
-    case Data[i] of
-      '<': Result := Result + '&lt;';
-      '>': Result := Result + '&gt;';
-      '&': Result := Result + '&amp;';
-      '"': Result := Result + '&quot;'
-      else
-        Result := Result + Data[i]
-    end;
-  end;
-end;
-
 function TdmUtils.KmToMiles(qra: double): double;
 begin
   Result := Round(0.621371192 * qra);
@@ -4621,7 +4031,7 @@ begin
   if ((pos('.HTML',upcase(what))>0) or (pos('.HTM',upcase(what))>0)) //because possible "hashtag in link-problem"
     then
      Begin
-      RunOnBackground(cqrini.ReadString('Program', PlatformKey('WebBrowser'), MyDefaultBrowser) + ' ' + what);
+      RunProgram(cqrini.ReadString('Program', PlatformKey('WebBrowser'), MyDefaultBrowser), [what]);
      end
    else
     begin
@@ -4663,19 +4073,13 @@ end;
 
 procedure TdmUtils.LoadRigList(RigCtlBinaryPath : String;RigList : TStringList);
 var
-  p : TProcess;
+  RigOutput : String;
 begin
-  p := TProcess.Create(nil);
-  try
-    p.Executable := RigCtlBinaryPath;
-    p.Parameters.add('-l');
-    p.Options := p.Options + [poWaitOnExit, poUsePipes];
-    p.Execute;
-
-    RigList.LoadFromStream(p.Output);
-  finally
-    FreeAndNil(p)
-  end
+  //RunCommand reads the output while rigctl runs: with poWaitOnExit the
+  //31 kB list filled the pipe buffer (4 kB on Windows) and both waited forever
+  //the list as before even when rigctl ends with an error code
+  RunCommand(RigCtlBinaryPath, ['-l'], RigOutput, [poNoConsole]);
+  RigList.Text := RigOutput
 end;
 
 procedure TdmUtils.LoadRigListCombo(CurrentRigId : String; RigList : TStringList; RigComboBox : TComboBox);
@@ -4740,6 +4144,9 @@ procedure TdmUtils.GetSerialPorts(Ports : TStringList);
 
 begin
   Ports.Clear;
+  {$IFDEF WINDOWS}
+  ReadWindowsComPorts(Ports);
+  {$ELSE}
   {$IFDEF DARWIN}
   ScanGlob('/dev/cu.*');                 // macOS - call-out devices (use cu.* for outgoing)
   {$ELSE}
@@ -4749,6 +4156,7 @@ begin
   ScanGlob('/dev/ttyAM*');               // some ARM UARTs
   ScanGlob('/dev/ttyAMA*');              // Raspberry Pi UART
   ScanGlob('/dev/serial/by-id/*');       // stable names independent of plug order
+  {$ENDIF}
   {$ENDIF}
 end;
 
@@ -4801,13 +4209,13 @@ begin
   SetLength(aColumns, COLUMN_COUNT);
 
   aColumns[0].FieldName := 'QSODATE';
-  aColumns[0].Visible   := cqrini.ReadBool('Columns','qsodate',True);
+  aColumns[0].Visible   := cqrini.ReadBool('Columns','Date',True);  //the key Preferences writes
 
   aColumns[1].FieldName := 'TIME_ON';
   aColumns[1].Visible   := cqrini.ReadBool('Columns','time_on',True);
 
   aColumns[2].FieldName := 'TIME_OFF';
-  aColumns[2].Visible   := cqrini.ReadBool('Columns','time_off',True);
+  aColumns[2].Visible   := cqrini.ReadBool('Columns','time_off',False);  //hidden by default, as in Preferences
 
   aColumns[3].FieldName := 'CALLSIGN';
   aColumns[3].Visible   := cqrini.ReadBool('Columns','CallSign',True);
@@ -4959,8 +4367,12 @@ begin
   try
     HTTP.ProxyHost := cqrini.ReadString('Program','Proxy','');
     HTTP.ProxyPort := cqrini.ReadString('Program','Port','');
-    HTTP.UserName  := cqrini.ReadString('Program','User','');
-    HTTP.Password  := cqrini.ReadString('Program','Passwd','');
+    HTTP.ProxyUser  := cqrini.ReadString('Program','User','');
+    HTTP.ProxyPass  := cqrini.ReadString('Program','Passwd','');
+    //called on the GUI thread (version checks, the AMSAT report when a
+    //satellite QSO is saved): not the 90 s Synapse default of a dead server
+    HTTP.Timeout := 15000;
+    HTTP.Sock.ConnectionTimeout := 10000;
     if HTTP.HTTPMethod('GET', Url) then
     begin
       m.LoadFromStream(HTTP.Document);
@@ -5400,7 +4812,7 @@ begin
 end;
 
 
-procedure TdmUtils.ShowStatistic(ref_adif,old_stat_adif:Word; g:TStringGrid; call:String='');
+procedure TdmUtils.ShowStatistic(ref_adif:Word; var old_stat_adif:Word; g:TStringGrid; call:String='');
 var
   i : Integer;
   ShowLoTW : Boolean = False;
@@ -5471,7 +4883,7 @@ begin
          g.Cells[i,1] := tmps
         end
         else begin
-          if (Mode='CW') or (Mode='CWQ') then
+          if (Mode='CW') or (Mode='CWQ') or (Mode='CWR') then
           begin
             tmps := g.Cells[i,2] ;
             if QSLR = 'Q' then
@@ -5510,9 +4922,9 @@ begin
         begin
           if ((mode = 'SSB') or (mode = 'FM') or (mode = 'AM')) then
             if(g.Cells[i,1] = space+space+space) then g.Cells[i,1] := ' X ';
-          if ((mode = 'CW') or (mode = 'CWR')) then
+          if ((mode = 'CW') or (mode = 'CWQ') or (mode = 'CWR')) then
             if (g.Cells[i,2] = space+space+space) then g.Cells[i,2] := ' X ';
-          if ((mode <> 'SSB') and (mode <>'FM') and (mode <> 'AM') and (mode <> 'CW') and (mode <> 'CWR')) then
+          if ((mode <> 'SSB') and (mode <>'FM') and (mode <> 'AM') and (mode <> 'CW') and (mode <> 'CWQ') and (mode <> 'CWR')) then
             if (g.Cells[i,3] = space+space+space) then g.Cells[i,3] := ' X '
         end;
       rows.Next

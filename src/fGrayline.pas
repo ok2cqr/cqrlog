@@ -114,6 +114,7 @@ type
     procedure RemoveOldSpots(RemoveAfter:integer);
     procedure AddSpotToList(const Parsed : TRbnSpotLine);
     procedure LoadSettings();
+    procedure LoadLineSettings();
   end;
 
 var
@@ -365,8 +366,7 @@ begin
   GC_lock:=false;
   ImageFile := dmData.HomeDir+'images'+PathDelim+'grayline.bmp';
   if not FileExists(ImageFile) then
-    ImageFile := ExpandFileNameUTF8('..'+PathDelim+'share'+PathDelim+'cqrlog'+
-                 PathDelim+'images'+PathDelim+'grayline.bmp');
+    ImageFile := dmData.ShareDir+'images'+PathDelim+'grayline.bmp';
   ob:=new(Pgrayline,init(ImageFile));
 
   //set debug rules for this form
@@ -679,12 +679,17 @@ var
   LP                  : integer;  //LongPath instead of ShortPath
 
 Begin
-while GC_lock do
-      sleep(1);
+//was "while GC_lock do sleep(1)": on the main thread a lock left set (an
+//exception below) or a re-entry hung the UI for good
+if GC_lock then
+  exit;
 GC_lock:=true;
+try
 BaseStep  := cqrini.ReadFloat('Program', 'GraylineGCstep',15E-001) * pi/180;
-PolarStep := Basestep/cqrini.ReadInteger('Program', 'GraylineGCstep',10);
-LoadSettings();
+//the divisor has its own key; it read GraylineGCstep again
+PolarStep := Basestep/cqrini.ReadInteger('Program', 'GraylineGCPolarDivisor',10);
+//not LoadSettings: that also re-showed a status bar hidden from the popup
+LoadLineSettings();
 
 if LocalDbg then
       begin
@@ -698,6 +703,7 @@ case LongP of
         2    :  LP:=0;     //beam
         1    :  LP:=1;     //long path
         0    :  LP:=0;     //short path
+        else    LP:=0
 end;
 ob^.GC_line_clear(LongP);
 longitude1 := degToRad(longitude1);
@@ -781,7 +787,9 @@ while (CountLimit > 0) do
 
   oldbearing:=bearing;
  end;
- GC_lock:=false;
+finally
+ GC_lock:=false
+end
 end;
 
 procedure TfrmGrayline.SavePosition;
@@ -949,7 +957,11 @@ begin
   pumShowLongPath.Checked   := cqrini.ReadBool('Grayline','LongPath',False);
   pumShowBeamPath.Checked   := cqrini.ReadBool('Grayline','BeamPath',False);
   delAfter                  := cqrini.ReadInteger('RBN','deleteAfter',60);
+  LoadLineSettings()
+end;
 
+procedure TfrmGrayline.LoadLineSettings();
+begin
   ob^.GC_LWidth := cqrini.ReadInteger('Program', 'GraylineGCLineWidth',2);
   ob^.GB_LWidth := cqrini.ReadInteger('Program', 'GraylineGBeamLineWidth',2);
   ob^.GC_SP_Color:=StringToColor(cqrini.ReadString('Program', 'GraylineGCLineSPColor', 'clYellow' ));

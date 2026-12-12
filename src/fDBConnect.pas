@@ -23,6 +23,8 @@ type
     btnCancel: TButton;
     btnUtils: TButton;
     chkAutoOpen: TCheckBox;
+    MenuItem6: TMenuItem;
+    mnuCopyToSqlite: TMenuItem;
     chkSaveToLocal: TCheckBox;
     chkAutoConn: TCheckBox;
     chkSavePass: TCheckBox;
@@ -66,6 +68,7 @@ type
     procedure FormCreate(Sender: TObject);
     procedure FormShow(Sender: TObject);
     procedure mnuClearLogClick(Sender: TObject);
+    procedure mnuCopyToSqliteClick(Sender: TObject);
     procedure mnuExportClick(Sender: TObject);
     procedure mnuImportClick(Sender: TObject);
     procedure mnuRepairClick(Sender : TObject);
@@ -90,7 +93,7 @@ var
 implementation
 {$R *.lfm}
 
-uses dData, dUtils, fNewLog, fDbSqlSel, dSqlSchema;
+uses dData, dUtils, fNewLog, {$IFNDEF WINDOWS}fDbSqlSel,{$ENDIF} dSqlSchema, uSqlDialect, fCopyToSqlite;
 
 { TfrmDBConnect }
 
@@ -100,7 +103,8 @@ begin
   btnNewLog.Enabled    := True;
   btnEditLog.Enabled   := True;
   btnDeleteLog.Enabled := True;
-  btnUtils.Enabled     := True
+  //export, import, repair and clear work on MySQL databases
+  btnUtils.Enabled     := DbBackend = dbMySQL
 end;
 
 procedure TfrmDBConnect.DisableButtons;
@@ -126,6 +130,9 @@ procedure TfrmDBConnect.SaveLogin;
 var
   ini : TIniFile;
 begin
+  //the MySQL login stays as it was while an SQLite log is open
+  if DbBackend = dbSQLite then
+    exit;
   ini := TIniFile.Create(GetAppConfigDir(False)+'cqrlog_login.cfg');
   try
     if not chkSaveToLocal.Checked then
@@ -230,6 +237,22 @@ end;
 
 procedure TfrmDBConnect.btnConnectClick(Sender: TObject);
 begin
+  if DbBackend = dbSQLite then
+  begin
+    //nothing to connect to: the log list is the log directory, opening a
+    //log opens its file
+    if dmData.DebugLevel>=1 then Writeln('[DBConnect] SQLite connect');
+    dmData.CheckForDatabases;
+    UpdateGridFields;
+    EnableButtons;
+    if dmData.LogList.IsEmpty then
+      Application.MessageBox(PChar('There is no log in '+dmData.SqliteLogDir+LineEnding+
+                             'Create one with New log.'),'Info ...',mb_ok + mb_IconInformation)
+    else
+      OpenDefaultLog;
+    exit
+  end;
+
   SaveLogin;
   if dmData.OpenConnections(edtServer.Text,edtPort.Text,edtUser.Text,edtPass.Text) then
   begin
@@ -246,14 +269,33 @@ var
   ConnectionInfo : TConnectionInfo;
   ActiveLog : String;
 begin
-  if dmData.qLogList.Fields[0].AsInteger = 1 then
+  if DbBackend = dbSQLite then
+  begin
+    if dmData.LogList.IsEmpty then exit;
+    if SameFileName(dmData.SqliteLogFileOf(dmData.LogList.Fields[0].AsInteger), dmData.SqliteFile) then
+    begin
+      Application.MessageBox('You can not delete current active log!','Info ...',mb_ok + mb_IconInformation);
+      exit
+    end;
+    if Application.MessageBox('Do you really want to delete this log?','Question ...', mb_YesNo + mb_IconQuestion + mb_DefButton2) in [idNo, idCancel] then
+      exit;
+    if Application.MessageBox(PChar('LOG WILL BE _DELETED_. Are you sure?'+LineEnding+
+                              dmData.SqliteLogFileOf(dmData.LogList.Fields[0].AsInteger)),
+                              'Question ...', mb_YesNo + mb_IconQuestion + mb_DefButton2) in [idNo, idCancel] then
+      exit;
+    dmData.DeleteSqliteLog(dmData.LogList.Fields[0].AsInteger);
+    UpdateGridFields;
+    exit
+  end;
+
+  if dmData.LogList.Fields[0].AsInteger = 1 then
   begin
     Application.MessageBox('You can not delete the first log!','Info ...',mb_ok + mb_IconInformation);
     exit
   end;
 
   ConnectionInfo := GetConnectionInfo();
-  ActiveLog := 'cqrlog' + AddChar('0',IntToStr(dmData.qLogList.Fields[0].AsInteger), 3);
+  ActiveLog := 'cqrlog' + AddChar('0',IntToStr(dmData.LogList.Fields[0].AsInteger), 3);
   if (ConnectionInfo.DatabaseName = ActiveLog) then
   begin
     Application.MessageBox('You can not delete current active log!','Info ...',mb_ok + mb_IconInformation);
@@ -270,7 +312,7 @@ begin
     exit;
   end;
 
-  dmData.DeleteLogDatabase(dmData.qLogList.Fields[0].AsInteger);
+  dmData.DeleteLogDatabase(dmData.LogList.Fields[0].AsInteger);
   UpdateGridFields;
 end;
 
@@ -298,17 +340,37 @@ end;
 
 procedure TfrmDBConnect.btnEditLogClick(Sender: TObject);
 begin
+  if DbBackend = dbSQLite then
+  begin
+    if dmData.LogList.IsEmpty then exit;
+    //the name is the file name, and the open file can not be renamed
+    if SameFileName(dmData.SqliteLogFileOf(dmData.LogList.Fields[0].AsInteger), dmData.SqliteFile) then
+    begin
+      Application.MessageBox('You can not rename current active log!','Info ...',mb_ok + mb_IconInformation);
+      exit
+    end
+  end;
   frmNewLog := TfrmNewLog.Create(nil);
   try
     frmNewLog.Caption := 'Edit existing log ...';
-    frmNewLog.edtLogNR.Text   := dmData.qLogList.Fields[0].AsString;
-    frmNewLog.edtLogName.Text := dmData.qLogList.Fields[1].AsString;
+    frmNewLog.edtLogNR.Text   := dmData.LogList.Fields[0].AsString;
+    frmNewLog.edtLogName.Text := dmData.LogList.Fields[1].AsString;
     frmNewLog.edtLogNR.Enabled := False;
     frmNewLog.ShowModal;
     if frmNewLog.ModalResult = mrOK then
     begin
-      dmData.EditDatabaseName(StrToInt(frmNewLog.edtLogNR.Text),
-                            frmNewLog.edtLogName.Text);
+      if DbBackend = dbSQLite then
+      begin
+        try
+          dmData.RenameSqliteLog(StrToInt(frmNewLog.edtLogNR.Text), frmNewLog.edtLogName.Text)
+        except
+          on E : Exception do
+            Application.MessageBox(PChar('The log could not be renamed: '+E.Message),'Error',mb_ok + mb_IconError)
+        end
+      end
+      else
+        dmData.EditDatabaseName(StrToInt(frmNewLog.edtLogNR.Text),
+                              frmNewLog.edtLogName.Text);
       UpdateGridFields
     end
   finally
@@ -326,7 +388,19 @@ begin
   try
     frmNewLog.Caption := 'New log ...';
     frmNewLog.ShowModal;
-    if frmNewLog.ModalResult = mrOK then
+    if (frmNewLog.ModalResult = mrOK) and (DbBackend = dbSQLite) then
+    begin
+      try
+        dmData.CreateSqliteLog(frmNewLog.edtLogName.Text, StrToIntDef(frmNewLog.edtLogCpyNR.Text, 0));
+        UpdateGridFields;
+        if frmNewLog.edtLogCpyNR.Text <> '' then
+          ShowMessage('Config copied successfully')
+      except
+        on E : Exception do
+          Application.MessageBox(PChar('The log could not be created: '+E.Message),'Error',mb_ok + mb_IconError)
+      end
+    end
+    else if frmNewLog.ModalResult = mrOK then
     begin
       dmData.CreateDatabase(StrToInt(frmNewLog.edtLogNR.Text),frmNewLog.edtLogName.Text);
       UpdateGridFields;
@@ -370,24 +444,49 @@ procedure TfrmDBConnect.btnOpenLogClick(Sender: TObject);
 var
   ini : TIniFile;
 begin
+  if DbBackend = dbSQLite then
+  begin
+    //the file is the log: no log numbers to remember, no database name
+    if dmData.DebugLevel>=1 then
+      Writeln('[DBConnect] SQLite open log ', dmData.LogList.Fields[0].AsString, ' ',
+              dmData.LogList.Fields[1].AsString);
+    //which log is remembered by opening it ([Login] SqliteFile)
+    if not dmData.SqliteFileFromCmdLine then
+    begin
+      ini := TIniFile.Create(GetAppConfigDir(False)+'cqrlog_login.cfg');
+      try
+        ini.WriteBool('Login','SqliteAutoOpen',chkAutoOpen.Checked)
+      finally
+        ini.Free
+      end
+    end;
+    if not OpenFromMenu then
+    begin
+      dmData.LogName := dmData.LogList.Fields[1].AsString;
+      dmData.OpenDatabase(dmData.LogList.Fields[0].AsInteger)
+    end;
+    ModalResult := mrOK;
+    exit
+  end;
+
   ini := TIniFile.Create(GetAppConfigDir(False)+'cqrlog_login.cfg');
   try
     ini.WriteBool('Login','AutoOpen',chkAutoOpen.Checked);
-    ini.WriteInteger('Login','LastLog',dmData.qLogList.Fields[0].AsInteger);
+    ini.WriteInteger('Login','LastLog',dmData.LogList.Fields[0].AsInteger);
     if chkAutoOpen.Checked then
-      ini.WriteInteger('Login','LastLog',dmData.qLogList.Fields[0].AsInteger)
+      ini.WriteInteger('Login','LastLog',dmData.LogList.Fields[0].AsInteger)
     else
-      ini.WriteInteger('Login','LastOpenedLog',dmData.qLogList.Fields[0].AsInteger)
+      ini.WriteInteger('Login','LastOpenedLog',dmData.LogList.Fields[0].AsInteger)
   finally
     ini.Free
   end;
 
-  UpdateConnectionInfoDatabaseName(dmData.qLogList.Fields[0].AsInteger);
+  UpdateConnectionInfoDatabaseName(dmData.LogList.Fields[0].AsInteger);
 
   if not OpenFromMenu then
   begin
-    dmData.LogName := dmData.qLogList.Fields[1].AsString;
-    dmData.OpenDatabase(dmData.qLogList.Fields[0].AsInteger)
+    dmData.LogName := dmData.LogList.Fields[1].AsString;
+    dmData.OpenDatabase(dmData.LogList.Fields[0].AsInteger)
   end;
   ModalResult    := mrOK
 end;
@@ -456,6 +555,29 @@ begin
   end;
   dbgrdLogs.DataSource := dmData.dsrLogList;
 
+  if DbBackend = dbSQLite then
+  begin
+    Caption := 'Database connection - ' + dmData.SqliteLogDir;
+    grbLogin.Visible       := False;
+    chkSaveToLocal.Visible := False;
+    ini := TIniFile.Create(GetAppConfigDir(False)+'cqrlog_login.cfg');
+    try
+      chkAutoOpen.Checked := ini.ReadBool('Login','SqliteAutoOpen',False)
+    finally
+      ini.Free
+    end;
+    if OpenFromMenu then
+    begin
+      UpdateGridFields;
+      EnableButtons
+    end
+    else
+      tmrAutoConnect.Enabled := True;
+    dlgOpen.InitialDir := dmData.HomeDir;
+    dlgSave.InitialDir := dmData.HomeDir;
+    exit
+  end;
+
   LoadLogin;
   if OpenFromMenu then
   begin
@@ -470,6 +592,16 @@ begin
   dlgSave.InitialDir := dmData.HomeDir
 end;
 
+procedure TfrmDBConnect.mnuCopyToSqliteClick(Sender: TObject);
+begin
+  with TfrmCopyToSqlite.Create(self) do
+  try
+    ShowModal
+  finally
+    Free
+  end
+end;
+
 procedure TfrmDBConnect.mnuClearLogClick(Sender: TObject);
 var
   s : PChar;
@@ -478,7 +610,7 @@ begin
        'Do you want to CANCEL this operation?';
   if Application.MessageBox(s,'Question ...', mb_YesNo + mb_IconQuestion + mb_DefButton1) in [idNo, idCancel] then
   begin
-    dmData.TruncateTables(dmData.qLogList.Fields[0].AsInteger);
+    dmData.TruncateTables(dmData.LogList.Fields[0].AsInteger);
     ShowMessage('Log is empty')
   end
 end;
@@ -491,7 +623,7 @@ var
 begin
   if dlgSave.Execute then
   begin
-    db := dmData.GetProperDBName(dmData.qLogList.Fields[0].AsInteger);
+    db := dmData.GetProperDBName(dmData.LogList.Fields[0].AsInteger);
     if dmData.DBName<>'' then
       dmData.SaveConfigFile;
     dmData.Q.Close;
@@ -525,7 +657,7 @@ begin
    begin
      if FileExists(dlgOpen.FileName) then  //with QT5 opendialog user can enter filename that may not exist
       begin
-        db := dmData.GetProperDBName(dmData.qLogList.Fields[0].AsInteger);
+        db := dmData.GetProperDBName(dmData.LogList.Fields[0].AsInteger);
         l := TStringList.Create;
         try try
           l.LoadFromFile(dlgOpen.FileName);
@@ -548,7 +680,7 @@ end;
 
 procedure TfrmDBConnect.mnuRepairClick(Sender : TObject);
 begin
-  dmData.RepairTables(dmData.qLogList.Fields[0].AsInteger);
+  dmData.RepairTables(dmData.LogList.Fields[0].AsInteger);
   ShowMessage('Done, tables fixed')
 end;
 
@@ -558,8 +690,15 @@ var
 begin
   tmrAutoConnect.Enabled := False;
 
-  if AskForDB then
+  //the first-run question is about MySQL (none on Windows: SQLite only)
+  {$IFNDEF WINDOWS}
+  if AskForDB and (DbBackend = dbMySQL) then
   begin
+    //a new installation answered it already, before the connections were
+    //made (dData.AskForBackend); what needs dmUtils is done now
+    if Assigned(frmDbSqlSel) and frmDbSqlSel.Answered then
+      frmDbSqlSel.RunMySqlSetup
+    else begin
       if (frmDbSqlSel = nil) then  Application.CreateForm(TfrmDbSqlSel, frmDbSqlSel);
       frmDbSqlSel.Show;
 
@@ -569,6 +708,7 @@ begin
         Application.ProcessMessages;
        end;
         until frmDbSqlSel.rdy;
+    end;
 
       if frmDbSqlSel.loc then
        begin
@@ -594,6 +734,7 @@ begin
       FreeAndNil(frmDbSqlSel);
 
   end;
+  {$ENDIF}
   if (not OpenFromMenu) and Connect then
                                         btnConnect.Click;
   if btnOpenLog.Enabled then
@@ -607,6 +748,21 @@ var
   AutoOpen : Boolean;
   LastLog  : Integer;
 begin
+  //the last opened log is the current row already (CheckForDatabases);
+  //a file given by --sqlite is opened as asked
+  if DbBackend = dbSQLite then
+  begin
+    if OpenFromMenu then exit;
+    ini := TIniFile.Create(GetAppConfigDir(False)+'cqrlog_login.cfg');
+    try
+      AutoOpen := ini.ReadBool('Login','SqliteAutoOpen',False)
+    finally
+      ini.Free
+    end;
+    if AutoOpen or dmData.SqliteFileFromCmdLine then
+      btnOpenLog.Click;
+    exit
+  end;
   ini := TIniFile.Create(GetAppConfigDir(False)+'cqrlog_login.cfg');
   try
     AutoOpen := ini.ReadBool('Login','AutoOpen',False);
@@ -617,11 +773,11 @@ begin
   end;
   if AutoOpen then
   begin
-    if dmData.qLogList.Locate('log_nr',AutoLog,[]) then
+    if dmData.LogList.Locate('log_nr',AutoLog,[]) then
       btnOpenLog.Click
   end
   else begin
-    dmData.qLogList.Locate('log_nr',LastLog,[])
+    dmData.LogList.Locate('log_nr',LastLog,[])
   end
 end;
 

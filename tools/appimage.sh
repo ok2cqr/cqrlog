@@ -107,6 +107,17 @@ LIBMYSQL=$(find /usr/lib/${ARCH}*/ -type f -name "*libmysqlclient.so*")
 cp "$LIBMYSQL" "/tmp/libmysqlclient.so"
 LIBMYSQL=/tmp/libmysqlclient.so
 
+# libsqlite3: CQRLOG dlopen()s libsqlite3.so.0, so linuxdeploy does not see
+# it; and the hosts the AppImage targets may have an SQLite older than the
+# 3.44 it needs (Ubuntu 22.04: 3.37). The build host's copy goes along.
+LIBSQLITE=$(find /usr/lib/${ARCH}*/ -type f -name "libsqlite3.so.0*" | head -n 1)
+if [ -z "$LIBSQLITE" ] ; then
+    echo "ERROR: libsqlite3.so.0 not found, install libsqlite3-0"
+    exit 1
+fi
+cp "$LIBSQLITE" "/tmp/libsqlite3.so.0"
+LIBSQLITE=/tmp/libsqlite3.so.0
+
 # detect hamlib bins
 RIGCTL=$(which rigctl)
 RIGCTLD=$(which rigctld)
@@ -144,6 +155,7 @@ fi
     -e "$ROTCTL" \
     -e "$ROTCTLD" \
     -l "$LIBMYSQL" \
+    -l "$LIBSQLITE" \
     $QT \
     -d "$DESKTOP" \
     -i "$ICON" \
