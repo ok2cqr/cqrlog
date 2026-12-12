@@ -1908,7 +1908,8 @@ begin
     ini.Free
   end;
 
-  if changelog then
+  //nothing to show without the file (a copy run from the build directory)
+  if changelog and FileExists(dmData.ShareDir + 'changelog.html') then
   begin
     with TfrmChangelog.Create(Application) do
     try

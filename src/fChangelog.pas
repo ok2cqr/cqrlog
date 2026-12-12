@@ -34,12 +34,40 @@ implementation
 { TfrmChangelog }
 uses dData;
 
+//the file comes with the installation (share/cqrlog); a copy started from
+//the build directory, or an installation missing it, shows where it was
+//looked for instead of failing in FormShow
 procedure TfrmChangelog.FormShow(Sender: TObject);
 var
-  tmp : String;
+  FileName : String;
+
+  function Esc(const Text : String) : String;
+  begin
+    Result := StringReplace(Text, '&', '&amp;', [rfReplaceAll]);
+    Result := StringReplace(Result, '<', '&lt;', [rfReplaceAll]);
+    Result := StringReplace(Result, '>', '&gt;', [rfReplaceAll])
+  end;
+
+  procedure ShowMissing(const Why : String);
+  begin
+    IpHtmlPanel1.SetHtmlFromStr('<html><body><p>The changelog could not be shown: ' +
+      Esc(Why) + '</p><p>' + Esc(FileName) + '</p><p>The changes of each version are also ' +
+      'on https://cqrlog.ok2cqr.com</p></body></html>')
+  end;
+
 begin
-  tmp := expandLocalHtmlFileName(dmData.ShareDir+'changelog.html');
-  IpHtmlPanel1.OpenURL(tmp)
+  FileName := dmData.ShareDir + 'changelog.html';
+  if not FileExists(FileName) then
+  begin
+    ShowMissing('the file is missing.');
+    exit
+  end;
+  try
+    IpHtmlPanel1.OpenURL(expandLocalHtmlFileName(FileName))
+  except
+    on E : Exception do
+      ShowMissing(E.Message)
+  end
 end;
 
 end.
