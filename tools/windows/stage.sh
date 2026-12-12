@@ -69,11 +69,13 @@ CACHE=${CQR_WIN_CACHE:-$HOME/.cache/cqrlog-windows}
 
 [ -f "$EXE" ] || { echo "$EXE not found" >&2; exit 1; }
 
+#from stdin: with a backslash in the file name (D:\a\_temp on the Windows
+#runner) GNU sha256sum starts its line with "\" and the sum did not match
 sha256() {
   if command -v sha256sum >/dev/null 2>&1; then
-    sha256sum "$1" | cut -d' ' -f1
+    sha256sum < "$1" | cut -d' ' -f1
   else
-    shasum -a 256 "$1" | cut -d' ' -f1
+    shasum -a 256 < "$1" | cut -d' ' -f1
   fi
 }
 
