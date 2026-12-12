@@ -124,6 +124,7 @@ type
     procedure EmitBandMapClick(Sender:TObject;Call,Mode : String; Freq : Currency);
     procedure ClearAll;
     procedure xplanetExport;
+    function  SpotFitsCurrentMode(const SpotMode : String) : Boolean;
 
 
     function FormatItem(freq : Double; Call, SplitInfo : String; fromNewQSO : Boolean) : String;
@@ -262,25 +263,8 @@ begin
           Continue
       end;
 
-      if (FOnlyCurrMode) and (FCurrentMode<>'') then
-      begin
-        if ((FCurrentMode='LSB') or (FCurrentMode='USB')) then
-        begin
-          if BandMapItems[i].Mode<>'SSB' then
-            Continue
-        end
-        else begin
-          if ((FCurrentMode='CW') or (FCurrentMode='CWR')) then
-          begin
-            if (BandMapItems[i].Mode<>'CW') and (BandMapItems[i].Mode<>'CWR') then
-              Continue
-          end
-          else begin
-            if BandMapItems[i].Mode<>FCurrentMode then
-              Continue
-          end
-        end
-      end;
+      if (FOnlyCurrMode) and (FCurrentMode<>'') and (not SpotFitsCurrentMode(BandMapItems[i].Mode)) then
+        Continue;
 
       if abs(FCurrentFreq-BandMapItems[i].Freq)<=DELTA_FREQ then
         s := CURRENT_STATION_CHAR + BandMapItems[i].TextValue
@@ -899,6 +883,17 @@ begin
   end
 end;
 
+//the radio reports USB/LSB/CWR, spots carry SSB/CW
+function TfrmBandMap.SpotFitsCurrentMode(const SpotMode : String) : Boolean;
+begin
+  if (FCurrentMode='LSB') or (FCurrentMode='USB') then
+    Result := SpotMode='SSB'
+  else if (FCurrentMode='CW') or (FCurrentMode='CWR') then
+    Result := (SpotMode='CW') or (SpotMode='CWR')
+  else
+    Result := SpotMode=FCurrentMode
+end;
+
 procedure TfrmBandMAp.xplanetExport;
 var
   i : Integer;
@@ -944,25 +939,8 @@ begin
           Continue
       end;
 
-      if (FOnlyCurrMode) and (FCurrentMode<>'') then
-      begin
-        if ((FCurrentMode='LSB') or (FCurrentMode='USB')) then
-        begin
-          if BandMapItems[i].Mode<>'SSB' then
-            Continue
-        end
-        else begin
-          if ((FCurrentMode='CW') and (FCurrentMode='CWR')) then
-          begin
-            if (BandMapItems[i].Mode<>'CW') or (BandMapItems[i].Mode<>'CWR') then
-              Continue
-          end
-          else begin
-            if BandMapItems[i].Mode<>FCurrentMode then
-              Continue
-          end
-        end
-      end;
+      if (FOnlyCurrMode) and (FCurrentMode<>'') and (not SpotFitsCurrentMode(BandMapItems[i].Mode)) then
+        Continue;
 
       if UseDefaultColor then
         xColor := IntToHex(DefaultColor,8)

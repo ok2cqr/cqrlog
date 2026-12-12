@@ -147,7 +147,7 @@ begin
     dmData.trSQLConsole.Commit;
   t := now - t;
   DecodeTime(t,h,m,s,ms);
-  lblTime.Caption := 'It takes about '+IntToStr(m)+' minutes '+IntToStr(s)+ 'seconds '+
+  lblTime.Caption := 'It takes about '+IntToStr(m)+' minutes '+IntToStr(s)+' seconds '+
                      IntToStr(ms)+' milliseconds'
 end;
 
