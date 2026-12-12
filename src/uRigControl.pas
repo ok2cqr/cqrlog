@@ -225,6 +225,8 @@ begin
   paramList.Free;
   if fDebugMode then Writeln('rigProcess.Executable: ',rigProcess.Executable,LineEnding,'Parameters:',LineEnding,rigProcess.Parameters.Text);
 
+  //a console program: on Windows it opened an empty console window
+  rigProcess.Options := rigProcess.Options + [poNoConsole];
   try
     rigProcess.Execute;
     sleep(1500);

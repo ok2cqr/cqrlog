@@ -125,6 +125,8 @@ type
     procedure tmrSetRigTimeTimer(Sender: TObject);
   private
     MouseWheelUsed : Boolean;
+    tmrInitRig : TTimer;
+    RigConnectError : String; //why the last InitializeRig did not connect, '' if it did or had nothing to do
     radio : TRigControl;
     old_mode : String;
 
@@ -154,6 +156,9 @@ type
 
     procedure CheckUserMode(var mode : String);
     procedure UserButton(r, b : Char);
+    procedure tmrInitRigTimer(Sender : TObject);
+    function  RunRigCtldForgotten : Boolean;
+    procedure ShowRigConnectError(Data : PtrInt);
   public
     AutoMode : Boolean;
     infosetstage : Integer;
@@ -168,6 +173,8 @@ type
     function GetBandWidth(mode : String) : Integer;
     function GetModeBand(var mode, band : String) : Boolean;
     function InitializeRig : Boolean;
+    procedure InitializeRigLater;
+    procedure InitializeRigAtStart;
     function GetFreqHz : Double;
     function GetFreqkHz : Double;
     function GetFreqMHz : Double;
@@ -871,11 +878,67 @@ procedure TfrmTRXControl.FormCreate(Sender : TObject);
 begin
   Radio := nil;
   AutoMode := True;
+  tmrInitRig := TTimer.Create(Self);
+  tmrInitRig.Enabled  := False;
+  tmrInitRig.Interval := 200;
+  tmrInitRig.OnTimer  := @tmrInitRigTimer
+end;
+
+//Preferences save the rig and ask for it here, so their window closes
+//before the up to ten seconds of waiting for rigctld
+procedure TfrmTRXControl.InitializeRigLater;
+begin
+  tmrInitRig.Enabled := True
+end;
+
+procedure TfrmTRXControl.tmrInitRigTimer(Sender : TObject);
+begin
+  tmrInitRig.Enabled := False;
+  InitializeRig;
+  if RigConnectError <> '' then
+    ShowRigConnectError(0)
+end;
+
+//a rig on this computer that CQRLOG does not start: most likely the
+//"Run rigctld" checkbox was forgotten
+function TfrmTRXControl.RunRigCtldForgotten : Boolean;
+var
+  Host : String;
+begin
+  Host := Trim(cqrini.ReadString('TRX' + RigInUse, dmUtils.PlatformKey('host'), 'localhost'));
+  Result := (not cqrini.ReadBool('TRX' + RigInUse, dmUtils.PlatformKey('RunRigCtld'), False)) and
+            ((Host = '') or SameText(Host, 'localhost') or (Host = '127.0.0.1'))
+end;
+
+//at start only for the forgotten checkbox: whoever starts rigctld himself
+//later would see it every time
+procedure TfrmTRXControl.InitializeRigAtStart;
+begin
+  InitializeRig;
+  if (RigConnectError <> '') and RunRigCtldForgotten then
+    Application.QueueAsyncCall(@ShowRigConnectError, 0) //once the windows are up
+end;
+
+procedure TfrmTRXControl.ShowRigConnectError(Data : PtrInt);
+var
+  Msg : String;
+begin
+  Msg := RigConnectError;
+  if Msg = '' then
+    exit;
+  if RunRigCtldForgotten then
+    Msg := Msg + LineEnding + LineEnding +
+           'CQRLOG does not start rigctld for this radio. Tick "Run rigctld when program starts" '+
+           'in Preferences - TRX control, or start rigctld yourself.';
+  Application.MessageBox(PChar(Msg), 'TRX control', mb_OK + mb_IconWarning)
 end;
 
 procedure TfrmTRXControl.FormDestroy(Sender : TObject);
 begin
   if dmData.DebugLevel >= 1 then Writeln('Closing TRXControl window');
+  //New QSO closes the rig on a normal exit; when the program ends another
+  //way, a rigctld started here kept running (on Windows without a window)
+  CloseRigs
 end;
 
 procedure TfrmTRXControl.FormKeyDown(Sender : TObject; var Key : Word;
@@ -915,6 +978,8 @@ var
   poll : Integer;
   KeyerType : Integer;
 begin
+  Result := False;
+  RigConnectError := '';
   tmrRadio.Enabled := False;
 
   //TRigControl.Destroy waits until its rigctld exits, so a new one can bind the port
@@ -978,7 +1043,11 @@ begin
 
   if not radio.Connected then
       begin
+        RigConnectError := 'Could not connect to rigctld at ' + radio.RigCtldHost + ':' + IntToStr(radio.RigCtldPort) + '.';
+        if (radio.LastError <> '') and (radio.LastError <> 'Could not connect to rigctld') then
+          RigConnectError := RigConnectError + LineEnding + radio.LastError;
         FreeAndNil(radio);
+        Result := False
       end
   else  //radio changed, restart CW interface
     begin

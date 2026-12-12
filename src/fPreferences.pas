@@ -1655,7 +1655,7 @@ begin
   frmNewQSO.RebuildBandMapGfxMenu; //the enabled bands may have changed
   cqrini.SaveToDisk;
   if TRXChanged then
-    frmTRXControl.InitializeRig;
+    frmTRXControl.InitializeRigLater; //after Preferences close, connecting can take seconds
   if RotChanged then
     frmRotControl.InicializeRot;
 
@@ -2618,7 +2618,15 @@ begin
     Begin
      chkRunRigCtld.Checked:=False;
      chkRunRigCtld.Enabled:=False;
-    end;
+    end
+  else
+    //a rig picked for this computer needs its rigctld; forgetting the
+    //checkbox left CQRLOG waiting for a rigctld nobody started. Only when
+    //the user picks the model: FormShow calls this with nil after loading
+    if (Sender <> nil) and (cmbModelRig.ItemIndex > 1) and
+       ((Trim(edtRHost.Text) = '') or SameText(Trim(edtRHost.Text), 'localhost') or
+        (Trim(edtRHost.Text) = '127.0.0.1')) then
+      chkRunRigCtld.Checked := True;
    TRXParamsChange(nil);
 end;
 

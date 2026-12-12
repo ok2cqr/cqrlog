@@ -131,6 +131,8 @@ begin
   paramList.Free;
   if DebugMode then Writeln('rotProcess.Executable: ',rotProcess.Executable,LineEnding,'Parameters:',LineEnding,rotProcess.Parameters.Text);
 
+  //a console program: on Windows it opened an empty console window
+  rotProcess.Options := rotProcess.Options + [poNoConsole];
   try
     rotProcess.Execute;
     sleep(1000)

@@ -1212,7 +1212,7 @@ begin
 
   frmTRXControl.cmbRig.ItemIndex:=cqrini.ReadInteger('TRX', dmUtils.PlatformKey('RigInUse'), 1);
   frmTRXControl.cmbRigCloseUp(nil);
-  frmTRXControl.InitializeRig;
+  frmTRXControl.InitializeRigAtStart;
   frmRotControl.rbRotor1.Checked:= cqrini.ReadBool('ROT',dmUtils.PlatformKey('Use1'),True);
   frmRotControl.rbRotor2.Checked:= not(cqrini.ReadBool('ROT',dmUtils.PlatformKey('Use1'),True));
   frmRotControl.InicializeRot;
