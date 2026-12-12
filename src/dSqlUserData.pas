@@ -540,7 +540,7 @@ end;
 
 function TdmSqlUserData.SqlNewProfileNumber : String;
 begin
-  Result := 'select max(nr) as nr from profiles'
+  Result := 'select coalesce(max(nr),0) as nr from profiles'
 end;
 
 function TdmSqlUserData.SqlInsertProfile : String;
@@ -592,7 +592,7 @@ end;
 
 function TdmSqlUserData.SqlMaxProfileNumber : String;
 begin
-  Result := 'select max(nr) from profiles'
+  Result := 'select coalesce(max(nr),0) from profiles'
 end;
 
 function TdmSqlUserData.SqlInsertImportedProfile : String;
@@ -703,7 +703,7 @@ end;
 
 function TdmSqlUserData.SqlLastCallAlertId(const Callsign, Band, Mode : String) : String;
 const
-  C_SEL = 'select max(id) from call_alert where (callsign=%s) and (band=%s) and (mode=%s)';
+  C_SEL = 'select coalesce(max(id),0) from call_alert where (callsign=%s) and (band=%s) and (mode=%s)';
 begin
   Result := Format(C_SEL, [QuotedStr(Callsign), QuotedStr(Band), QuotedStr(Mode)])
 end;

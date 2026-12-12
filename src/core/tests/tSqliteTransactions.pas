@@ -53,6 +53,8 @@ type
     procedure SecondReconnectWithOpenQuery;
     procedure QueryAfterOtherChangedSchema;
     procedure PreparedQueryAfterOtherChangedSchema;
+    procedure MaxOfNothingIsNotAnInteger;
+    procedure CoalescedMaxOfNothingIsZero;
   end;
 
 implementation
@@ -402,6 +404,39 @@ begin
   FQ1.Open;
   AssertTrue(FQ1.EOF);
   FQ1.Close
+end;
+
+//SQLite gives an expression no type, so FPC makes MAX() a string field and
+//its NULL "" fails AsInteger: double click on a spot with an IOTA on Windows
+procedure TSqliteTransactionsTest.MaxOfNothingIsNotAnInteger;
+var
+  Failed : Boolean = False;
+  n : Integer;
+begin
+  FQ1.SQL.Text := 'SELECT MAX(n) FROM t';
+  FQ1.Open;
+  try
+    n := FQ1.Fields[0].AsInteger
+  except
+    on E : Exception do
+      Failed := True
+  end;
+  FQ1.Close;
+  FT1.Rollback;
+  AssertTrue('MAX() of no rows read as integer; COALESCE may be dropped', Failed)
+end;
+
+procedure TSqliteTransactionsTest.CoalescedMaxOfNothingIsZero;
+begin
+  FQ1.SQL.Text := 'SELECT COALESCE(MAX(n),0) FROM t';
+  FQ1.Open;
+  AssertEquals(0, FQ1.Fields[0].AsInteger);
+  FQ1.Close;
+  FCon.ExecNoTransaction('INSERT INTO t VALUES (7)');
+  FQ1.Open;
+  AssertEquals(7, FQ1.Fields[0].AsInteger);
+  FQ1.Close;
+  FT1.Rollback
 end;
 
 initialization

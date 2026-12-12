@@ -886,13 +886,13 @@ end;
 
 function TdmSqlQso.SqlIotaCfm(const Iota : String) : String;
 begin
-  Result := 'SELECT MAX(id_cqrlog_main) FROM cqrlog_main WHERE iota = ' + QuotedStr(Iota) +
+  Result := 'SELECT COALESCE(MAX(id_cqrlog_main),0) FROM cqrlog_main WHERE iota = ' + QuotedStr(Iota) +
             ' AND QSL_R = ' + QuotedStr('Q')
 end;
 
 function TdmSqlQso.SqlIotaWorked(const Iota : String) : String;
 begin
-  Result := 'SELECT MAX(id_cqrlog_main) FROM cqrlog_main WHERE iota = ' +
+  Result := 'SELECT COALESCE(MAX(id_cqrlog_main),0) FROM cqrlog_main WHERE iota = ' +
             QuotedStr(Iota)
 end;
 

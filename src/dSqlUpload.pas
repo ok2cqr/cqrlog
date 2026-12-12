@@ -74,7 +74,7 @@ end;
 
 function TdmSqlUpload.SqlLastLogChangeId : String;
 begin
-  Result := 'select max(id) from log_changes'
+  Result := 'select coalesce(max(id),0) from log_changes'
 end;
 
 function TdmSqlUpload.SqlDeleteLogChangesBefore(const Id : Integer) : String;
