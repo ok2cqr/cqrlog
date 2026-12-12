@@ -208,7 +208,9 @@ begin
   Writeln(f, 'echo Done! > /tmp/cqrBashDone');
   Writeln(f, 'exit $status');
   closeFile(f);
-  dmUtils.ExecuteCommand('chmod a+rwx ' + UsrHome + 'create_cqr_user.sh');
+  //owner only: the script holds the password and the first one runs under sudo,
+  //anyone able to change it would run commands as root
+  dmUtils.ExecuteCommand('chmod 700 ' + UsrHome + 'create_cqr_user.sh');
 end;
 
 procedure TfrmDbSqlSel.MakeScript2;   //"backup_all_cqr.sh"
@@ -222,6 +224,8 @@ begin
   rewrite(f);
   Writeln(f, '#!/bin/bash');
   Writeln(f);
+  //the dumps in /tmp hold the whole log: readable by the owner only
+  Writeln(f, 'umask 077');
   Writeln(f, 'stamp=$(date +_%Y%m%d-%H%M)');
   Writeln(f, 'echo -e "\nStarted$stamp"');
   Writeln(f, 'echo -e "Creating common backup of all CQRLOG logs in database to /tmp/allcqrlogs$stamp.sql"');
@@ -233,12 +237,13 @@ begin
   Writeln(f, 'echo -e "Creating separate backups of each CQRLOG logXXX in database to /tmp/cqrlogXXX$stamp.sql(s)\n"');
   Writeln(f, 'mysql -u' + user + ' -p' + pass + ' -B -N -h' + ip + ' -P' + port +
              ' -e " show databases like ' + #$27 + 'cqr%' + #$27 + '" |\');
+  //mktemp instead of a fixed /tmp name another user could create first
+  Writeln(f, 'sepsql=$(mktemp) || exit 1');
   Writeln(f, 'xargs -d\ | while read line; do if [[ $line != "" ]];then\');
   Writeln(f, ' echo "mysqldump -q -h' + ip + ' -P' + port + ' -u' +
-              user + ' -p' + pass + ' $line > /tmp/$line$stamp.sql";fi;done > /tmp/sepsql.sh');
-  Writeln(f, 'chmod a+x /tmp/sepsql.sh');
-  Writeln(f, '/tmp/sepsql.sh');
-  Writeln(f, 'rm /tmp/sepsql.sh');
+              user + ' -p' + pass + ' $line > /tmp/$line$stamp.sql";fi;done > "$sepsql"');
+  Writeln(f, 'bash "$sepsql"');
+  Writeln(f, 'rm -f "$sepsql"');
 
 
   Writeln(f, 'echo -e "\nDone!\nCopy backup files to your safe place.\n'+
@@ -251,7 +256,8 @@ begin
              ' cqrlog001 < /tmp/cqrlog001$stamp.sql"');
   Writeln(f, 'echo -e "\nBe sure that both log numbers used in line are equal"');
   closeFile(f);
-  dmUtils.ExecuteCommand('chmod a+rwx ' + UsrHome + 'backup_all_cqr.sh');
+  //owner only: the script holds the password
+  dmUtils.ExecuteCommand('chmod 700 ' + UsrHome + 'backup_all_cqr.sh');
 end;
 
 procedure TfrmDbSqlSel.ExecuteScript;
