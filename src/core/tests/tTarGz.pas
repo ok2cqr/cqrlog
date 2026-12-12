@@ -62,6 +62,8 @@ begin
   Src := TStringList.Create;
   try
     Src.Text := cContent;
+    //byte for byte the content above: on Windows a TStringList writes CRLF
+    Src.LineBreak := #10;
     Src.SaveToFile(fDir + 'log.adi')
   finally
     Src.Free

@@ -7278,13 +7278,16 @@ begin
 end;
 
 procedure TfrmNewQSO.ChangeCallBookCaption;
+var
+  cb : String;
 begin
-  if cqrini.ReadBool('Callbook','HamQTH',True) then
-    lblCallbookInformation.Caption := 'Callbook (HamQTH.com):';
-  if cqrini.ReadBool('Callbook','QRZ',True) then
-    lblCallbookInformation.Caption := 'Callbook (qrz.com):';
-  if cqrini.ReadBool('Callbook','QRZCQ',True) then
-    lblCallbookInformation.Caption := 'Callbook (qrzCQ.com):';
+  cb := dmUtils.SelectedCallbook;
+  if cb = 'QRZ' then
+    lblCallbookInformation.Caption := 'Callbook (qrz.com):'
+  else if cb = 'QRZCQ' then
+    lblCallbookInformation.Caption := 'Callbook (qrzCQ.com):'
+  else
+    lblCallbookInformation.Caption := 'Callbook (HamQTH.com):'
 end;
 
 procedure TfrmNewQSO.CalculateLocalSunRiseSunSet;

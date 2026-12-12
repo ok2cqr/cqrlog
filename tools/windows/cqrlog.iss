@@ -61,6 +61,7 @@ Type: filesandordirs; Name: "{app}\share\cqrlog"
 [Files]
 Source: "{#StageDir}\bin\*"; DestDir: "{app}\bin"; Flags: ignoreversion
 Source: "{#StageDir}\share\*"; DestDir: "{app}\share"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#StageDir}\lib\*"; DestDir: "{app}\lib"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "{#StageDir}\licenses\*"; DestDir: "{app}\licenses"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "{#StageDir}\COPYING.txt"; DestDir: "{app}"; Flags: ignoreversion
 

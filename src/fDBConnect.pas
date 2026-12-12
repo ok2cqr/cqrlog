@@ -93,7 +93,7 @@ var
 implementation
 {$R *.lfm}
 
-uses dData, dUtils, fNewLog, {$IFNDEF WINDOWS}fDbSqlSel,{$ENDIF} dSqlSchema, uSqlDialect, fCopyToSqlite;
+uses dData, dUtils, fNewLog, fDbSqlSel, dSqlSchema, uSqlDialect, fCopyToSqlite;
 
 { TfrmDBConnect }
 
@@ -163,7 +163,8 @@ var
 begin
   ini := TIniFile.Create(GetAppConfigDir(False)+'cqrlog_login.cfg');
   try
-    if ini.ReadBool('Login','SaveTolocal',True) then
+    //Windows: no MySQL in the user folder, only a server to connect to
+    if ini.ReadBool('Login','SaveTolocal',{$IFDEF WINDOWS}False{$ELSE}True{$ENDIF}) then
     begin
       edtServer.Text         := '127.0.0.1';
       edtPort.Text           := '64000';
@@ -579,6 +580,14 @@ begin
   end;
 
   LoadLogin;
+  {$IFDEF WINDOWS}
+  chkSaveToLocal.Visible := False;
+  {$ENDIF}
+  //the first-run answer is taken over in tmrAutoConnectTimer; LoadLogin
+  //starts the timer only for the local server (the default on Linux) or
+  //with auto connect, a new remote login on Windows has neither
+  if AskForDB and not OpenFromMenu then
+    tmrAutoConnect.Enabled := True;
   if OpenFromMenu then
   begin
     UpdateGridFields;
@@ -690,8 +699,7 @@ var
 begin
   tmrAutoConnect.Enabled := False;
 
-  //the first-run question is about MySQL (none on Windows: SQLite only)
-  {$IFNDEF WINDOWS}
+  //the first-run question is about MySQL
   if AskForDB and (DbBackend = dbMySQL) then
   begin
     //a new installation answered it already, before the connections were
@@ -734,7 +742,6 @@ begin
       FreeAndNil(frmDbSqlSel);
 
   end;
-  {$ENDIF}
   if (not OpenFromMenu) and Connect then
                                         btnConnect.Click;
   if btnOpenLog.Enabled then
