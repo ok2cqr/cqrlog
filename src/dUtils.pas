@@ -379,7 +379,7 @@ implementation
 { TdmUtils }
 uses dData, dDXCC, fEnterFreq, fTRXControl, uMyini, fNewQSO, uVersion, fContest, dSqlRef, dSqlStat, uHamQTHApi, uQRZApi,
   uCommandLine, LCLIntf, uUrlEncode, uHttpProxy,
-  uCWMacros, uSqlDialect{$IFDEF WINDOWS}, uWinComPorts{$ENDIF};
+  uCWMacros, uSqlDialect, uCtyVersion{$IFDEF WINDOWS}, uWinComPorts{$ENDIF};
 
 function TdmUtils.LetterFromMode(mode: string): string;
 begin
@@ -2248,24 +2248,12 @@ begin
 end;
 
 function TdmUtils.GetLastUpgradeDate: TDateTime;
-var
-  older: longint = 0;
-  dir: string;
 begin
-  dir := dmData.HomeDir + 'ctyfiles' + PathDelim;
-  if FileAge(dir + 'AreaOK1RR.tbl') > FileAge(dir + 'CallResolution.tbl') then
-    older := FileAge(dir + 'AreaOK1RR.tbl')
-  else
-    older := FileAge(dir + 'CallResolution.tbl');
-  if older < FileAge(dir + 'Country.tab') then
-    older := FileAge(dir + 'Country.tab');
-  if older < FileAge(dir + 'prop_mode.tab') then
-    older := FileAge(dir + 'prop_mode.tab');
-  if older < FileAge(dir + 'sat_name.tab') then
-    older := FileAge(dir + 'sat_name.tab');
-  if older < FileAge(dir + 'ContestName.tab') then
-    older := FileAge(dir + 'ContestName.tab');
-  Result := FileDateToDateTime(older) + 1;
+  //the date the set itself carries; file timestamps only say when git or the
+  //package install wrote the files. Without ver.dat the set's date is unknown,
+  //so the current one is offered once and brings its ver.dat along.
+  if not ReadCtyVersion(dmData.HomeDir + 'ctyfiles' + PathDelim + CTY_VERSION_FILE, Result) then
+    Result := EncodeDate(2000, 01, 01)
 end;
 
 function TdmUtils.GetLastQSLUpgradeDate: TDateTime;

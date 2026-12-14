@@ -37,6 +37,7 @@ make appimage-qt5                      # AppImage, Qt5 (what CI publishes)
 make flatpak                           # single-file flatpak bundle, Qt6
 make dmg / test-dmg                    # macOS DMG (test-dmg skips notarization)
 make dmg-upload                        # upload the DMG to release v<version> and rebuild cqrlog.ok2cqr.com
+make update-ctyfiles                   # refresh ctyfiles/ from the published country file set (before a release)
 ```
 
 The compiled binary is output to `src/cqrlog`.
@@ -108,7 +109,7 @@ All source is in `src/`. Files follow a naming convention by prefix:
 
 ### Data Files
 
-- **`ctyfiles/`** — Country resolution tables (Country.tab, Exceptions.tab, CallResolution.tbl, MASTER.SCP, etc.)
+- **`ctyfiles/`** — Country resolution tables (Country.tab, Exceptions.tab, CallResolution.tbl, MASTER.SCP, etc.), published from the `cqrlog-cnty-files` repo. `ctyfiles/ver.dat` is the date of the set: the startup update check compares it (`uCtyVersion`, `GetLastUpgradeDate`) with the published `ver.dat`, never file mtimes, which git and package installs reset. Stored byte for byte (`.gitattributes`: `-text`)
 - **`members/`** — Club membership data files
 - **`xplanet/`** — Xplanet overlay data for grayline map
 - **`zipcodes/`** — ZIP code to locator mapping data

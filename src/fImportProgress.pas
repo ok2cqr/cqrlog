@@ -24,6 +24,7 @@ const
   C_EErrorFile ='errors_eQSL.adi';
   C_LErrorFile ='errors_LoTW.adi';
   C_CTY_DOWNLOAD_URL = 'https://ok2cqr.github.io/cqrlog-cnty-files/cqrlog-cty.tar.gz';
+  C_CTY_VERSION_URL  = 'https://ok2cqr.github.io/cqrlog-cnty-files/ver.dat';
 
 type
   TImportProgressType = (imptRegenerateDXCC, imptImportDXCCTables, imptDownloadDXCCData, imptImportLoTWAdif,
@@ -96,7 +97,7 @@ implementation
 { TfrmImportProgress }
 
 uses dData, dUtils, fImportTest, dDXCC, uMyini, dLogUpload, dMembership, dSatellite, fAdifImport,
-     uInternalConnection, uDbUtils, dSqlImpExp, dSqlRef, dSqlQso, uHttpProxy;
+     uInternalConnection, uDbUtils, dSqlImpExp, dSqlRef, dSqlQso, uHttpProxy, uCtyVersion;
 
 type
   //One parsed LoTW/eQSL QSO record, buffered so a whole batch can be matched against
@@ -559,6 +560,28 @@ begin
   Close
 end;
 
+//Archives published before ver.dat became one of their members leave it out;
+//without it the next start would offer the same set again.
+procedure SaveCtyVersion(const Dir : String);
+var
+  data : String = '';
+  d    : TDateTime;
+  s    : String;
+  f    : TFileStream;
+begin
+  if ReadCtyVersion(Dir + CTY_VERSION_FILE, d) then
+    exit;
+  if not (dmUtils.GetDataFromHttp(C_CTY_VERSION_URL, data) and ParseCtyVersion(data, d)) then
+    exit;
+  s := FormatDateTime('yyyy"-"mm"-"dd', d);
+  f := TFileStream.Create(Dir + CTY_VERSION_FILE, fmCreate);
+  try
+    f.WriteBuffer(s[1], Length(s))
+  finally
+    f.Free
+  end
+end;
+
 procedure TfrmImportProgress.DownloadDXCCData;
 var
   HTTP   : THTTPSend;
@@ -567,6 +590,8 @@ begin
   FileName := dmData.HomeDir+'ctyfiles/cqrlog-cty.tar.gz';
   if FileExists(FileName) then
     DeleteFile(FileName);
+  //the old date must not outlive the old set
+  DeleteFile(dmData.HomeDir+'ctyfiles'+PathDelim+CTY_VERSION_FILE);
   http   := THTTPSend.Create;
   m      := TFileStream.Create(FileName,fmCreate);
   try
@@ -580,6 +605,7 @@ begin
       if dmUtils.UnTarFiles(FileName,ExtractFilePath(FileName)) then
       begin
         Directory := ExtractFilePath(FileName);
+        SaveCtyVersion(Directory);
         ImportDXCCTables
       end;
     end;

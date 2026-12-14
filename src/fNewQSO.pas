@@ -29,7 +29,6 @@ const
   cOperator ='Operator (ALT+O): ';
   cQSLMgrVersionCheckUrl = 'https://www.ok2cqr.com/linux/cqrlog/qslmgr/ver.dat';
   cDOKVersionCheckUrl = 'https://www.df2et.de/cqrlog/ver.dat';
-  cCntyVersionCheckUrl = 'https://ok2cqr.github.io/cqrlog-cnty-files/ver.dat';
 
 type
   TRemoteModeType = (rmtFldigi, rmtWsjt, rmtADIF);
@@ -858,7 +857,7 @@ uses uSqlDialect, dUtils, fChangeLocator, fChangeOperator, dDXCC, dDXCluster, dD
      fQSLViewer, fCWKeys, uMyIni, fDBConnect, fAbout, uVersion, fChangelog,
      fBigSquareStat, fSCP, fRotControl, fLogUploadStatus, fRbnMonitor, fRbnControl, fException, fCommentToCall,
      fRemind, fContest, fXfldigi, dMembership, dSatellite, dSqlUserData, fCountyStat,
-     fBandMapGfx, uSpotStore, uBandMapStore, uBandMapLayout, fNewVersion;
+     fBandMapGfx, uSpotStore, uBandMapStore, uBandMapLayout, fNewVersion, uCtyVersion;
 
 
 
@@ -888,11 +887,10 @@ var
   FileDate : TDateTime;
 begin
   FreeOnTerminate := True;
-  if dmUtils.GetDataFromHttp(cCntyVersionCheckUrl, data) then
+  if dmUtils.GetDataFromHttp(C_CTY_VERSION_URL, data) then
   begin
-    if (pos('NOT FOUND',upcase(data))=0) then
+    if ParseCtyVersion(data, FileDate) then
      begin
-      FileDate := dmUtils.MyStrToDate(data);
       if FileDate > dmUtils.GetLastUpgradeDate then
           Synchronize(@frmNewQSO.SynDXCCTab)
      end

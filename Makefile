@@ -33,7 +33,7 @@ CQR_BUILD := $(shell git rev-list --count HEAD 2>/dev/null || echo $(CQR_BUILD_F
          appimage appimage-qt5 docker-image docker docker-build docker-install \
          docker-appimage docker-appimage-qt5 docker-deb docker-deb-src rpm docker-rpm \
          install_macos sign_macos dmg_create dmg dmg-upload test-dmg flatpak docker-flatpak \
-         lint-lfm
+         lint-lfm update-ctyfiles
 
 cqrlog: src/cqrlog.lpi
 	$(LAZBUILD) --ws=$(WS) src/cqrlog.lpi
@@ -495,6 +495,27 @@ test: ## Run the unit tests (shared core, RBN receive path, DXCC parser, lfm lay
 	$(MAKE) -C src/rbn test FPC=$(FPC)
 	$(MAKE) -C src/dxcc-parser test FPC=$(FPC)
 	cd tools && python3 -m unittest -q test_lfm_layout
+
+# The country file set CQRLOG ships is what a fresh install starts with; refresh
+# it before a release. ctyfiles/ver.dat is the date of the set and what the
+# program compares with the published one (file timestamps do not survive git
+# or a package install). qslmgr.csv is not part of the set and stays as it is.
+CTY_URL ?= https://ok2cqr.github.io/cqrlog-cnty-files
+CTY_TMP  = cty-update.tmp
+
+update-ctyfiles: ## Refresh ctyfiles/ from the published country file set (before a release)
+	rm -rf $(CTY_TMP)
+	mkdir -p $(CTY_TMP)/set
+	curl -fsSL -o $(CTY_TMP)/cqrlog-cty.tar.gz $(CTY_URL)/cqrlog-cty.tar.gz
+	curl -fsSL -o $(CTY_TMP)/ver.dat $(CTY_URL)/ver.dat
+	tar -xzf $(CTY_TMP)/cqrlog-cty.tar.gz -C $(CTY_TMP)/set
+	@# sets published before ver.dat was one of their members
+	test -f $(CTY_TMP)/set/ver.dat || cp $(CTY_TMP)/ver.dat $(CTY_TMP)/set/ver.dat
+	grep -Eqx '[0-9]{4}-[0-9]{2}-[0-9]{2}' $(CTY_TMP)/set/ver.dat
+	test -s $(CTY_TMP)/set/Country.tab
+	cp $(CTY_TMP)/set/* ctyfiles/
+	rm -rf $(CTY_TMP)
+	@echo "ctyfiles/ now holds the set of $$(cat ctyfiles/ver.dat)"
 
 help: ## List the make options available
 	@grep -E '^[a-zA-Z0-9_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "\033[36m%-30s\033[0m %s\n", $$1, $$2}'

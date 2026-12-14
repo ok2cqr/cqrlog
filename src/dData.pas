@@ -399,7 +399,7 @@ implementation
 
 uses dUtils, dDXCC, fMain, fWorking, fImportProgress, fNewQSO, dDXCluster, uMyIni,
      fTRXControl, fRotControl, uVersion, dLogUpload, fDbError, fLogUploadStatus, dMembership, dSqlUserData, dSqlUpload, dSqlQsl, dSqlRef, dSqlStat, dSqlImpExp, dSqlQso, dSqlSchema, uDebugLog,
-     uDbUtils, fDbSqlSel, uMySqlClient{$IFDEF UNIX}, BaseUnix{$ENDIF};
+     uDbUtils, fDbSqlSel, uMySqlClient, uCtyVersion{$IFDEF UNIX}, BaseUnix{$ENDIF};
 
 procedure TdmData.CheckForDatabases;
 var
@@ -1474,7 +1474,8 @@ begin
     CopyFile(s+'Ambiguous.tbl',d+'Ambiguous.tbl',True);
     CopyFile(s+'Exceptions.tab',d+'Exceptions.tab',True);
     CopyFile(s+'iota.tbl',d+'iota.tbl',True);
-    CopyFile(s+'qslmgr.csv',d+'qslmgr.csv',True)
+    CopyFile(s+'qslmgr.csv',d+'qslmgr.csv',True);
+    CopyFile(s+CTY_VERSION_FILE,d+CTY_VERSION_FILE,True)
   end;
 
   //us states

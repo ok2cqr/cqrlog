@@ -1,0 +1,3 @@
+# The country file set is stored byte for byte as published (CRLF in
+# MASTER.SCP, lotw1.txt and others); ctyfiles/ver.dat says which set it is.
+ctyfiles/** -text
