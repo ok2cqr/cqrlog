@@ -5,14 +5,14 @@ The country file set for CQRLOG is distributed in a tar.gz archive with an
 unique name, ie. cqrlog-cty120812.tar.gz. The number (here 120812) denotes
 version number which is the same as the release date.
 
-Contents of the country file set (14 files):
+Contents of the country file set (15 files):
 
 AreaOK1RR.tbl (a file containing call areas, provinces, districts etc.)
 CallResolution.tbl (a file containing call exceptions)
 Country.tab (the main country list)
 CountryDel.tab (a list of deleted countries)
 iota.tbl (the IOTA list)
-Exceptions.tbl (a list of two-character appendices which should be ignored,
+Exceptions.tab (a list of two-character appendices which should be ignored,
      ie. DL1ABC/LH is still Germany, not Norway)
 Ambiguous.tbl (a list of ambiguous prefixes)
 MASTER.SCP (super check partials for the contest module)
@@ -20,6 +20,7 @@ eqsl.txt (list of eQSL AG users)
 lotw1.txt (list of LoTW users)
 sat_name.tab (satellite names list)
 prop_mode.tab (list of supported propagation modes)
+ContestName.tab (ADIF contest id to human readable name)
 us_states.tab (US states list)
 README (this file)
 
@@ -40,6 +41,47 @@ the update cycle, CQRLOG should then run as usual.
 
 The geographic coordinates using the WGS 84 (World Geodetic System). A Decimal
 Notation is used, NOT (!!!) minutes/seconds!
+
+
+How this archive was assembled
+==============================
+
+This archive is NOT the original OK1RR distribution. It is built by
+
+    https://github.com/ok2cqr/cqrlog-cnty-files
+
+Eleven files are Martin OK1RR's, redistributed byte for byte. Three are
+refetched from their live sources every time the archive is built:
+
+  lotw1.txt    https://lotw.arrl.org/lotw-user-activity.csv
+               (first column of each row, CRLF line endings)
+
+  eqsl.txt     https://www.eqsl.cc/qslcard/DownloadedFiles/AGMemberList.txt
+               (verbatim, including its header line)
+
+  MASTER.SCP   https://www.supercheckpartial.com/downloads/MASTER.SCP
+               (verbatim)
+
+Fetched 2026-12-14.
+
+Two differences from the original set you should know about:
+
+  * MASTER.SCP here is the SuperCheckPartial database (roughly 50 000 calls),
+    NOT the hand-curated FOC/CWops/HSC "active on CW" list (roughly 5 700
+    calls) that OK1RR's own archives carry. The two overlap by only about
+    2 900 calls. If you relied on the CW list, keep your existing copy.
+
+  * ContestName.tab is included here. It is part of the CQRLOG data set but
+    OK1RR does not ship it inside the tarball.
+
+All files unpack with mode 0644 and carry the version date as their timestamp.
+The original archive shipped most files 0755, which is a nuisance for plain
+data files.
+
+The country tables are Martin OK1RR's work (martin@ok1rr.com), redistributed
+with credit as CQRLOG has always redistributed them. Corrections to the DATA
+belong upstream with him, not with the repository above.
+
 
 NOTES:
 =====
@@ -88,9 +130,6 @@ properly.
 NEW LOG FILE - you can create a new log file where you can import ADIF format
 QSO data. If you do this, import the most fresh country files set BEFORE any
 ADIF QSO data import!
-
-The best way is to erase all files in the /ctyfiles folder and copy the 8 files
-from your new archive.
 
 *********************************************************************
 * If you update your contry files or upgrade the CQRLOG version,    *
