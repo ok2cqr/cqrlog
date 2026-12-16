@@ -855,7 +855,7 @@ begin
                            'QSO(s) are stored to '+dmData.UsrHomeDir + ErrorFile +
                            LineEnding+LineEnding+'Do you want to show the file?'),
                            'Question ....',mb_YesNo+mb_IconQuestion)=idYes then
-    frmAdifImport.OpenInTextEditor(dmData.UsrHomeDir + ErrorFile)
+    dmUtils.OpenTextFile(dmData.UsrHomeDir + ErrorFile)
 end;
 
 procedure TQslImportThread.SyncDisableOnlineLog;
@@ -1151,7 +1151,7 @@ begin
                            'Your LoTW username/password could be wrong or LoTW server is down.'+LineEnding+LineEnding+
                            'Do you want to show the file?',
                            'Error ...',mb_YesNo+mb_IconQuestion) = idYes then
-    frmAdifImport.OpenInTextEditor(FForm.FileName)
+    dmUtils.OpenTextFile(FForm.FileName)
 end;
 
 function TLoTWImportThread.DownloadReport : Boolean;

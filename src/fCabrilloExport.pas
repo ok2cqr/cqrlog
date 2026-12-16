@@ -109,7 +109,6 @@ type
     function CabrilloPower(power: integer): String;
     procedure saveCabLay(filename:string);
     procedure loadCabLay(filename:string);
-    procedure ViewFile(f:string);
   public
     { public declarations }
   end;
@@ -164,22 +163,6 @@ begin
   btnResultFile.Visible:=False;
 end;
 
-procedure TfrmCabrilloExport.ViewFile(f:string);
-var
-  prg: string;
-begin
-  try
-    prg := cqrini.ReadString('ExtView', dmUtils.PlatformKey('txt'), '');
-    if prg<>'' then
-      dmUtils.RunProgram(prg, [f])
-     else //no viewer set: the application the system opens text files with
-       dmUtils.OpenWithDesktop(f);
-  finally
-   //done
-  end;
-
-end;
-
 //QSOs left out of the export, with the reason
 function CabrilloRejectLog : String;
 begin
@@ -190,7 +173,7 @@ procedure TfrmCabrilloExport.lblCabErrorClick(Sender: TObject);
 begin
   if  lblCabError.Font.Color = clRed then
     Begin
-      ViewFile(CabrilloRejectLog);
+      dmUtils.OpenTextFile(CabrilloRejectLog);
     end;
 end;
 
@@ -346,7 +329,7 @@ end;
 
 procedure TfrmCabrilloExport.btnResultFileClick(Sender: TObject);
 Begin
-  ViewFile(edtCabFileName.Text);
+  dmUtils.OpenTextFile(edtCabFileName.Text);
 end;
 
 procedure TfrmCabrilloExport.cmbCabContestNameChange(Sender: TObject);

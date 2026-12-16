@@ -196,7 +196,6 @@ type
     { private declarations }
   public
     function getNextAdifTag(var vstup,prik,data:string):boolean;
-    procedure OpenInTextEditor(OtF:String);
     { public declarations }
   end; 
 
@@ -1145,26 +1144,11 @@ procedure TfrmAdifImport.lblErrorLogClick(Sender: TObject);
 Begin
    popErrFile.Popup;
 end;
-procedure TfrmAdifImport.OpenInTextEditor(OtF:String);
-//open in text editor
-var
-  prg: string;
-begin
-  try
-    prg := cqrini.ReadString('ExtView', dmUtils.PlatformKey('txt'), '');
-    if prg<>'' then
-      dmUtils.RunProgram(prg, [OtF])
-     else //no viewer set: the application the system opens text files with
-       dmUtils.OpenWithDesktop(OtF);
-  finally
-   //done
-  end;
-end;
 
 procedure TfrmAdifImport.mnueditClick(Sender: TObject);
 begin
   popErrFile.Close;
-  OpenInTextEditor(lblErrorLog.Caption);
+  dmUtils.OpenTextFile(lblErrorLog.Caption);
 end;
 
 procedure TfrmAdifImport.mnuImportClick(Sender: TObject);

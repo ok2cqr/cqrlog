@@ -257,6 +257,9 @@ type
     procedure AddBandsToStatGrid(g:TStringGrid);
     procedure ShowStatistic(ref_adif:Word; var old_stat_adif:Word; g:TStringGrid; call:String='');
     procedure OpenWithDesktop(const Target : String);
+    //A text file in a text editor, whatever its extension: the one from
+    //Preferences, otherwise the system's
+    procedure OpenTextFile(const FileName : String);
     //Executable and parameters from a command line of the settings; a path
     //with spaces stays whole, ExtraArgs (file names) are never split.
     //OnHost: a host tool (tqsl, xplanet) run through flatpak-spawn in Flatpak.
@@ -3135,6 +3138,67 @@ begin
     OpenURL(Target)
   else
     OpenDocument(Target)
+end;
+
+//Not OpenWithDesktop: the desktop picks the application by the extension. For
+//.adi there is often none, or it is another log that would import the file
+//with the wrong QSOs, and .cbr (Cabrillo) is a comic book on Linux.
+procedure TdmUtils.OpenTextFile(const FileName : String);
+{$IF NOT DEFINED(DARWIN) AND NOT DEFINED(WINDOWS)}
+const
+  //the desktop's editor of plain text; the list is for desktops without gtk-launch
+  cOpenScript = 'd=$(xdg-mime query default text/plain 2>/dev/null); '+
+    '[ -n "$d" ] && gtk-launch "$d" "$1" 2>/dev/null && exit 0; '+
+    'for e in gnome-text-editor kate kwrite mousepad xed pluma gedit featherpad; do '+
+    'command -v $e >/dev/null && { $e "$1" >/dev/null 2>&1 & exit 0; }; done; exit 1';
+{$ENDIF}
+var
+  AProcess : TProcess;
+  Viewer   : String = '';
+  Started  : Boolean = False;
+begin
+  if not FileExists(FileName) then
+  begin
+    MessageDlg('File not found:' + LineEnding + FileName, mtError, [mbOK], 0);
+    exit
+  end;
+  if cqrini <> nil then //nil when the database did not start
+    Viewer := Trim(cqrini.ReadString('ExtView', PlatformKey('txt'), ''));
+  AProcess := TProcess.Create(nil);
+  try
+    try
+      if Viewer <> '' then
+        Started := PrepareProcess(AProcess, Viewer, [FileName])
+      else begin
+        {$IF DEFINED(DARWIN)}
+        AProcess.Options := [poWaitOnExit]; //open ends at once
+        Started := PrepareProcess(AProcess, 'open', ['-t', FileName]);
+        {$ELSEIF DEFINED(WINDOWS)}
+        Started := PrepareProcess(AProcess, 'notepad.exe', [FileName]);
+        {$ELSE}
+        AProcess.Options := [poWaitOnExit]; //so does the script
+        Started := PrepareProcess(AProcess, 'sh', ['-c', cOpenScript, 'sh', FileName], True);
+        {$ENDIF}
+      end;
+      if Started then
+      begin
+        AProcess.Execute;
+        if poWaitOnExit in AProcess.Options then
+          Started := AProcess.ExitStatus = 0
+      end
+    except
+      on E : Exception do
+      begin
+        if dmData.DebugLevel>=1 then Writeln('OpenTextFile: ', E.Message);
+        Started := False
+      end
+    end
+  finally
+    AProcess.Free
+  end;
+  if not Started then
+    MessageDlg('Cannot open the file in a text editor:' + LineEnding + FileName + LineEnding + LineEnding +
+               'Choose the program for text files in Preferences -> External viewers.', mtError, [mbOK], 0)
 end;
 
 {$IFDEF WINDOWS}

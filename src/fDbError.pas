@@ -44,7 +44,7 @@ uses dUtils, dData;
 
 procedure TfrmDbError.btnOpenErrFileClick(Sender : TObject);
 begin
-  dmUtils.OpenWithDesktop(dmData.DataDir + 'mysql.err')
+  dmUtils.OpenTextFile(dmData.DataDir + 'mysql.err')
 end;
 
 //Without this the user does not know which binary was run. When it did not run

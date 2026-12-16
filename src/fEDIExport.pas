@@ -153,18 +153,8 @@ begin
 end;
 
 procedure TfrmEDIExport.btnResultFileClick(Sender: TObject);
-var
-  prg: string;
 begin
-  try
-    prg := cqrini.ReadString('ExtView', dmUtils.PlatformKey('txt'), '');
-    if prg<>'' then
-      dmUtils.RunProgram(prg, [edtFileName.Text])
-     else //no viewer set: the application the system opens text files with
-       dmUtils.OpenWithDesktop(edtFileName.Text);
-  finally
-   //done
-  end;
+  dmUtils.OpenTextFile(edtFileName.Text)
 end;
 
 procedure TfrmEDIExport.btnExportClick(Sender: TObject);
