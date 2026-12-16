@@ -684,6 +684,7 @@ type
     procedure CheckAttachment;
     procedure CheckQSLImage;
     procedure ShowCountryInfo;
+    procedure ShowZoneDetails;
     procedure InsertNameQTH;
     procedure LoadSettings;
     procedure SaveSettings;
@@ -1180,6 +1181,17 @@ begin
   if pos('NEW M',Uppercase(lblCountryInfo.Caption))>0 then
   lblCountryInfo.Font.Color:=cqrini.ReadInteger('DXCluster','NewMode',clWindowText);
   lblCountryInfo.Refresh;
+end;
+
+//setting edtWAZ/edtITU from code does not fire their OnExit, so the QSO details
+//window has to be told about the new zones
+procedure TfrmNewQSO.ShowZoneDetails;
+begin
+  if (edtCall.Text = '') then
+    exit;
+  frmQSODetails.freq := cmbFreq.Text;
+  frmQSODetails.waz  := edtWAZ.Text;
+  frmQSODetails.itu  := edtITU.Text
 end;
 
 procedure TfrmNewQSO.ShowDXCCInfo(ref_adif : Word = 0);
@@ -3806,6 +3818,7 @@ begin
   begin
     ShowDXCCInfo;
     ShowCountryInfo;
+    ShowZoneDetails;
   end;
   CheckCallsignClub;
   CheckQTHClub;
@@ -4372,6 +4385,7 @@ begin
 
       lblHisTime.Caption := dmUtils.HisDateTime(edtDXCCRef.Text);
       ShowCountryInfo;
+      ShowZoneDetails;
       dmUtils.ShowStatistic(q.FieldByName('ADIF').AsInteger,old_stat_adif,sgrdStatistic);
       if dmData.GetIOTAForDXCC(edtCall.Text, lblDXCC.Caption, cmbIOTA, dmUtils.MyStrToDate(edtDate.Text)) then
         lblIOTA.Font.Color := clRed
@@ -6170,6 +6184,7 @@ procedure TfrmNewQSO.edtStateExit(Sender: TObject);
 begin
   ShowDXCCInfo();
   ShowCountryInfo;
+  ShowZoneDetails;
   dmUtils.ShowStatistic(adif,old_stat_adif,sgrdStatistic);
   CalculateDistanceEtc;
   if (( frmGrayline.Showing ) and (edtCall.Text<>'')) then
@@ -6957,7 +6972,9 @@ begin
 
   end;
   if edtState.Text<>'' then
-    edtStateExit(nil);
+    edtStateExit(nil)
+  else
+    ShowZoneDetails;
   CheckAwardClub;
   CheckQTHClub;
   CheckCountyClub;
