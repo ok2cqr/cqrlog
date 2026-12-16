@@ -147,6 +147,7 @@ type
   private
     LocalDbg     : Boolean;
     AbortImport : boolean;
+    FImporting  : Boolean;
     ERR_FILE : String;
     Do_Err_Import : Boolean;
     CutErrText : String;
@@ -165,6 +166,7 @@ type
     FQsoKeys      : TFPHashList; //qsodate|time_on|callsign|band|mode of the log and the import
     FProfiles     : TStringList; //APP_CQRLOG_PROFILE text=profile nr in this log
     FInsertReady  : Boolean;
+    procedure RunImport;
     function ValidateFilter: boolean;
     function LoadAdifText(const FileName : String; out Note : String) : String;
     function QsoKey(const QsoDate, TimeOn, Call, Band, Mode : String) : String;
@@ -646,13 +648,11 @@ begin
 
         case Qvalue of
         idNo        :begin
-                      btnImport.Enabled := True;
                       //the skipped QSO's fields leaked into the next record
                       initializeTypeVariable(d);
                       exit;
                      end;
         idCancel    :begin
-                      btnImport.Enabled := True;
                       AbortImport :=true;
                       initializeTypeVariable(d);
                       exit;
@@ -883,7 +883,38 @@ begin
   SetCodePage(RawByteString(Result), CP_UTF8, False)
 end;
 
+//The import lets the window react (ProcessMessages), so Import could be
+//clicked again and start a second one inside the first, in its transaction.
+//Close stays: it stops the import. So does the "remember" box, the question
+//about duplicates comes during the import.
 procedure TfrmAdifImport.btnImportClick(Sender: TObject);
+var
+  Locked : array of TControl;
+  WasEnabled : array of Boolean = nil;
+  i : Integer;
+begin
+  if FImporting then
+    exit;
+  Locked := [btnImport, cmbProfiles, cmbEncoding, edtRemarks, chkLotOfQSO,
+             chkNoCheckOnDuplicates, chkOverrideLocator, chkFilterDateRange,
+             pnlFilterDateRange, lblErrorLog];
+  SetLength(WasEnabled, Length(Locked));
+  FImporting := True;
+  try
+    for i := 0 to High(Locked) do
+    begin
+      WasEnabled[i] := Locked[i].Enabled;
+      Locked[i].Enabled := False
+    end;
+    RunImport
+  finally
+    for i := 0 to High(Locked) do
+      Locked[i].Enabled := WasEnabled[i];
+    FImporting := False
+  end
+end;
+
+procedure TfrmAdifImport.RunImport;
 var
   Reader : TAdifReader;
   AdifText : String;
