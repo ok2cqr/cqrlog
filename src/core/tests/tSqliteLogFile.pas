@@ -38,6 +38,8 @@ type
     function Dst(const Sql : String) : String;
     procedure BuildSource;
     procedure CopyIt(WithTriggers : Boolean);
+    procedure LogQsoElsewhere(const Table : String; Rows : Int64);
+    function Backup(const Name : String; Compress : Boolean) : String;
     function ResultFor(const Table : String) : TTableCopyResult;
   protected
     procedure SetUp; override;
@@ -58,6 +60,12 @@ type
     procedure TriggersOnlyAfterCopy;
     procedure NoTriggersWhenNotAsked;
     procedure FailedCopyLeavesNoFile;
+    procedure CopyReadsOneSnapshot;
+    procedure BackupIsCompleteLog;
+    procedure BackupReportsLostColumns;
+    procedure CompressedBackupLeavesNoTempFiles;
+    procedure FailedBackupKeepsOldOne;
+    procedure SecondCopyReplacesOlder;
   end;
 
 implementation
@@ -357,6 +365,118 @@ begin
   end;
   AssertTrue(Failed);
   AssertFalse(FileExists(NewFile('out.cqrlog')))
+end;
+
+//another computer logs a QSO while the shared tables are being copied
+procedure TSqliteLogFileTest.LogQsoElsewhere(const Table : String; Rows : Int64);
+var
+  c : TCqrSqliteConnection;
+begin
+  if Table <> 'bands' then
+    exit;
+  c := TCqrSqliteConnection.Create(nil);
+  try
+    c.DatabaseName := NewFile('log.db');
+    c.Connected := True;
+    Exec(c, ['INSERT INTO cqrlog_main (qsodate,time_on,callsign,freq,mode,band,adif) ' +
+             'VALUES (''2026-11-29'',''10:00'',''DL1ABC'',7.01,''CW'',''40M'',230)'])
+  finally
+    c.Free
+  end
+end;
+
+procedure TSqliteLogFileTest.CopyReadsOneSnapshot;
+var
+  Tr : TSQLTransaction;
+  Q : TSQLQuery;
+  c : TCqrSqliteConnection;
+begin
+  BuildSource;
+  CreateSqliteLogFile(NewFile('out.cqrlog'));
+  Tr := TSQLTransaction.Create(nil);
+  Q := TSQLQuery.Create(nil);
+  c := TCqrSqliteConnection.Create(nil);
+  try
+    c.DatabaseName := NewFile('out.cqrlog');
+    c.Connected := True;
+    Tr.DataBase := FSrc;
+    Q.DataBase := FSrc;
+    Q.Transaction := Tr;
+    //SQLite takes the snapshot per attached file at its first read (MySQL
+    //one for all), so the log is touched first
+    Q.SQL.Text := 'SELECT count(*) FROM cqrlog001.cqrlog_main';
+    Q.Open;
+    Q.Close;
+    CopyTable(FSrc, 'cqrlog_common.bands', c, 'bands', @LogQsoElsewhere, Tr);
+    AssertTrue('the transaction stays open', Tr.Active);
+    AssertEquals(2, CopyTable(FSrc, 'cqrlog001.cqrlog_main', c, 'cqrlog_main', nil, Tr).Rows);
+    Tr.Rollback
+  finally
+    Q.Free;
+    Tr.Free;
+    c.Free
+  end;
+  AssertEquals('it was logged meanwhile', '3', Query(FSrc, 'SELECT count(*) FROM cqrlog001.cqrlog_main'))
+end;
+
+function TSqliteLogFileTest.Backup(const Name : String; Compress : Boolean) : String;
+begin
+  Result := BackupLogToFile(FSrc, 'cqrlog_common', MySqlLogDbName(1), 1, NewFile(Name), True, Compress)
+end;
+
+procedure TSqliteLogFileTest.BackupIsCompleteLog;
+begin
+  BuildSource;
+  Backup('out.cqrlog', False);
+  AssertEquals('2', Dst('SELECT count(*) FROM cqrlog_main'));
+  AssertEquals('Home', Dst('SELECT log_name FROM log_list'));
+  AssertEquals('OK2CQR', Dst('SELECT qsl_via FROM qslmgr'));
+  AssertEquals('ok', Dst('PRAGMA integrity_check'))
+end;
+
+procedure TSqliteLogFileTest.BackupReportsLostColumns;
+begin
+  BuildSource;
+  AssertEquals('cqrlog_main: fork_extra', Backup('out.cqrlog', False))
+end;
+
+procedure TSqliteLogFileTest.CompressedBackupLeavesNoTempFiles;
+begin
+  BuildSource;
+  Backup('out.cqrlog.gz', True);
+  AssertTrue(FileExists(NewFile('out.cqrlog.gz')));
+  AssertFalse('snapshot', FileExists(NewFile('out.cqrlog.gz.snapshot')));
+  AssertFalse('wal', FileExists(NewFile('out.cqrlog.gz.snapshot-wal')));
+  AssertFalse('shm', FileExists(NewFile('out.cqrlog.gz.snapshot-shm')));
+  AssertFalse('part', FileExists(NewFile('out.cqrlog.gz.part')))
+end;
+
+procedure TSqliteLogFileTest.FailedBackupKeepsOldOne;
+var
+  Failed : Boolean = False;
+begin
+  BuildSource;
+  Backup('out.cqrlog', False);
+  FSrc.ExecNoTransaction('DROP TABLE cqrlog001.notes');
+  try
+    Backup('out.cqrlog', False)
+  except
+    Failed := True
+  end;
+  AssertTrue(Failed);
+  AssertEquals('2', Dst('SELECT count(*) FROM cqrlog_main'));
+  AssertFalse(FileExists(NewFile('out.cqrlog.snapshot')));
+  AssertFalse(FileExists(NewFile('out.cqrlog.part')))
+end;
+
+procedure TSqliteLogFileTest.SecondCopyReplacesOlder;
+begin
+  BuildSource;
+  CreateSqliteLogFile(NewFile('out.cqrlog'));
+  Backup('first.cqrlog', False);
+  CopyBackupFile(NewFile('first.cqrlog'), NewFile('out.cqrlog'));
+  AssertEquals('2', Dst('SELECT count(*) FROM cqrlog_main'));
+  AssertFalse(FileExists(NewFile('out.cqrlog.part')))
 end;
 
 initialization

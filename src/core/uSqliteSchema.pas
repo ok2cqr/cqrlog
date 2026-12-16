@@ -57,6 +57,21 @@ uses
   loaded by the program as for MySQL. }
 function SqliteLogFileSql : TStringArray;
 
+const
+  { The database versions of this CQRLOG, MySQL and SQLite alike. }
+  cLogDbVersion = 21;
+  cCommonDbVersion = 8;
+  { SQLite log files exist since these versions. }
+  cFirstSqliteLogVersion = 21;
+  cFirstSqliteCommonVersion = 8;
+
+{ The statements that bring an SQLite log file from version Version-1 to
+  Version, the counterpart of TdmData.UpgradeMainDatabase and
+  UpgradeCommonDatabase on MySQL.  Who raises a version above adds its step
+  here as well; tLogRestore fails without it. }
+function SqliteLogUpgradeSql(Version : Integer) : TStringArray;
+function SqliteCommonUpgradeSql(Version : Integer) : TStringArray;
+
 { The rows of db_version and common_db_version for a fresh file. }
 function SqliteVersionSql(MainVersion, CommonVersion : Integer) : TStringArray;
 
@@ -396,6 +411,22 @@ begin
   AddCommonTables(Result);
   AddLogTables(Result);
   AddViews(Result)
+end;
+
+function SqliteLogUpgradeSql(Version : Integer) : TStringArray;
+begin
+  Result := nil;
+  case Version of
+    cFirstSqliteLogVersion : ; //nothing older exists
+  end
+end;
+
+function SqliteCommonUpgradeSql(Version : Integer) : TStringArray;
+begin
+  Result := nil;
+  case Version of
+    cFirstSqliteCommonVersion : ;
+  end
 end;
 
 function SqliteVersionSql(MainVersion, CommonVersion : Integer) : TStringArray;

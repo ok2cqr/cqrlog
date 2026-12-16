@@ -57,10 +57,13 @@ type
 
 { Copies every row of SrcTable (as the source spells it, e.g.
   cqrlog_common.bands) into DstTable of the SQLite connection Dst, in one
-  transaction.  The destination table is expected to be empty. }
+  transaction.  The destination table is expected to be empty.  With SharedTr
+  the source is read in that transaction and it stays active, so several
+  tables come from one snapshot. }
 function CopyTable(Src : TSQLConnection; const SrcTable : String;
                    Dst : TSQLConnection; const DstTable : String;
-                   OnProgress : TCopyProgressEvent = nil) : TTableCopyResult;
+                   OnProgress : TCopyProgressEvent = nil;
+                   SharedTr : TSQLTransaction = nil) : TTableCopyResult;
 
 { The columns of an SQLite table in declaration order. }
 function SqliteTableColumns(Con : TSQLConnection; const Table : String) : TStringArray;
@@ -165,7 +168,8 @@ end;
 
 function CopyTable(Src : TSQLConnection; const SrcTable : String;
                    Dst : TSQLConnection; const DstTable : String;
-                   OnProgress : TCopyProgressEvent) : TTableCopyResult;
+                   OnProgress : TCopyProgressEvent;
+                   SharedTr : TSQLTransaction) : TTableCopyResult;
 var
   DstCols, Common : TStringArray;
   SrcTr, DstTr : TSQLTransaction;
@@ -185,7 +189,10 @@ begin
   try
     SrcTr.DataBase := Src;
     SrcQ.DataBase := Src;
-    SrcQ.Transaction := SrcTr;
+    if SharedTr <> nil then
+      SrcQ.Transaction := SharedTr
+    else
+      SrcQ.Transaction := SrcTr;
     DstTr.DataBase := Dst;
     DstQ.DataBase := Dst;
     DstQ.Transaction := DstTr;
@@ -233,7 +240,8 @@ begin
     end;
     DstTr.Commit;
     SrcQ.Close;
-    SrcTr.Rollback;
+    if SrcTr.Active then
+      SrcTr.Rollback;
     if Assigned(OnProgress) then
       OnProgress(DstTable, Result.Rows)
   finally

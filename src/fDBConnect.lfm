@@ -2493,6 +2493,17 @@ object frmDBConnect: TfrmDBConnect
     object MenuItem6: TMenuItem
       Caption = '-'
     end
+    object mnuBackupLog: TMenuItem
+      Caption = 'Backup log ...'
+      OnClick = mnuBackupLogClick
+    end
+    object mnuRestoreLog: TMenuItem
+      Caption = 'Restore log from backup ...'
+      OnClick = mnuRestoreLogClick
+    end
+    object MenuItem7: TMenuItem
+      Caption = '-'
+    end
     object mnuCopyToSqlite: TMenuItem
       Caption = 'Copy logs to SQLite ...'
       OnClick = mnuCopyToSqliteClick

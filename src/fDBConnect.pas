@@ -24,6 +24,9 @@ type
     btnUtils: TButton;
     chkAutoOpen: TCheckBox;
     MenuItem6: TMenuItem;
+    MenuItem7: TMenuItem;
+    mnuBackupLog: TMenuItem;
+    mnuRestoreLog: TMenuItem;
     mnuCopyToSqlite: TMenuItem;
     chkSaveToLocal: TCheckBox;
     chkAutoConn: TCheckBox;
@@ -67,11 +70,13 @@ type
     procedure FormClose(Sender: TObject; var CloseAction: TCloseAction);
     procedure FormCreate(Sender: TObject);
     procedure FormShow(Sender: TObject);
+    procedure mnuBackupLogClick(Sender: TObject);
     procedure mnuClearLogClick(Sender: TObject);
     procedure mnuCopyToSqliteClick(Sender: TObject);
     procedure mnuExportClick(Sender: TObject);
     procedure mnuImportClick(Sender: TObject);
     procedure mnuRepairClick(Sender : TObject);
+    procedure mnuRestoreLogClick(Sender: TObject);
     procedure tmrAutoConnectTimer(Sender: TObject);
   private
     RemoteMySQL : Boolean;
@@ -93,7 +98,7 @@ var
 implementation
 {$R *.lfm}
 
-uses dData, dUtils, fNewLog, fDbSqlSel, dSqlSchema, uSqlDialect, fCopyToSqlite;
+uses dData, dUtils, fNewLog, fDbSqlSel, dSqlSchema, uSqlDialect, fCopyToSqlite, fBackupProgress, fRestoreLog, uSqliteLogFile;
 
 { TfrmDBConnect }
 
@@ -609,6 +614,62 @@ begin
   finally
     Free
   end
+end;
+
+//the selected log into one file, whatever Preferences say about backups
+procedure TfrmDBConnect.mnuBackupLogClick(Sender: TObject);
+var
+  dlg : TSaveDialog;
+  nr : Integer;
+  n : String;
+begin
+  if dmData.LogList.IsEmpty then
+    exit;
+  nr := dmData.LogList.Fields[0].AsInteger;
+  dlg := TSaveDialog.Create(self);
+  try try
+    dlg.Title := 'Backup log';
+    dlg.Filter := 'Compressed log backup|*.cqrlog.gz|Log backup|*.cqrlog';
+    dlg.Options := dlg.Options + [ofOverwritePrompt];
+    dlg.InitialDir := dmData.HomeDir;
+    dlg.FileName := dmData.LogBackupName(nr) + '_' + FormatDateTime('yyyy-mm-dd_hh-nn-ss', now) +
+                    cSqliteLogExt + '.gz';
+    if not dlg.Execute then
+      exit;
+    n := dlg.FileName;
+    if (Pos('.gz', LowerCase(ExtractFileExt(n))) = 0) and
+       (LowerCase(ExtractFileExt(n)) <> cSqliteLogExt) then
+    begin
+      n := n + cSqliteLogExt + '.gz';
+      if FileExists(n) and
+         (MessageDlg('Question ...', 'Replace ' + n + '?', mtConfirmation, [mbYes, mbNo], 0) <> mrYes) then
+        exit
+    end;
+    //the settings are part of the backup; those of the open log are in memory
+    if (dmData.DBName <> '') and (nr = dmData.OpenLogNr) then
+      dmData.SaveConfigFile;
+    if BackupLogWithProgress(nr, n, '', LowerCase(ExtractFileExt(n)) = '.gz') then
+      ShowMessage('Log saved to ' + n + LineEnding + LineEnding +
+                  'Warning !' + LineEnding + 'The file contains your passwords in plain text')
+  except
+    on E : Exception do
+      Application.MessageBox(PChar('The log could not be backed up: ' + E.Message), 'Error',
+                             mb_ok + mb_IconError)
+  end
+  finally
+    dlg.Free
+  end
+end;
+
+procedure TfrmDBConnect.mnuRestoreLogClick(Sender: TObject);
+begin
+  with TfrmRestoreLog.Create(self) do
+  try
+    ShowModal
+  finally
+    Free
+  end;
+  UpdateGridFields
 end;
 
 procedure TfrmDBConnect.mnuClearLogClick(Sender: TObject);

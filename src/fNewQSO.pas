@@ -692,6 +692,7 @@ type
     procedure ChangeCallBookCaption;
     procedure SendSpot;
     procedure CreateAutoBackup();
+    procedure CreateFullBackup;
     procedure RefreshInfoLabels;
     procedure FillDateTimeFields;
     procedure GoToRemoteMode(RemoteType : TRemoteModeType);
@@ -856,7 +857,7 @@ uses uSqlDialect, dUtils, fChangeLocator, fChangeOperator, dDXCC, dDXCluster, dD
      fTRXControl, fPreferences, fSplash, fDXCluster, fDXCCStat,fQSLMgr, fSendSpot,
      fQSODetails, fWAZITUStat, fDOKStat, fIOTAStat, fGraphStat, fImportProgress, fBandMap,
      fLongNote, fRefCall, fKeyTexts, fCWType, fExportProgress, fPropagation, fCallAttachment,
-     fQSLViewer, fCWKeys, uMyIni, fDBConnect, fAbout, uVersion, fChangelog,
+     fQSLViewer, fCWKeys, uMyIni, fDBConnect, fBackupProgress, uSqliteLogFile, fAbout, uVersion, fChangelog,
      fBigSquareStat, fSCP, fRotControl, fLogUploadStatus, fRbnMonitor, fRbnControl, fException, fCommentToCall,
      fRemind, fContest, fXfldigi, dMembership, dSatellite, dSqlUserData, fCountyStat,
      fBandMapGfx, uSpotStore, uBandMapStore, uBandMapLayout, fNewVersion, uCtyVersion;
@@ -4212,8 +4213,17 @@ begin
 end;
 
 procedure TfrmNewQSO.FormClose(Sender: TObject; var CloseAction: TCloseAction);
+
+  procedure CreateBackups;
+  begin
+    if cqrini.ReadBool('Backup','Enable',False) then
+      CreateAutoBackup();
+    if dmData.FullBackupSettings.Enabled then
+      CreateFullBackup
+  end;
+
 begin
-  if cqrini.ReadBool('Backup','Enable',False) then
+  if cqrini.ReadBool('Backup','Enable',False) or dmData.FullBackupSettings.Enabled then
   begin
     if cqrini.ReadBool('Backup','AskFirst',False) then
     begin
@@ -4222,11 +4232,11 @@ begin
                      CloseAction := TCloseAction(caNone);
                      exit
                    end;
-        idYes : CreateAutoBackup()
+        idYes : CreateBackups
       end //case
     end
     else
-      CreateAutoBackup()
+      CreateBackups
   end;
   if FileExists(dmData.HomeDir + dmUtils.ScriptFile('stop')) then
   begin
@@ -7583,16 +7593,61 @@ begin
   finally
     Free
   end;
+end;
 
-  if (DbBackend = dbSQLite) and (dmData.SqliteFile <> '') then
+procedure TfrmNewQSO.CreateFullBackup;
+var
+  Settings : TFullBackupSettings;
+  FileName, Missing, Dir : String;
+  Files : array of String = nil;
+begin
+  Settings := dmData.FullBackupSettings;
   try
-    dmData.BackupSqliteLog(path1, path2, call, cqrini.ReadInteger('Backup', 'BackupType', 0) > 0,
-                           cqrini.ReadBool('Backup', 'Compress', True))
+    //the settings are part of the backup
+    dmData.SaveConfigFile;
+
+    FileName := StringReplace(cqrini.ReadString('Station', 'Call', ''), '/', '_', [rfReplaceAll]) + '_' +
+                dmData.LogBackupName(dmData.OpenLogNr);
+    if Settings.LastOnly then
+      FileName := FileName + '_backup'
+    else
+      FileName := FileName + '_' + FormatDateTime('yyyy-mm-dd_hh-nn-ss', now);
+    FileName := FileName + cSqliteLogExt;
+    if Settings.Compress then
+      FileName := FileName + '.gz'
   except
     on E : Exception do
-      Application.MessageBox(PChar('Backup of the log file failed:' + LineEnding + E.Message),
-                             'Error ...', mb_ok + mb_IconError)
-  end
+    begin
+      Application.MessageBox(PChar('The complete log backup failed:' + LineEnding + E.Message),
+                             'Error ...', mb_ok + mb_IconError);
+      exit
+    end
+  end;
+
+  //a folder may be on a disk that is not connected; the other one still
+  //gets its backup
+  Missing := '';
+  for Dir in [Settings.Path, Settings.Path1] do
+    if Dir <> '' then
+    begin
+      if DirectoryExists(Dir) then
+      begin
+        SetLength(Files, Length(Files) + 1);
+        Files[High(Files)] := IncludeTrailingPathDelimiter(Dir) + FileName
+      end
+      else
+        Missing := Missing + LineEnding + Dir
+    end;
+
+  case Length(Files) of
+    0 : if Missing = '' then
+          Missing := LineEnding + '(no folder is set in Preferences)';
+    1 : BackupLogWithProgress(dmData.OpenLogNr, Files[0], '', Settings.Compress);
+    2 : BackupLogWithProgress(dmData.OpenLogNr, Files[0], Files[1], Settings.Compress)
+  end;
+  if Missing <> '' then
+    Application.MessageBox(PChar('The complete log backup was not saved, the folder does not exist:' + Missing),
+                           'Warning ...', mb_ok + mb_IconWarning)
 end;
 
 procedure TfrmNewQSO.UploadAllQSOOnline;

@@ -61,6 +61,7 @@ type
     procedure BackupReplacesOlderCopy;
     procedure CompressedBackupIsGzip;
     procedure BackupOfMissingFileLeavesNothing;
+    procedure BackupOverItselfRefused;
     procedure NewLogKeepsItsNumber;
     procedure LogsListedByNumberNotName;
     procedure NewLogDoesNotMoveOthers;
@@ -550,6 +551,20 @@ begin
   AssertTrue(Raised);
   AssertFalse(FileExists(F('none.cqrlog')));
   AssertFalse(FileExists(F('backup.cqrlog')))
+end;
+
+procedure TSqliteLogListTest.BackupOverItselfRefused;
+var
+  Raised : Boolean = False;
+begin
+  BuildOpenLog;
+  try
+    BackupSqliteLogFile(F('open.cqrlog'), F('open.cqrlog'), False)
+  except
+    Raised := True
+  end;
+  AssertTrue(Raised);
+  AssertEquals('1', Query(F('open.cqrlog'), 'SELECT count(*) FROM cqrlog_main'))
 end;
 
 procedure TSqliteLogListTest.NewLogKeepsItsNumber;

@@ -25,7 +25,7 @@ unit uSqliteLogFile;
 interface
 
 uses
-  Classes, SysUtils, sqldb, uDbCopy;
+  Classes, SysUtils, sqldb, uDbCopy, uSqliteConnection;
 
 type
   TTableCopyResults = array of TTableCopyResult;
@@ -124,6 +124,29 @@ procedure RenameSqliteLogFile(const OldFile, NewFile, LogName : String);
   only after the new copy is complete. }
 procedure BackupSqliteLogFile(const FileName, DestFile : String; Compress : Boolean);
 
+{ The same for a log on a MySQL server: CopyLogToSqliteFile into DestFile,
+  with the number of rows of every table checked.  Returns the columns an
+  SQLite log has no place for (forks add their own), '' when none; the rest
+  of the log is in the backup. }
+function BackupLogToFile(Src : TSQLConnection; const SrcCommonDb, SrcLogDb : String;
+                         LogNr : Integer; const DestFile : String;
+                         WithOnlineLogTriggers, Compress : Boolean;
+                         OnProgress : TCopyProgressEvent = nil) : String;
+
+{ Copies a finished backup to DestFile, replacing it only after the copy is
+  complete. }
+procedure CopyBackupFile(const Source, DestFile : String);
+
+{ For uLogRestore. }
+function  OpenLogFile(const FileName : String) : TCqrSqliteConnection;
+procedure CloseLogFile(var Con : TCqrSqliteConnection);
+//the first column of the first row, '' when there is none
+function  QueryText(Con : TSQLConnection; const Sql : String) : String;
+//all in one transaction
+procedure ExecList(Con : TSQLConnection; const List : TStringArray);
+//the tables of the log itself, without the shared ones
+function  LogTables(Con : TSQLConnection) : TStringArray;
+
 const
   //the shared tables copied into every log file, in the MySQL spelling
   cSharedTables : array[0..5] of String =
@@ -132,7 +155,7 @@ const
 implementation
 
 uses
-  zstream, uSqlDialect, uSqliteSchema, uSqliteConnection;
+  zstream, uSqlDialect, uSqliteSchema;
 
 function MySqlLogDbName(Nr : Integer) : String;
 begin
@@ -511,6 +534,49 @@ begin
   end
 end;
 
+procedure ReplaceFile(const Part, DestFile : String);
+begin
+  if FileExists(DestFile) and not DeleteFile(DestFile) then
+    raise Exception.Create('Can not replace ' + DestFile);
+  if not RenameFile(Part, DestFile) then
+    raise Exception.Create('Can not rename ' + Part + ' to ' + DestFile)
+end;
+
+procedure BackupTempFiles(const DestFile : String; out Snapshot, Part : String);
+begin
+  Snapshot := DestFile + '.snapshot';
+  Part := DestFile + '.part';
+  //from a backup that did not finish; neither VACUUM INTO nor
+  //CreateSqliteLogFile writes over a file
+  DeleteSqliteLogFile(Snapshot);
+  DeleteFile(Part)
+end;
+
+//Snapshot is a complete, closed log file; it becomes DestFile
+procedure FinishBackup(const Snapshot, Part, DestFile : String; Compress : Boolean);
+var
+  Wal : TSearchRec;
+  WalSize : Int64 = 0;
+begin
+  //closing moves the -wal into the file; Apple's SQLite leaves the empty
+  //-wal and the -shm behind, others delete them
+  if FindFirst(Snapshot + '-wal', faAnyFile, Wal) = 0 then
+    WalSize := Wal.Size;
+  FindClose(Wal);
+  if WalSize > 0 then
+    raise Exception.Create('The backup was not written completely: ' + Snapshot);
+  DeleteFile(Snapshot + '-wal');
+  DeleteFile(Snapshot + '-shm');
+  if Compress then
+  begin
+    GzipFile(Snapshot, Part);
+    DeleteFile(Snapshot)
+  end
+  else if not RenameFile(Snapshot, Part) then
+    raise Exception.Create('Can not rename ' + Snapshot + ' to ' + Part);
+  ReplaceFile(Part, DestFile)
+end;
+
 procedure BackupSqliteLogFile(const FileName, DestFile : String; Compress : Boolean);
 var
   Con : TCqrSqliteConnection;
@@ -518,12 +584,9 @@ var
 begin
   if not FileExists(FileName) then
     raise Exception.Create('There is no log file ' + FileName);
-  Snapshot := DestFile + '.snapshot';
-  Part := DestFile + '.part';
-  //VACUUM INTO refuses to write over a file; these are from a backup that
-  //did not finish
-  DeleteFile(Snapshot);
-  DeleteFile(Part);
+  if SameFileName(ExpandFileName(FileName), ExpandFileName(DestFile)) then
+    raise Exception.Create('The backup can not replace the log itself: ' + DestFile);
+  BackupTempFiles(DestFile, Snapshot, Part);
   try
     Con := OpenLogFile(FileName);
     try
@@ -531,19 +594,76 @@ begin
     finally
       CloseLogFile(Con)
     end;
-    if Compress then
-    begin
-      GzipFile(Snapshot, Part);
-      DeleteFile(Snapshot)
-    end
-    else if not RenameFile(Snapshot, Part) then
-      raise Exception.Create('Can not rename ' + Snapshot + ' to ' + Part);
-    if FileExists(DestFile) and not DeleteFile(DestFile) then
-      raise Exception.Create('Can not replace ' + DestFile);
-    if not RenameFile(Part, DestFile) then
-      raise Exception.Create('Can not rename ' + Part + ' to ' + DestFile)
+    FinishBackup(Snapshot, Part, DestFile, Compress)
   except
-    DeleteFile(Snapshot);
+    DeleteSqliteLogFile(Snapshot);
+    DeleteFile(Part);
+    raise
+  end
+end;
+
+function BackupLogToFile(Src : TSQLConnection; const SrcCommonDb, SrcLogDb : String;
+                         LogNr : Integer; const DestFile : String;
+                         WithOnlineLogTriggers, Compress : Boolean;
+                         OnProgress : TCopyProgressEvent) : String;
+var
+  Con : TCqrSqliteConnection;
+  Results : TTableCopyResults;
+  r : TTableCopyResult;
+  Snapshot, Part, Rows : String;
+begin
+  Result := '';
+  BackupTempFiles(DestFile, Snapshot, Part);
+  try
+    Results := CopyLogToSqliteFile(Src, SrcCommonDb, SrcLogDb, LogNr, Snapshot,
+                                   WithOnlineLogTriggers, OnProgress);
+    Con := OpenLogFile(Snapshot);
+    try
+      for r in Results do
+      begin
+        Rows := QueryText(Con, 'SELECT count(*) FROM ' + r.Table);
+        if Rows <> IntToStr(r.Rows) then
+          raise Exception.CreateFmt('Table %s: %d rows read, %s in the backup', [r.Table, r.Rows, Rows]);
+        if r.LostColumns <> '' then
+        begin
+          if Result <> '' then
+            Result := Result + '; ';
+          Result := Result + r.Table + ': ' + r.LostColumns
+        end
+      end
+    finally
+      CloseLogFile(Con)
+    end;
+    FinishBackup(Snapshot, Part, DestFile, Compress)
+  except
+    DeleteSqliteLogFile(Snapshot);
+    DeleteFile(Part);
+    raise
+  end
+end;
+
+procedure CopyBackupFile(const Source, DestFile : String);
+var
+  Src, Dst : TFileStream;
+  Part : String;
+begin
+  if SameFileName(ExpandFileName(Source), ExpandFileName(DestFile)) then
+    exit;
+  Part := DestFile + '.part';
+  try
+    Src := TFileStream.Create(Source, fmOpenRead or fmShareDenyWrite);
+    try
+      Dst := TFileStream.Create(Part, fmCreate);
+      try
+        Dst.CopyFrom(Src, 0)
+      finally
+        Dst.Free
+      end
+    finally
+      Src.Free
+    end;
+    ReplaceFile(Part, DestFile)
+  except
     DeleteFile(Part);
     raise
   end
@@ -555,6 +675,7 @@ function CopyLogToSqliteFile(Src : TSQLConnection; const SrcCommonDb, SrcLogDb :
                              OnProgress : TCopyProgressEvent) : TTableCopyResults;
 var
   Dst : TCqrSqliteConnection;
+  SrcTr : TSQLTransaction;
   LogName, t : String;
 begin
   Result := nil;
@@ -563,7 +684,11 @@ begin
 
   CreateSqliteLogFile(FileName);
   Dst := TCqrSqliteConnection.Create(nil);
+  //one transaction for all tables: on MySQL (REPEATABLE READ) its first read
+  //takes the snapshot, another computer may go on logging meanwhile
+  SrcTr := TSQLTransaction.Create(nil);
   try try
+    SrcTr.DataBase := Src;
     Dst.DatabaseName := FileName;
     Dst.Connected := True;
 
@@ -571,16 +696,18 @@ begin
     ExecList(Dst, ['DELETE FROM cqrlog_config']);
 
     for t in cSharedTables do
-      AddResult(Result, CopyTable(Src, SrcCommonDb + '.' + t, Dst, t, OnProgress));
+      AddResult(Result, CopyTable(Src, SrcCommonDb + '.' + t, Dst, t, OnProgress, SrcTr));
     AddResult(Result, CopyTable(Src, SrcCommonDb + '.db_version', Dst,
-                                cSqliteCommonVersionTable, OnProgress));
+                                cSqliteCommonVersionTable, OnProgress, SrcTr));
 
     //the MySQL number goes along; ListSqliteLogs renumbers a clash
     ExecList(Dst, ['INSERT INTO log_list (log_nr, log_name, auto_open) VALUES (' +
                    IntToStr(LogNr) + ', ' + QuotedStr(LogName) + ', 0)']);
 
     for t in LogTables(Dst) do
-      AddResult(Result, CopyTable(Src, SrcLogDb + '.' + t, Dst, t, OnProgress));
+      AddResult(Result, CopyTable(Src, SrcLogDb + '.' + t, Dst, t, OnProgress, SrcTr));
+    if SrcTr.Active then
+      SrcTr.Rollback;
 
     if WithOnlineLogTriggers then
       ExecList(Dst, SqliteOnlineLogTriggersSql);
@@ -593,6 +720,9 @@ begin
     raise
   end
   finally
+    if SrcTr.Active then
+      SrcTr.Rollback;
+    SrcTr.Free;
     Dst.Free
   end
 end;

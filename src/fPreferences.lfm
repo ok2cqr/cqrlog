@@ -8956,6 +8956,128 @@ object frmPreferences: TfrmPreferences
           ParentColor = False
         end
       end
+      object gbFullBackup: TGroupBox
+        AnchorSideLeft.Control = GroupBox32
+        AnchorSideTop.Control = GroupBox32
+        AnchorSideTop.Side = asrBottom
+        Left = 8
+        Height = 262
+        Top = 386
+        Width = 660
+        BorderSpacing.Top = 8
+        Caption = 'Complete log backup'
+        ClientHeight = 235
+        ClientWidth = 650
+        TabOrder = 1
+        object chkFullBackup: TCheckBox
+          AnchorSideLeft.Control = gbFullBackup
+          AnchorSideTop.Control = gbFullBackup
+          Left = 16
+          Height = 18
+          Top = 7
+          Width = 290
+          BorderSpacing.Left = 16
+          BorderSpacing.Top = 7
+          Caption = 'Save a complete copy of the log after program ends'
+          TabOrder = 0
+        end
+        object lblFullBackupPath: TLabel
+          AnchorSideLeft.Control = chkFullBackup
+          AnchorSideTop.Control = chkFullBackup
+          AnchorSideTop.Side = asrBottom
+          Left = 16
+          Height = 16
+          Top = 37
+          Width = 97
+          BorderSpacing.Top = 12
+          Caption = 'Save backup to:'
+          ParentColor = False
+        end
+        object edtFullBackupPath: TEdit
+          AnchorSideLeft.Control = chkFullBackup
+          AnchorSideTop.Control = lblFullBackupPath
+          AnchorSideTop.Side = asrBottom
+          Left = 16
+          Height = 21
+          Top = 59
+          Width = 496
+          BorderSpacing.Top = 6
+          TabOrder = 1
+        end
+        object btnBrowseFullBackup: TButton
+          AnchorSideLeft.Control = edtFullBackupPath
+          AnchorSideLeft.Side = asrBottom
+          AnchorSideTop.Control = edtFullBackupPath
+          Left = 518
+          Height = 25
+          Top = 59
+          Width = 75
+          BorderSpacing.Left = 6
+          Caption = 'Browse'
+          TabOrder = 2
+          OnClick = btnBrowseFullBackupClick
+        end
+        object edtFullBackupPath1: TEdit
+          AnchorSideLeft.Control = chkFullBackup
+          AnchorSideTop.Control = edtFullBackupPath
+          AnchorSideTop.Side = asrBottom
+          Left = 16
+          Height = 21
+          Top = 86
+          Width = 496
+          BorderSpacing.Top = 6
+          TabOrder = 3
+        end
+        object btnBrowseFullBackup1: TButton
+          AnchorSideLeft.Control = edtFullBackupPath1
+          AnchorSideLeft.Side = asrBottom
+          AnchorSideTop.Control = edtFullBackupPath1
+          Left = 518
+          Height = 25
+          Top = 86
+          Width = 75
+          BorderSpacing.Left = 6
+          Caption = 'Browse'
+          TabOrder = 4
+          OnClick = btnBrowseFullBackup1Click
+        end
+        object chkFullBackupLast: TCheckBox
+          AnchorSideLeft.Control = chkFullBackup
+          AnchorSideTop.Control = edtFullBackupPath1
+          AnchorSideTop.Side = asrBottom
+          Left = 16
+          Height = 18
+          Top = 119
+          Width = 170
+          BorderSpacing.Top = 12
+          Caption = 'Keep only the last backup'
+          TabOrder = 5
+        end
+        object chkFullBackupCompress: TCheckBox
+          AnchorSideLeft.Control = chkFullBackup
+          AnchorSideTop.Control = chkFullBackupLast
+          AnchorSideTop.Side = asrBottom
+          Left = 16
+          Height = 18
+          Top = 143
+          Width = 190
+          BorderSpacing.Top = 6
+          Caption = 'Compress backup with gzip'
+          TabOrder = 6
+        end
+        object lblFullBackupWarn: TLabel
+          AnchorSideLeft.Control = chkFullBackup
+          AnchorSideTop.Control = chkFullBackupCompress
+          AnchorSideTop.Side = asrBottom
+          Left = 16
+          Height = 16
+          Top = 173
+          Width = 420
+          BorderSpacing.Top = 12
+          Caption = 'The backup contains your settings including passwords in plain text'
+          ParentColor = False
+        end
+      end
     end
     object tabExtViewers: TTabSheet
       Caption = 'External viewers'

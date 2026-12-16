@@ -210,6 +210,16 @@ type
     chkXplanetColor: TCheckBox;
     chkEnableBackup: TCheckBox;
     chkCompressBackup: TCheckBox;
+    gbFullBackup: TGroupBox;
+    chkFullBackup: TCheckBox;
+    lblFullBackupPath: TLabel;
+    edtFullBackupPath: TEdit;
+    btnBrowseFullBackup: TButton;
+    edtFullBackupPath1: TEdit;
+    btnBrowseFullBackup1: TButton;
+    chkFullBackupLast: TCheckBox;
+    chkFullBackupCompress: TCheckBox;
+    lblFullBackupWarn: TLabel;
     chkCont: TCheckBox;
     chkNewQSLTables: TCheckBox;
     chkSunUTC: TCheckBox;
@@ -974,6 +984,8 @@ type
     procedure btnAddTrxMemClick(Sender : TObject);
     procedure btnAlertCallsignsClick(Sender: TObject);
     procedure btnBrowseBackup1Click(Sender: TObject);
+    procedure btnBrowseFullBackupClick(Sender: TObject);
+    procedure btnBrowseFullBackup1Click(Sender: TObject);
     procedure btnCfgStorageClick(Sender: TObject);
     procedure btnChangeDefFreqClick(Sender: TObject);
     procedure btnChangeDefModeClick(Sender: TObject);
@@ -1547,6 +1559,11 @@ begin
   cqrini.WriteString('Backup', dmUtils.PlatformKey('Path1'), edtBackupPath1.Text);
   cqrini.WriteInteger('Backup', 'BackupType', rgBackupType.ItemIndex);
   cqrini.WriteBool('Backup','AskFirst',chkAskBackup.Checked);
+  cqrini.WriteBool('Backup', 'FullEnable', chkFullBackup.Checked);
+  cqrini.WriteString('Backup', dmUtils.PlatformKey('FullPath'), edtFullBackupPath.Text);
+  cqrini.WriteString('Backup', dmUtils.PlatformKey('FullPath1'), edtFullBackupPath1.Text);
+  cqrini.WriteBool('Backup', 'FullLast', chkFullBackupLast.Checked);
+  cqrini.WriteBool('Backup', 'FullCompress', chkFullBackupCompress.Checked);
 
   cqrini.WriteString('ExtView', dmUtils.PlatformKey('txt'), edtTxtFiles.Text);
   cqrini.WriteString('ExtView', dmUtils.PlatformKey('pdf'), edtPdfFiles.Text);
@@ -2322,6 +2339,22 @@ begin
     edtBackupPath1.Text := path;
 end;
 
+procedure TfrmPreferences.btnBrowseFullBackupClick(Sender: TObject);
+var
+  path : String;
+begin
+  if SelectDirectory('Select directory for the complete log backup ...', edtFullBackupPath.Text, path) then
+    edtFullBackupPath.Text := path
+end;
+
+procedure TfrmPreferences.btnBrowseFullBackup1Click(Sender: TObject);
+var
+  path : String;
+begin
+  if SelectDirectory('Select directory for the complete log backup ...', edtFullBackupPath1.Text, path) then
+    edtFullBackupPath1.Text := path
+end;
+
 procedure TfrmPreferences.btnCfgStorageClick(Sender: TObject);
 var
   frmConfigStorage : TfrmConfigStorage;
@@ -2951,6 +2984,7 @@ end;
 
 procedure TfrmPreferences.FormShow(Sender: TObject);
 var
+  FullBackup : TFullBackupSettings;
   i: integer;
 begin
   //browsing the rig pages writes their settings at once (SaveTRX, SaveCWif,
@@ -3390,6 +3424,12 @@ begin
   edtBackupPath1.Text := cqrini.ReadString('Backup', dmUtils.PlatformKey('Path1'), '');
   rgBackupType.ItemIndex := cqrini.ReadInteger('Backup', 'BackupType', 0);
   chkAskBackup.Checked := cqrini.ReadBool('Backup','AskFirst',False);
+  FullBackup := dmData.FullBackupSettings;
+  chkFullBackup.Checked := FullBackup.Enabled;
+  edtFullBackupPath.Text := FullBackup.Path;
+  edtFullBackupPath1.Text := FullBackup.Path1;
+  chkFullBackupLast.Checked := FullBackup.LastOnly;
+  chkFullBackupCompress.Checked := FullBackup.Compress;
 
   edtTxtFiles.Text := cqrini.ReadString('ExtView', dmUtils.PlatformKey('txt'), '');
   edtPdfFiles.Text := cqrini.ReadString('ExtView', dmUtils.PlatformKey('pdf'), '');

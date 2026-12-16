@@ -21,12 +21,15 @@ uses
   dynlibs, lcltype, ExtCtrls, sqlscript, process, mysql51dyn, ssl_openssl_lib,
   mysql55dyn, mysql55conn, CustApp, mysql56dyn, mysql56conn, grids, LazFileUtils,
   mysql57dyn, mysql57conn, uMyFindFile, Graphics, contnrs, uRbnLogCache, uScpIndex,
-  uSqlDialect, uSqliteConnection, uSqliteLogFile, uSqliteSchema, BufDataset;
+  uSqlDialect, uSqliteConnection, uSqliteLogFile, uSqliteSchema, uDbCopy, uLogRestore, BufDataset;
 
 const
   cDB_LIMIT = 500;
-  cDB_MAIN_VER = 21;
-  cDB_COMN_VER = 8;
+  //raised in uSqliteSchema, where the upgrade steps of SQLite logs are
+  cDB_MAIN_VER = cLogDbVersion;
+  cDB_COMN_VER = cCommonDbVersion;
+  //a log being restored from a backup
+  cUnfinishedLogName = 'Restore not finished';
   cDB_PING_INT = 300;  //ping interval for database connection in seconds
                        //program crashed after long time of inactivity
   //Connection params controlling TLS. mariadb-connector-c >= 3.4 refuses to
@@ -71,6 +74,15 @@ type
   end;
 
 type
+
+  //complete log backup on exit, see FullBackupSettings
+  TFullBackupSettings = record
+    Enabled  : Boolean;
+    Path     : String;
+    Path1    : String;
+    LastOnly : Boolean;
+    Compress : Boolean;
+  end;
 
   { TdmData }
 
@@ -244,7 +256,14 @@ type
     QSOColorDate : TDateTime;
     function  GetLogList : TDataSet;
     procedure UseSqliteFile(const FileName : String);
-    function  BackupSqliteLog(const Dir, SecondDir, Prefix : String; Fixed, Compress : Boolean) : String;
+    function  FullBackupSettings : TFullBackupSettings;
+    function  OpenLogNr : Integer;
+    function  LogBackupName(nr : Integer) : String;
+    function  FreeLogName(const Wanted : String) : String;
+    function  RestoreLog(const WorkFile, NewName : String; Triggers : Boolean;
+                         OnProgress : TCopyProgressEvent) : Integer;
+    function  BackupLog(nr : Integer; const DestFile : String; Compress : Boolean;
+                        OnProgress : TCopyProgressEvent) : String;
 
     property DBName  : String read fDbName;
     //the open SQLite log file; '' on MySQL
@@ -399,7 +418,7 @@ implementation
 
 uses dUtils, dDXCC, fMain, fWorking, fImportProgress, fNewQSO, dDXCluster, uMyIni,
      fTRXControl, fRotControl, uVersion, dLogUpload, fDbError, fLogUploadStatus, dMembership, dSqlUserData, dSqlUpload, dSqlQsl, dSqlRef, dSqlStat, dSqlImpExp, dSqlQso, dSqlSchema, uDebugLog,
-     uDbUtils, fDbSqlSel, uMySqlClient, uCtyVersion{$IFDEF UNIX}, BaseUnix{$ENDIF};
+     uDbUtils, uInternalConnection, fDbSqlSel, uMySqlClient, uCtyVersion{$IFDEF UNIX}, BaseUnix{$ENDIF};
 
 procedure TdmData.CheckForDatabases;
 var
@@ -776,26 +795,211 @@ end;
 
 //SQLite counterpart of USE <log>: every connection moves to the log file.
 //The threads that query on their own connections hold their locks meanwhile.
-//the auto backup on exit: next to the ADIF, the log file itself, which
-//keeps what ADIF has no field for. <Prefix>_<log>_<time>.cqrlog[.gz], or
-//_backup instead of the time when Fixed (Preferences: one backup file).
-//Returns the file written in Dir
-function TdmData.BackupSqliteLog(const Dir, SecondDir, Prefix : String; Fixed, Compress : Boolean) : String;
-var
-  BackupName : String;
+//The complete backup on exit (Preferences -> Exit & Auto backup). Until these
+//keys were added an SQLite log file was saved with every ADIF backup, so they
+//start from the ADIF ones; only on MySQL the backup has to be switched on.
+function TdmData.FullBackupSettings : TFullBackupSettings;
 begin
-  BackupName := Prefix + '_' + SqliteLogNameOf(fSqliteFile);
-  if Fixed then
-    BackupName := BackupName + '_backup'
-  else
-    BackupName := BackupName + '_' + FormatDateTime('yyyy-mm-dd_hh-nn-ss', Now);
-  BackupName := BackupName + cSqliteLogExt;
-  if Compress then
-    BackupName := BackupName + '.gz';
-  Result := IncludeTrailingPathDelimiter(Dir) + BackupName;
-  BackupSqliteLogFile(fSqliteFile, Result, Compress);
-  if SecondDir <> '' then
-    BackupSqliteLogFile(fSqliteFile, IncludeTrailingPathDelimiter(SecondDir) + BackupName, Compress)
+  Result.Enabled  := cqrini.ReadBool('Backup', 'FullEnable',
+                       (DbBackend = dbSQLite) and cqrini.ReadBool('Backup', 'Enable', False));
+  Result.Path     := cqrini.ReadString('Backup', dmUtils.PlatformKey('FullPath'),
+                       cqrini.ReadString('Backup', dmUtils.PlatformKey('Path'), fDataDir));
+  Result.Path1    := cqrini.ReadString('Backup', dmUtils.PlatformKey('FullPath1'),
+                       cqrini.ReadString('Backup', dmUtils.PlatformKey('Path1'), ''));
+  Result.LastOnly := cqrini.ReadBool('Backup', 'FullLast', cqrini.ReadInteger('Backup', 'BackupType', 0) > 0);
+  Result.Compress := cqrini.ReadBool('Backup', 'FullCompress', cqrini.ReadBool('Backup', 'Compress', True))
+end;
+
+function TdmData.OpenLogNr : Integer;
+var
+  l : TSqliteLog;
+begin
+  Result := 0;
+  if DbBackend <> dbSQLite then
+    Exit(StrToIntDef(Copy(fDBName, Length('cqrlog') + 1, 3), 0));
+  for l in fSqliteLogs do
+    if SameFileName(l.FileName, fSqliteFile) then
+      Exit(l.Nr)
+end;
+
+//What a backup of log nr is called. MySQL logs may share a name, so the
+//number goes first; an SQLite log's name is its file name
+function TdmData.LogBackupName(nr : Integer) : String;
+var
+  Con : TInternalConnection;
+begin
+  if DbBackend = dbSQLite then
+    Exit(SqliteLogNameOf(SqliteLogFileOf(nr)));
+  Con := GetNewInternalConnection();
+  try
+    Con.T.StartTransaction;
+    Con.Q.SQL.Text := 'SELECT log_name FROM cqrlog_common.log_list WHERE log_nr = ' + IntToStr(nr);
+    Con.Q.Open;
+    Result := Format('%.3d %s', [nr, Con.Q.Fields[0].AsString]);
+    Con.Q.Close;
+    Con.T.Rollback
+  finally
+    Con.Free
+  end;
+  Result := SqliteLogNameFrom(Result)
+end;
+
+//Wanted, or Wanted (2), Wanted (3) ... when there is a log called so
+function TdmData.FreeLogName(const Wanted : String) : String;
+var
+  Con : TInternalConnection;
+  i : Integer = 1;
+  Taken : Boolean;
+begin
+  if DbBackend = dbSQLite then
+    Exit(SqliteLogNameOf(FreeSqliteLogFile(SqliteLogDir, SqliteLogNameFrom(Wanted))));
+  Con := GetNewInternalConnection();
+  try
+    repeat
+      Result := Wanted;
+      if i > 1 then
+        Result := Result + ' (' + IntToStr(i) + ')';
+      Con.T.StartTransaction;
+      Con.Q.SQL.Text := 'SELECT count(*) FROM cqrlog_common.log_list WHERE log_name = ' + QuotedStr(Result);
+      Con.Q.Open;
+      Taken := Con.Q.Fields[0].AsInteger > 0;
+      Con.Q.Close;
+      Con.T.Rollback;
+      Inc(i)
+    until not Taken
+  finally
+    Con.Free
+  end
+end;
+
+//Makes a new log from WorkFile (uLogRestore: unpacked, checked, of today's
+//version) and returns its number. No existing log is touched; on MySQL the
+//shared tables stay as they are, the other logs use them too
+function TdmData.RestoreLog(const WorkFile, NewName : String; Triggers : Boolean;
+                            OnProgress : TCopyProgressEvent) : Integer;
+var
+  Con : TInternalConnection;
+
+  //a database not in the log list may be somebody's data
+  function DatabaseExists(nr : Integer) : Boolean;
+  begin
+    Con.T.StartTransaction;
+    Con.Q.SQL.Text := 'SELECT count(*) FROM information_schema.schemata WHERE schema_name = ' +
+                      QuotedStr(GetProperDBName(nr));
+    Con.Q.Open;
+    Result := Con.Q.Fields[0].AsInteger > 0;
+    Con.Q.Close;
+    Con.T.Rollback
+  end;
+
+  procedure CreateTriggers;
+  var
+    Line, Sql : String;
+  begin
+    Sql := '';
+    for Line in scOnlineLogTriggers.Script do
+    begin
+      Sql := Sql + Line + LineEnding;
+      if Pos(';', Line) > 0 then
+      begin
+        Con.SqlConnection.ExecuteDirect(Sql);
+        Sql := ''
+      end
+    end
+  end;
+
+begin
+  Result := GetNewLogNumber;
+  if DbBackend = dbSQLite then
+  begin
+    ForceDirectories(SqliteLogDir);
+    RestoreToSqliteFile(WorkFile, SqliteLogFileFor(SqliteLogDir, NewName), NewName, Result);
+    RefreshLogList();
+    exit
+  end;
+
+  Con := GetNewInternalConnection();
+  try
+    while LogExists(Result) or DatabaseExists(Result) do
+      Inc(Result);
+    if Result > 999 then
+      raise Exception.Create('There is no free log number');
+    try
+      //a value that does not fit is an error, not cut silently
+      Con.SqlConnection.ExecuteDirect('SET SESSION sql_mode=CONCAT(@@sql_mode,' + QuotedStr(',STRICT_TRANS_TABLES') + ')');
+      CreateDatabase(Result, cUnfinishedLogName);
+      Con.SqlConnection.ExecuteDirect(dmSqlSchema.SqlUseDb(GetProperDBName(Result)));
+      RestoreLogTables(WorkFile, Con.SqlConnection, GetProperDBName(Result), OnProgress);
+      if Triggers then
+        CreateTriggers;
+      EditDatabaseName(Result, NewName)
+    except
+      on E : Exception do
+      begin
+        //its locks would stop the DROP
+        FreeAndNil(Con);
+        try
+          //made here, DatabaseExists said there was none
+          DeleteLogDatabase(Result)
+        except
+          //no connection: the log stays in the list under cUnfinishedLogName
+          on E2 : Exception do
+            Writeln('[RestoreLog] ', E2.Message)
+        end;
+        raise Exception.Create(E.Message)
+      end
+    end
+  finally
+    Con.Free
+  end
+end;
+
+//Writes the complete log nr to DestFile on a connection of its own. Returns
+//what an SQLite log has no column for, '' when nothing is missing
+function TdmData.BackupLog(nr : Integer; const DestFile : String; Compress : Boolean;
+                           OnProgress : TCopyProgressEvent) : String;
+var
+  Con : TInternalConnection;
+  Db : String;
+
+  function IntOf(const Sql : String) : Integer;
+  begin
+    Con.T.StartTransaction;
+    Con.Q.SQL.Text := Sql;
+    Con.Q.Open;
+    Result := Con.Q.Fields[0].AsInteger;
+    Con.Q.Close;
+    Con.T.Rollback
+  end;
+
+var
+  MainVer, CommonVer : Integer;
+  Triggers : Boolean;
+begin
+  Result := '';
+  if DbBackend = dbSQLite then
+  begin
+    BackupSqliteLogFile(SqliteLogFileOf(nr), DestFile, Compress);
+    exit
+  end;
+
+  Db := GetProperDBName(nr);
+  Con := GetNewInternalConnection();
+  try
+    //the file has today's tables, so the data must have them too
+    MainVer := IntOf('SELECT nr FROM ' + Db + '.db_version');
+    CommonVer := IntOf('SELECT nr FROM cqrlog_common.db_version');
+    if (MainVer <> cDB_MAIN_VER) or (CommonVer <> cDB_COMN_VER) then
+      raise Exception.CreateFmt('The log has database version %d/%d, this CQRLOG needs %d/%d. ' +
+                                'Open the log once to upgrade it, then back it up.',
+                                [MainVer, CommonVer, cDB_MAIN_VER, cDB_COMN_VER]);
+    Triggers := IntOf('SELECT count(*) FROM information_schema.triggers WHERE trigger_schema = ' +
+                      QuotedStr(Db)) > 0;
+    Result := BackupLogToFile(Con.SqlConnection, 'cqrlog_common', Db, nr, DestFile,
+                              Triggers, Compress, OnProgress)
+  finally
+    Con.Free
+  end
 end;
 
 procedure TdmData.UseSqliteFile(const FileName : String);

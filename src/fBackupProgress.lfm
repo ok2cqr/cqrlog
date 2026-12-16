@@ -1,0 +1,49 @@
+object frmBackupProgress: TfrmBackupProgress
+  Left = 300
+  Height = 72
+  Top = 150
+  Width = 420
+  Caption = 'Log backup'
+  ClientHeight = 72
+  ClientWidth = 420
+  BorderIcons = []
+  BorderStyle = bsDialog
+  Position = poMainFormCenter
+  LCLVersion = '4.6.0.0'
+  OnCloseQuery = FormCloseQuery
+  OnDestroy = FormDestroy
+  OnShow = FormShow
+  object lblInfo: TLabel
+    AnchorSideLeft.Control = Owner
+    AnchorSideTop.Control = Owner
+    AnchorSideRight.Control = Owner
+    AnchorSideRight.Side = asrBottom
+    Left = 8
+    Height = 16
+    Top = 12
+    Width = 404
+    Anchors = [akTop, akLeft, akRight]
+    BorderSpacing.Left = 8
+    BorderSpacing.Top = 12
+    BorderSpacing.Right = 8
+    Caption = 'Saving a complete copy of the log ...'
+    ParentColor = False
+  end
+  object pbProgress: TProgressBar
+    AnchorSideLeft.Control = Owner
+    AnchorSideTop.Control = lblInfo
+    AnchorSideTop.Side = asrBottom
+    AnchorSideRight.Control = Owner
+    AnchorSideRight.Side = asrBottom
+    Left = 8
+    Height = 20
+    Top = 36
+    Width = 404
+    Anchors = [akTop, akLeft, akRight]
+    BorderSpacing.Left = 8
+    BorderSpacing.Top = 8
+    BorderSpacing.Right = 8
+    Style = pbstMarquee
+    TabOrder = 0
+  end
+end
