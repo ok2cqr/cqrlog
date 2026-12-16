@@ -685,6 +685,7 @@ type
     procedure CheckQSLImage;
     procedure ShowCountryInfo;
     procedure ShowZoneDetails;
+    function  StateFitsDXCC : Boolean;
     procedure InsertNameQTH;
     procedure LoadSettings;
     procedure SaveSettings;
@@ -1231,6 +1232,7 @@ begin
        country := ref.Country;
        waz     := ref.Waz;
        itu     := ref.Itu;
+       dmUtils.ModifyWAZITU(waz,itu); //JT and UN have a range of ITU zones
        sDelta  := ref.Utc
      end
   end;
@@ -3715,7 +3717,11 @@ begin
   if (not (fViewQSO or fEditQSO or cbOffline.Checked or lblQSOTakes.Visible)) then
   begin
     SetDateTime();
-    ShowDXCCInfo
+    //DXCC chosen by hand belongs to the callsign it was chosen for
+    if edtCall.Text <> old_call then
+      ChangeDXCC := False;
+    if not ChangeDXCC then
+      ShowDXCCInfo
   end
   else begin
     if ChangeDXCC then
@@ -6180,9 +6186,25 @@ begin
     key := #0
 end;
 
+//True when the callsign and the state resolve to the DXCC chosen by hand, so
+//the zones of the state can be used without losing the choice
+function TfrmNewQSO.StateFitsDXCC : Boolean;
+var
+  pfx, cont, country, waz, offset, itu, lat, long : String;
+begin
+  Result := False;
+  if (edtState.Text = '') or (not dmUtils.IsDateOK(edtDate.Text)) then
+    exit;
+  pfx := ''; cont := ''; country := ''; waz := ''; offset := ''; itu := ''; lat := ''; long := '';
+  Result := dmDXCC.id_country(edtCall.Text, edtState.Text, dmUtils.StrToDateFormat(edtDate.Text),
+                              pfx, cont, country, waz, offset, itu, lat, long) = adif
+end;
+
+//also the OnExit of edtDOK
 procedure TfrmNewQSO.edtStateExit(Sender: TObject);
 begin
-  ShowDXCCInfo();
+  if (not ChangeDXCC) or StateFitsDXCC then
+    ShowDXCCInfo();
   ShowCountryInfo;
   ShowZoneDetails;
   dmUtils.ShowStatistic(adif,old_stat_adif,sgrdStatistic);
