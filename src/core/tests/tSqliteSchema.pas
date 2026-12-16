@@ -317,7 +317,18 @@ begin
         w := Words(Items[j]);
         if Length(w) = 0 then Continue;
         case UpperCase(w[0]) of
-          'FOREIGN', 'PRIMARY', 'KEY', 'INDEX', 'UNIQUE', 'CONSTRAINT' : Continue
+          'INDEX' :
+            begin
+              //INDEX [name] (cols); an extra one on the primary key
+              //(call_alert): on SQLite that column is the rowid itself, so
+              //uSqliteSchema leaves it out on purpose
+              Between(Items[j], Inner, After);
+              Inner := NormalizeIndexColumns(Inner);
+              if Inner <> Schema.PrimaryKeys.Values[Table] then
+                Schema.Indexes.Add(Table + '(' + Inner + ')');
+              Continue
+            end;
+          'FOREIGN', 'PRIMARY', 'KEY', 'UNIQUE', 'CONSTRAINT' : Continue
         end;
         if Cols <> '' then Cols := Cols + ',';
         Cols := Cols + LowerCase(w[0]) + ' ' + NormalizeType(w[1]);
@@ -333,16 +344,6 @@ begin
       Table := LowerCase(Trim(Copy(Table, 1, Pos('(', Table) - 1)));
       Between(Copy(Stmt, Pos(' ON ', Upper), MaxInt), Inner, After);
       Schema.Indexes.Add(Table + '(' + NormalizeIndexColumns(Inner) + ')')
-    end
-    else if (Pos('ALTER TABLE', Upper) = 1) and (Pos('ADD INDEX', Upper) > 0) then
-    begin
-      Table := LowerCase(w[2]);
-      Between(Copy(Stmt, Pos('ADD INDEX', Upper), MaxInt), Inner, After);
-      Cols := NormalizeIndexColumns(Inner);
-      //an extra index on the primary key (call_alert): on SQLite that column
-      //is the rowid itself, so uSqliteSchema leaves it out on purpose
-      if Cols = Schema.PrimaryKeys.Values[Table] then Continue;
-      Schema.Indexes.Add(Table + '(' + Cols + ')')
     end
   end
 end;
