@@ -57,7 +57,9 @@ var
   T: IDxccTable;
 begin
   T := TLegacyTable.Create(PlainTable);
-  AssertEquals('mark count of country-plain.tab', 21560, T.Count);
+  { Not an exact count: it changes with every update of ctyfiles/. }
+  AssertTrue('country-plain.tab should yield over 20000 marks, got ' + IntToStr(T.Count),
+    T.Count > 20000);
 end;
 
 procedure TSmokeTest.ExpandedTableIsLarger;

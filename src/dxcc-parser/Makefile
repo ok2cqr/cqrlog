@@ -36,7 +36,8 @@ $(BIN): $(SOURCES) | $(DATA)
 	$(FPC) $(FPCFLAGS) $(UNITPATHS) $(OUTPUT) -o$(BIN) tests/dxcctests.lpr
 
 # The generated tables mirror what CQRLOG builds at runtime; see the script.
-$(DATA):
+# Made again when the country files are updated.
+$(DATA): $(wildcard ../../ctyfiles/*.tab ../../ctyfiles/*.tbl) tools/mkdxccdata.sh
 	tools/mkdxccdata.sh
 
 data:
