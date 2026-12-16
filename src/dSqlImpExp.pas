@@ -129,7 +129,8 @@ type
     // ADIF import
     function SqlQsoExists(const QsoDate, TimeOn, Call, Band, Mode : String) : String;
     function SqlQsoKeys : String;
-    function SqlInsertImportedQso : String;
+    //the columns an ADIF import fills, in the order of its values
+    function ImportedQsoColumns : String;
 
     // export
     function SqlQsosForExportAsc : String;
@@ -487,20 +488,14 @@ begin
   Result := 'SELECT qsodate, time_on, callsign, band, mode FROM cqrlog_main'
 end;
 
-function TdmSqlImpExp.SqlInsertImportedQso : String;
+function TdmSqlImpExp.ImportedQsoColumns : String;
 begin
-  Result := 'insert into cqrlog_main (qsodate,time_on,time_off,callsign,freq,mode,'+
+  Result := 'qsodate,time_on,time_off,callsign,freq,mode,'+
             'rst_s,rst_r,name,qth,qsl_s,qsl_r,qsl_via,iota,pwr,itu,waz,loc,my_loc,'+
             'remarks,county,adif,idcall,award,band,state,cont,profile,lotw_qslsdate,lotw_qsls,'+
             'lotw_qslrdate,lotw_qslr,qsls_date,qslr_date,eqsl_qslsdate,eqsl_qsl_sent,'+
-            'eqsl_qslrdate,eqsl_qsl_rcvd, prop_mode, satellite, rxfreq, stx, srx, stx_string,'+
-            'srx_string, contestname, dok, operator) values('+
-            ':qsodate,:time_on,:time_off,:callsign,:freq,:mode,:rst_s,:rst_r,:name,:qth,'+
-            ':qsl_s,:qsl_r,:qsl_via,:iota,:pwr,:itu,:waz,:loc,:my_loc,:remarks,:county,:adif,'+
-            ':idcall,:award,:band,:state,:cont,:profile,:lotw_qslsdate,:lotw_qsls,:lotw_qslrdate,'+
-            ':lotw_qslr,:qsls_date,:qslr_date,:eqsl_qslsdate,:eqsl_qsl_sent,:eqsl_qslrdate,'+
-            ':eqsl_qsl_rcvd, :prop_mode, :satellite, :rxfreq, :stx, :srx, :stx_string, :srx_string,'+
-            ':contestname,:dok,:operator)'
+            'eqsl_qslrdate,eqsl_qsl_rcvd,prop_mode,satellite,rxfreq,stx,srx,stx_string,'+
+            'srx_string,contestname,dok,operator'
 end;
 
 { export }

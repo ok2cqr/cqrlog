@@ -537,14 +537,6 @@ object frmAdifImport: TfrmAdifImport
     Left = 24
     Top = 368
   end
-  object Q1: TSQLQuery
-    FieldDefs = <>
-    Transaction = tr
-    Params = <>
-    Macros = <>
-    Left = 72
-    Top = 368
-  end
   object Q2: TSQLQuery
     FieldDefs = <>
     Transaction = tr

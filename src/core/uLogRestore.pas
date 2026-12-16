@@ -62,14 +62,10 @@ procedure RestoreLogTables(const WorkFile : String; Dst : TSQLConnection; const 
 implementation
 
 uses
-  zstream, FmtBCD, uSqlDialect, uSqliteConnection, uSqliteSchema, uSqliteLogFile;
+  zstream, uSqlDialect, uSqliteConnection, uSqliteSchema, uSqliteLogFile, uBatchInsert;
 
 const
-  cRowsPerInsert = 500;
-  cBytesPerInsert = 512 * 1024;   //max_allowed_packet is 1 MB on old servers
-
-var
-  SqlFormat : TFormatSettings;
+  cProgressEvery = 500;
 
 procedure UnpackBackup(const BackupFile, WorkFile : String);
 const
@@ -221,65 +217,17 @@ begin
   CopyBackupFile(WorkFile, DestFile)
 end;
 
-function Quoted(const Value : String) : String;
-begin
-  Result := '''' + StringReplace(Value, '''', '''''', [rfReplaceAll]) + ''''
-end;
-
-function Literal(F : TField) : String;
-var
-  Raw : RawByteString;
-begin
-  if F.IsNull then
-    Exit('NULL');
-  case F.DataType of
-    ftSmallint, ftInteger, ftWord, ftLargeint, ftAutoInc, ftBoolean :
-      Result := IntToStr(F.AsLargeInt);
-    ftDate, ftDateTime, ftTimeStamp :
-      if F.AsDateTime = 0 then
-        Result := 'NULL'
-      else if F.DataType = ftDate then
-        Result := Quoted(FormatDateTime('yyyy"-"mm"-"dd', F.AsDateTime))
-      else
-        Result := Quoted(FormatDateTime('yyyy"-"mm"-"dd hh":"nn":"ss', F.AsDateTime));
-    ftBCD, ftCurrency :
-      Result := CurrToStr(F.AsCurrency, SqlFormat);
-    ftFMTBcd :
-      Result := BCDToStr(F.AsBCD, SqlFormat);
-    ftFloat :
-      Result := FloatToStr(F.AsFloat, SqlFormat)
-  else
-    //UTF-8 on both sides; the mark keeps the bytes from being converted
-    Raw := F.AsString;
-    SetCodePage(Raw, CP_UTF8, False);
-    Result := Quoted(Raw)
-  end
-end;
-
 procedure RestoreTable(Src : TSQLConnection; const Table : String;
                        Dst : TSQLConnection; DstTr : TSQLTransaction; const DstTable : String;
                        OnProgress : TCopyProgressEvent);
 var
   SrcTr : TSQLTransaction;
   SrcQ, DstQ : TSQLQuery;
-  Head, Row, Batch, Count : String;
-  InBatch, i : Integer;
+  Batch : TBatchInsert = nil;
+  Columns, Row, Count : String;
+  i : Integer;
   Rows : Int64 = 0;
-
-  procedure Flush;
-  begin
-    if InBatch = 0 then
-      exit;
-    Dst.ExecuteDirect(Head + Batch, DstTr);
-    Batch := '';
-    InBatch := 0;
-    if Assigned(OnProgress) then
-      OnProgress(Table, Rows)
-  end;
-
 begin
-  Batch := '';
-  InBatch := 0;
   SrcTr := TSQLTransaction.Create(nil);
   SrcQ := TSQLQuery.Create(nil);
   DstQ := TSQLQuery.Create(nil);
@@ -291,37 +239,33 @@ begin
     SrcQ.SQL.Text := 'SELECT * FROM ' + Table;
     SrcQ.Open;
 
-    Head := '';
+    Columns := '';
     for i := 0 to SrcQ.Fields.Count-1 do
     begin
       if i > 0 then
-        Head := Head + ',';
-      Head := Head + SrcQ.Fields[i].FieldName
+        Columns := Columns + ',';
+      Columns := Columns + SrcQ.Fields[i].FieldName
     end;
-    Head := 'INSERT INTO ' + DstTable + ' (' + Head + ') VALUES ';
+    Batch := TBatchInsert.Create(Dst, DstTr, DstTable, Columns);
 
     while not SrcQ.EOF do
     begin
-      Row := '(';
+      Row := '';
       for i := 0 to SrcQ.Fields.Count-1 do
       begin
         if i > 0 then
           Row := Row + ',';
-        Row := Row + Literal(SrcQ.Fields[i])
+        Row := Row + FieldLiteral(SrcQ.Fields[i])
       end;
-      Row := Row + ')';
-      if (InBatch > 0) and (Length(Batch) + Length(Row) > cBytesPerInsert) then
-        Flush;
-      if InBatch > 0 then
-        Batch := Batch + ',';
-      Batch := Batch + Row;
-      Inc(InBatch);
+      Batch.Add(Row);
       Inc(Rows);
-      if InBatch >= cRowsPerInsert then
-        Flush;
+      if Assigned(OnProgress) and (Rows mod cProgressEvery = 0) then
+        OnProgress(Table, Rows);
       SrcQ.Next
     end;
-    Flush;
+    Batch.Flush;
+    if Assigned(OnProgress) then
+      OnProgress(Table, Rows);
     SrcQ.Close;
 
     DstQ.DataBase := Dst;
@@ -333,6 +277,7 @@ begin
     if Count <> IntToStr(Rows) then
       raise Exception.CreateFmt('%d rows in the backup, %s restored', [Rows, Count])
   finally
+    Batch.Free;
     SrcQ.Free;
     DstQ.Free;
     SrcTr.Free
@@ -373,8 +318,4 @@ begin
   end
 end;
 
-initialization
-  SqlFormat := DefaultFormatSettings;
-  SqlFormat.DecimalSeparator := '.';
-  SqlFormat.ThousandSeparator := #0;
 end.

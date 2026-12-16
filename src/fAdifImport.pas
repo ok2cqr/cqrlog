@@ -18,7 +18,7 @@ interface
 uses
   Classes, SysUtils, LResources, Forms, Controls, Graphics, Dialogs, StdCtrls,
   Buttons, lcltype, ComCtrls, ExtCtrls, EditBtn, Menus, iniFiles, sqldb,
-  dateutils, strutils, LazUTF8, RegExpr, contnrs;
+  dateutils, strutils, LazUTF8, RegExpr, contnrs, db, uBatchInsert;
 
 {$include uADIFhash.pas}
 
@@ -90,6 +90,13 @@ type TnewQSOEntry=record
      end;
 type
 
+  TImportNote = record
+    Call    : String;
+    Text    : String;
+    InLog   : Boolean; //the log has a note of this call
+    Changed : Boolean;
+  end;
+
   { TfrmAdifImport }
 
   TfrmAdifImport = class(TForm)
@@ -127,7 +134,6 @@ type
     pnlAll: TPanel;
     pnlFilterDateRange: TPanel;
     popErrFile: TPopupMenu;
-    Q1: TSQLQuery;
     Q2: TSQLQuery;
     Q3: TSQLQuery;
     Q4: TSQLQuery;
@@ -161,11 +167,14 @@ type
     FFilterByDate: boolean;
     FFilterDateRange: array [0..1] of TDateString;
     FFreqCache : TStringList;
-    FLastNoteCall : String;
-    FLastNote     : String;
+    //callsign notes: calls=index to the texts, changed ones are written at the end
+    FNoteCalls    : TFPHashList;
+    FNotes        : array of TImportNote;
+    FNoteCount    : Integer;
     FQsoKeys      : TFPHashList; //qsodate|time_on|callsign|band|mode of the log and the import
     FProfiles     : TStringList; //APP_CQRLOG_PROFILE text=profile nr in this log
-    FInsertReady  : Boolean;
+    FQso          : TParams;      //values of the QSO, in the order of ImportedQsoColumns
+    FQsoBatch     : TBatchInsert;
     procedure RunImport;
     function ValidateFilter: boolean;
     function LoadAdifText(const FileName : String; out Note : String) : String;
@@ -174,7 +183,10 @@ type
     function ImportProfile(const ProfileText : String) : String;
     function QsoInLog(const QsoDate, TimeOn, Call, Band, Mode : String) : Boolean;
     function ImportFreqFromBand(const Band, Mode : String) : String;
+    procedure LoadNotes;
+    function AddNote(const Call : String) : Integer;
     procedure ImportComment(const Call, Note : String);
+    procedure WriteNotes;
     procedure WriteWrongADIF(lines : Array of String; error : String);
     function generateAdifTagHash(aaa:String):longint;
     function fillTypeVariableWithTagData(h:longint;var data:string;var D:TnewQSOEntry;adifTag:String):boolean;
@@ -197,7 +209,7 @@ implementation
 {$R *.lfm}
 
 uses dData, dSqlUserData, dSqlImpExp, dSqlRef, dUtils, dDXCC, fMain, uMyIni, uVersion, uAdifTag,
-  LConvEncoding, db;
+  LConvEncoding;
 
 resourcestring
   INVALID_DATE_RANGE_ENTERED = 'Invalid date range is entered';
@@ -332,29 +344,83 @@ begin
   FFreqCache.Values[Key] := Result
 end;
 
+// The callsign notes are kept in memory during the import: a SELECT and an
+// INSERT or UPDATE for every QSO with NOTES took most of the time on a MySQL
+// server in the network.
+function TfrmAdifImport.AddNote(const Call : String) : Integer;
+begin
+  if FNoteCount = Length(FNotes) then
+    SetLength(FNotes, 2*FNoteCount + 256);
+  Result := FNoteCount;
+  Inc(FNoteCount);
+  FNotes[Result] := Default(TImportNote);
+  FNotes[Result].Call := Call;
+  FNoteCalls.Add(Copy(Call, 1, 255), Pointer(PtrInt(Result + 1)))
+end;
+
+procedure TfrmAdifImport.LoadNotes;
+var
+  i : Integer;
+begin
+  Q3.Close;
+  Q3.SQL.Text := dmSqlUserData.SqlAllNotes;
+  Q3.Open;
+  while not Q3.EOF do
+  begin
+    i := PtrInt(FNoteCalls.Find(Copy(Q3.Fields[0].AsString, 1, 255))) - 1;
+    if i < 0 then
+    begin
+      i := AddNote(Q3.Fields[0].AsString);
+      FNotes[i].Text := Q3.Fields[1].AsString
+    end
+    else
+      FNotes[i].Text := ''; //more notes of one call: the import sets them all
+    FNotes[i].InLog := True;
+    Q3.Next
+  end;
+  Q3.Close
+end;
+
 procedure TfrmAdifImport.ImportComment(const Call, Note : String);
 var
   NoteText : String;
-  NoNote : Boolean;
+  i : Integer;
 begin
   NoteText := Trim(Note);
   if NoteText = '' then
     exit;
+  i := PtrInt(FNoteCalls.Find(Copy(Call, 1, 255))) - 1;
+  if i < 0 then
+    i := AddNote(Call);
   //CQRLOG's own export repeats the callsign note on every QSO of the call
-  if (Call = FLastNoteCall) and (NoteText = FLastNote) then
+  if FNotes[i].Text = NoteText then
     exit;
-  Q3.Close;
-  Q3.SQL.Text := dmSqlUserData.SqlNoteId(Call);
-  Q3.Open;
-  NoNote := Q3.Fields[0].IsNull;
-  Q3.Close;
-  if NoNote then
-    Q3.SQL.Text := dmSqlUserData.SqlInsertNote(Call, NoteText)
-  else
-    Q3.SQL.Text := dmSqlUserData.SqlUpdateNote(Call, NoteText);
-  Q3.ExecSQL;
-  FLastNoteCall := Call;
-  FLastNote     := NoteText
+  FNotes[i].Text    := NoteText;
+  FNotes[i].Changed := True
+end;
+
+procedure TfrmAdifImport.WriteNotes;
+var
+  Batch : TBatchInsert;
+  i : Integer;
+begin
+  Batch := TBatchInsert.Create(dmData.MainCon, tr, 'notes', 'callsign,longremarks');
+  try
+    for i := 0 to FNoteCount-1 do
+      if FNotes[i].Changed then
+      begin
+        if FNotes[i].InLog then
+        begin
+          Q3.SQL.Text := dmSqlUserData.SqlUpdateNote(FNotes[i].Call, FNotes[i].Text);
+          Q3.ExecSQL
+        end
+        else
+          Batch.Add(TextLiteral(FNotes[i].Call) + ',' + TextLiteral(FNotes[i].Text))
+      end;
+    Batch.Flush
+  finally
+    Batch.Free
+  end
 end;
 
 function IsKnownAdifTag(const Tag : String) : Boolean;
@@ -676,158 +742,150 @@ begin
     if d.NOTES <> '' then
       ImportComment(d.CALL,d.NOTES);
 
-    //prepared once per import, not for every QSO
-    if not FInsertReady then
-    begin
-      Q1.SQL.Text := dmSqlImpExp.SqlInsertImportedQso;
-      if LocalDbg then Writeln(Q1.SQL.Text);
-      Q1.Prepare;
-      FInsertReady := True
-    end;
-    Q1.Params[0].AsString   := d.QSO_DATE;
-    Q1.Params[1].AsString   := d.TIME_ON;
-    Q1.Params[2].AsString   := d.TIME_OFF;
-    Q1.Params[3].AsString   := d.CALL;
+    FQso[0].AsString   := d.QSO_DATE;
+    FQso[1].AsString   := d.TIME_ON;
+    FQso[2].AsString   := d.TIME_OFF;
+    FQso[3].AsString   := d.CALL;
     {$IF DEFINED(DARWIN) OR DEFINED(CPUAARCH64)} //aarch64 Linux too (Raspberry Pi)
     //compiler bug: FPC 3.2.2 for aarch64 with -O2 miscompiles
     //TParam.AsFloat (the Double->Variant conversion silently stores 0),
     //so freq would always be imported as 0; the Currency path avoids it
-    Q1.Params[4].AsCurrency := StrToCurr(freq);
+    FQso[4].AsCurrency := StrToCurr(freq);
     {$ELSE}
-    Q1.Params[4].AsFloat    := StrToFloat(freq);
+    FQso[4].AsFloat    := StrToFloat(freq);
     {$ENDIF}
-    Q1.Params[5].AsString   := d.MODE;
-    Q1.Params[6].AsString   := d.RST_SENT;
-    Q1.Params[7].AsString   := d.RST_RCVD;
-    Q1.Params[8].AsString   := d.NAME;
-    Q1.Params[9].AsString   := d.QTH;
-    Q1.Params[10].AsString  := d.QSL_SENT;
-    Q1.Params[11].AsString  := d.QSL_RCVD;
-    Q1.Params[12].AsString  := d.QSL_VIA;
-    Q1.Params[13].AsString  := d.IOTA;
-    Q1.Params[14].AsString  := d.TX_PWR;
+    FQso[5].AsString   := d.MODE;
+    FQso[6].AsString   := d.RST_SENT;
+    FQso[7].AsString   := d.RST_RCVD;
+    FQso[8].AsString   := d.NAME;
+    FQso[9].AsString   := d.QTH;
+    FQso[10].AsString  := d.QSL_SENT;
+    FQso[11].AsString  := d.QSL_RCVD;
+    FQso[12].AsString  := d.QSL_VIA;
+    FQso[13].AsString  := d.IOTA;
+    FQso[14].AsString  := d.TX_PWR;
 
     if (d.ITUZ = '') then
-      Q1.Params[15].Clear
+      FQso[15].Clear
     else
-      Q1.Params[15].AsString  := d.ITUZ;
+      FQso[15].AsString  := d.ITUZ;
 
     if (d.CQZ = '') then
-      Q1.Params[16].Clear
+      FQso[16].Clear
     else
-      Q1.Params[16].AsString  := d.CQZ;
+      FQso[16].AsString  := d.CQZ;
 
-    Q1.Params[17].AsString  := d.GRIDSQUARE;
-    Q1.Params[18].AsString  := d.MY_GRIDSQUARE;
-    Q1.Params[19].AsString  := d.COMMENT;
-    Q1.Params[20].AsString  := d.CNTY;
-    Q1.Params[21].AsInteger := dxcc_adif;
-    Q1.Params[22].AsString  := dmUtils.GetIDCall(d.CALL);
-    Q1.Params[23].AsString  := d.AWARD;
-    Q1.Params[24].AsString  := band;
-    Q1.Params[25].AsString  := d.STATE;
-    Q1.Params[26].AsString  := UpperCase(d.CONT);
-    Q1.Params[27].AsInteger := StrToInt(profile);
+    FQso[17].AsString  := d.GRIDSQUARE;
+    FQso[18].AsString  := d.MY_GRIDSQUARE;
+    FQso[19].AsString  := d.COMMENT;
+    FQso[20].AsString  := d.CNTY;
+    FQso[21].AsInteger := dxcc_adif;
+    FQso[22].AsString  := dmUtils.GetIDCall(d.CALL);
+    FQso[23].AsString  := d.AWARD;
+    FQso[24].AsString  := band;
+    FQso[25].AsString  := d.STATE;
+    FQso[26].AsString  := UpperCase(d.CONT);
+    FQso[27].AsInteger := StrToInt(profile);
     if dmUtils.IsDateOK(d.LOTW_QSLSDATE) then
     begin
-      Q1.Params[28].AsString  := d.LOTW_QSLSDATE;
-      Q1.Params[29].AsString  := 'Y'
+      FQso[28].AsString  := d.LOTW_QSLSDATE;
+      FQso[29].AsString  := 'Y'
     end
     else begin
       if d.LOTW_QSL_SENT = 'Y' then
       begin
-        Q1.Params[28].AsString  := NowDate;
-        Q1.Params[29].AsString  := 'Y'
+        FQso[28].AsString  := NowDate;
+        FQso[29].AsString  := 'Y'
       end
       else begin
-        Q1.Params[28].Clear;
-        Q1.Params[29].AsString := ''
+        FQso[28].Clear;
+        FQso[29].AsString := ''
       end
     end;
     if dmUtils.IsDateOK(d.LOTW_QSLRDATE) then
     begin
-      Q1.Params[30].AsString  := d.LOTW_QSLRDATE;
-      Q1.Params[31].AsString  := 'L'
+      FQso[30].AsString  := d.LOTW_QSLRDATE;
+      FQso[31].AsString  := 'L'
     end
     else begin
       if d.LOTW_QSL_RCVD = 'Y' then
       begin
-        Q1.Params[30].AsString  := NowDate;
-        Q1.Params[31].AsString  := 'L'
+        FQso[30].AsString  := NowDate;
+        FQso[31].AsString  := 'L'
       end
       else begin
-        Q1.Params[30].Clear;
-        Q1.Params[31].AsString  := ''
+        FQso[30].Clear;
+        FQso[31].AsString  := ''
       end
     end;
     if dmUtils.IsDateOK(d.QSLSDATE) then
-      Q1.Params[32].AsString  := d.QSLSDATE
+      FQso[32].AsString  := d.QSLSDATE
     else
-      Q1.Params[32].Clear;
+      FQso[32].Clear;
     if dmUtils.IsDateOK(d.QSLRDATE) then
-      Q1.Params[33].AsString  := d.QSLRDATE
+      FQso[33].AsString  := d.QSLRDATE
     else
-      Q1.Params[33].Clear;
+      FQso[33].Clear;
     if dmUtils.IsDateOK(d.EQSL_QSLSDATE) then
     begin
-      Q1.Params[34].AsString  := d.EQSL_QSLSDATE;
-      Q1.Params[35].AsString  := 'Y'
+      FQso[34].AsString  := d.EQSL_QSLSDATE;
+      FQso[35].AsString  := 'Y'
     end
     else begin
       if (d.EQSL_QSL_SENT = 'Y') then
       begin
-        Q1.Params[34].AsString := NowDate;
-        Q1.Params[35].AsString := 'Y';
+        FQso[34].AsString := NowDate;
+        FQso[35].AsString := 'Y';
       end
       else begin
-        Q1.Params[34].Clear;
-        Q1.Params[35].AsString  := ''
+        FQso[34].Clear;
+        FQso[35].AsString  := ''
       end
     end;
     if dmUtils.IsDateOK(d.EQSL_QSLRDATE) then
     begin
-      Q1.Params[36].AsString  := d.EQSL_QSLRDATE;
-      Q1.Params[37].AsString  := 'E'
+      FQso[36].AsString  := d.EQSL_QSLRDATE;
+      FQso[37].AsString  := 'E'
     end
     else begin
       if (d.EQSL_QSL_RCVD='Y') then
       begin
-        Q1.Params[36].AsString := NowDate;
-        Q1.Params[37].AsString := 'E';
+        FQso[36].AsString := NowDate;
+        FQso[37].AsString := 'E';
       end
       else begin
-        Q1.Params[36].Clear;
-        Q1.Params[37].AsString  := ''
+        FQso[36].Clear;
+        FQso[37].AsString  := ''
       end
     end;
-    Q1.Params[38].AsString := d.PROP_MODE;
-    Q1.Params[39].AsString := d.SAT_NAME;
+    FQso[38].AsString := d.PROP_MODE;
+    FQso[39].AsString := d.SAT_NAME;
     {$IF DEFINED(DARWIN) OR DEFINED(CPUAARCH64)} //aarch64 Linux too (Raspberry Pi)
     //compiler bug: FPC 3.2.2 for aarch64 with -O2 miscompiles
     //TParam.AsFloat (silently stores 0); the Currency path avoids it
     if TryStrToCurr(d.FREQ_RX, RxFreq) then
-      Q1.Params[40].AsCurrency := RxFreq
+      FQso[40].AsCurrency := RxFreq
     else
-      Q1.Params[40].AsCurrency := 0;
+      FQso[40].AsCurrency := 0;
     {$ELSE}
     if TryStrToFloat(d.FREQ_RX, RxFreq) then
-      Q1.Params[40].AsFloat := RxFreq
+      FQso[40].AsFloat := RxFreq
     else
-      Q1.Params[40].AsFloat := 0;
+      FQso[40].AsFloat := 0;
     {$ENDIF}
 
-    Q1.Params[41].AsString := d.STX;
-    Q1.Params[42].AsString := d.SRX;
-    Q1.Params[43].AsString := d.STX_STRING;
-    Q1.Params[44].AsString := d.SRX_STRING;
-    Q1.Params[45].AsString := d.CONTEST_ID;
-    Q1.Params[46].AsString := d.DARC_DOK;
+    FQso[41].AsString := d.STX;
+    FQso[42].AsString := d.SRX;
+    FQso[43].AsString := d.STX_STRING;
+    FQso[44].AsString := d.SRX_STRING;
+    FQso[45].AsString := d.CONTEST_ID;
+    FQso[46].AsString := d.DARC_DOK;
     if (d.OP <> '') then
-      Q1.Params[47].AsString := d.OP
+      FQso[47].AsString := d.OP
     else
-      Q1.Params[47].Clear;
+      FQso[47].Clear;
 
-    Q1.ExecSQL;
+    FQsoBatch.Add(FQso);
     //a second copy in the same file is a duplicate too
     if Not chkNoCheckOnDuplicates.Checked then
       FQsoKeys.Add(QsoKey(d.QSO_DATE, d.TIME_ON, d.CALL, band, d.MODE), Pointer(1));
@@ -929,6 +987,8 @@ var
   RecordStart : Integer = 1;
   ErrMsg : String = '';
   EncodingNote : String = '';
+  Column : String;
+  FailedNr : Integer = 0;
 begin
   if lblFileName.Caption='' then exit;
   CutErrText :='';
@@ -960,9 +1020,12 @@ begin
   FFreqCache := TStringList.Create;
   FQsoKeys := TFPHashList.Create;
   FProfiles := TStringList.Create;
-  FInsertReady := False;
-  FLastNoteCall := '';
-  FLastNote := '';
+  FNoteCalls := TFPHashList.Create;
+  FNoteCount := 0;
+  FQso := TParams.Create(nil);
+  for Column in dmSqlImpExp.ImportedQsoColumns.Split([',']) do
+    FQso.CreateParam(ftUnknown, Column, ptInput);
+  FQsoBatch := TBatchInsert.Create(dmData.MainCon, tr, 'cqrlog_main', dmSqlImpExp.ImportedQsoColumns);
   Reader := TAdifReader.Create(AdifText);
   AdifText := ''; //the reader holds the only copy
   try try
@@ -982,6 +1045,7 @@ begin
       Application.ProcessMessages;
       LoadQsoKeys
     end;
+    LoadNotes;
     sb.Panels[0].Text := 'Importing data ...';
     if EncodingNote <> '' then
       sb.Panels[0].Text := 'Importing data ('+EncodingNote+') ...';
@@ -1017,22 +1081,29 @@ begin
       if CutErrText<>'' then
         WriteWrongADIF(Trim(RecordText),'Imported with shrink(s):'+#10+CutErrText);
       CutErrText:=''
-    end
+    end;
+    //also after Close: what was read so far stays in the log
+    FQsoBatch.Flush;
+    WriteNotes
   except
     on E : Exception do
     begin
       err := True;
       ErrMsg := E.Message;
+      FailedNr := RecNR+WrongRecNr+1;
+      if FQsoBatch.FailedRow > 0 then
+        FailedNr := FQsoBatch.FailedRow+WrongRecNr;
       if LocalDbg then Writeln('Import failed! ',E.Message);
       tr.Rollback;
       exit
     end
   end
   finally
-    Q1.Close;
-    Q1.UnPrepare;
-    FInsertReady := False;
     Reader.Free;
+    FreeAndNil(FQsoBatch);
+    FreeAndNil(FQso);
+    FreeAndNil(FNoteCalls);
+    FNotes := nil;
     FreeAndNil(FFreqCache);
     FreeAndNil(FQsoKeys);
     FreeAndNil(FProfiles);
@@ -1058,7 +1129,7 @@ begin
       //the whole import is rolled back; it used to say "Complete!" anyway
       sb.Panels[0].Text := 'Import failed, nothing imported';
       lblCount.Caption := '0';
-      Application.MessageBox(PChar('Import failed at QSO nr. '+IntToStr(RecNR+WrongRecNr+1)+
+      Application.MessageBox(PChar('Import failed at QSO nr. '+IntToStr(FailedNr)+
         ', nothing was imported.'+LineEnding+LineEnding+ErrMsg),'Error',mb_OK+mb_IconError)
     end
     else begin
@@ -1167,7 +1238,6 @@ begin
   Do_Err_Import:=false;
   NowDate := dmUtils.MyDateToStr(now);
 
-  Q1.DataBase := dmData.MainCon;
   Q2.DataBase := dmData.MainCon;
   Q3.DataBase := dmData.MainCon;
   Q4.DataBase := dmData.MainCon;
