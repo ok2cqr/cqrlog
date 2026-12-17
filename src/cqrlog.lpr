@@ -39,6 +39,11 @@ begin
   //Numbers and dates go into SQL, ADIF and the hamlib protocol as text, so the
   //separators must not follow the user's locale (Windows loads it; on Unix
   //these are the FPC defaults already). ShortDateFormat is set in dData.
+  {$IFDEF WINDOWS}
+  //LCL loads the locale again on every WM_SETTINGCHANGE, which would overwrite
+  //the values below while CQRLOG is running
+  Application.UpdateFormatSettings := False;
+  {$ENDIF}
   FormatSettings.DecimalSeparator  := '.';
   FormatSettings.ThousandSeparator := ',';
   FormatSettings.DateSeparator     := '-';
