@@ -590,6 +590,9 @@ type
     procedure btnCancelClick(Sender: TObject);
     procedure btnSaveClick(Sender: TObject);
     procedure FormCreate(Sender: TObject);
+    procedure StatGridPrepareCanvas(Sender: TObject; aCol, aRow: Integer;
+      aState: TGridDrawState);
+    procedure UpdateStatActiveBand(Sender: TObject; var Done: Boolean);
     procedure FormKeyPress(Sender: TObject; var Key: char);
     procedure edtStartTimeKeyPress(Sender: TObject; var Key: char);
     procedure edtStateExit(Sender: TObject);
@@ -731,6 +734,8 @@ type
     ShowWin     : Boolean;
     LastFkey    : Word;
     old_t_band  : String;
+    StatBandCol : Integer; //highlighted column of the current band in the statistic grids, -1 = none
+    CallEntered : Boolean; //callsign field was left with a callsign, until ClearAll
     RemoteName  : String; //with wsjt has name from UDP datagram
     RemoteActive: String; //Actve remote name, empty if no remote running.
     CallFromSpot: Boolean; //Used with wsjtx UDP#15
@@ -1315,6 +1320,7 @@ begin
   fromNewQSO := False;
   FromDXC  := False;
 
+  CallEntered := False;
   old_stat_adif := 0;
   old_adif := 0;
   lblQSOTakes.Visible := False;
@@ -3343,6 +3349,45 @@ begin
   UploadAll  := False;
   was_call   := '';
   AnyRemoteOn := False;
+
+  StatBandCol := -1;
+  CallEntered := False;
+  sgrdStatistic.OnPrepareCanvas     := @StatGridPrepareCanvas;
+  sgrdCallStatistic.OnPrepareCanvas := @StatGridPrepareCanvas;
+  Application.AddOnIdleHandler(@UpdateStatActiveBand)
+end;
+
+procedure TfrmNewQSO.UpdateStatActiveBand(Sender: TObject; var Done: Boolean);
+var
+  BandPos : Integer;
+begin
+  if not Assigned(dmUtils) then
+    exit; //dialog during startup, data modules are created after this form
+  //cmbFreq is filled from many places (rig, spots, remote modes, QSO edit)
+  //and OnChange does not run for them, so the band is compared when idle
+  BandPos := -1;
+  if CallEntered then
+    BandPos := dmUtils.GetBandPos(dmUtils.GetBandFromFreq(cmbFreq.Text));
+  if BandPos >= 0 then
+    inc(BandPos); //the first column holds mode names
+  if BandPos = StatBandCol then
+    exit;
+  StatBandCol := BandPos;
+  sgrdStatistic.Invalidate;
+  sgrdCallStatistic.Invalidate
+end;
+
+procedure TfrmNewQSO.StatGridPrepareCanvas(Sender: TObject; aCol,
+  aRow: Integer; aState: TGridDrawState);
+begin
+  if aCol <> StatBandCol then
+    exit;
+  //the same colors as the selected row of the QSO grids
+  with (Sender as TStringGrid) do
+  begin
+    Canvas.Brush.Color := SelectedColor;
+    Canvas.Font.Color  := clHighlightText
+  end
 end;
 
 procedure TfrmNewQSO.btnSaveClick(Sender: TObject);
@@ -5659,6 +5704,7 @@ begin
   freq := '';
   if edtCall.Text='' then
     exit;
+  CallEntered := True;
   sbtnQRZ.Visible    := True;
   sbtnHamQTH.Visible := True;
   sbtnUsrBtn.Visible := True;
