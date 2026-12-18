@@ -13,16 +13,23 @@ jobs:
     uses: ./.github/workflows/07-windows.yml
 
   appimage:
-    # Oldest supported runner: the AppImage only runs on systems with
+    # Oldest supported Ubuntu LTS: the AppImage only runs on systems with
     # a glibc at least as new as the one it was built against
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-22.04
 
     steps:
       - name: checkout
         uses: actions/checkout@v4
 
+      # Lazarus, SQLite and MariaDB newer than Ubuntu 22.04 has
+      - name: Prepare the toolchain
+        run: ./tools/appimage-toolchain.sh
+
       - name: Run Build Appimage QT5
-        run: make appimage-qt5 QT6_DEPS=
+        run: |
+          make appimage-qt5 \
+            LAZBUILD="/opt/cqrlog-toolchain/lazarus/lazbuild --lazarusdir=/opt/cqrlog-toolchain/lazarus" \
+            LIBSQLITE=/opt/cqrlog-toolchain/lib/libsqlite3.so.0
 
       - uses: actions/upload-artifact@v4
         with:

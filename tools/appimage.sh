@@ -109,10 +109,17 @@ LIBMYSQL=/tmp/libmysqlclient.so
 
 # libsqlite3: CQRLOG dlopen()s libsqlite3.so.0, so linuxdeploy does not see
 # it; and the hosts the AppImage targets may have an SQLite older than the
-# 3.44 it needs (Ubuntu 22.04: 3.37). The build host's copy goes along.
-LIBSQLITE=$(find /usr/lib/${ARCH}*/ -type f -name "libsqlite3.so.0*" | head -n 1)
+# 3.44 it needs (Ubuntu 22.04: 3.37). The build host's copy goes along, or the
+# one LIBSQLITE points to (tools/appimage-toolchain.sh builds it).
+if [ -z "$LIBSQLITE" ] ; then
+    LIBSQLITE=$(find /usr/lib/${ARCH}*/ -type f -name "libsqlite3.so.0*" | head -n 1)
+fi
 if [ -z "$LIBSQLITE" ] ; then
     echo "ERROR: libsqlite3.so.0 not found, install libsqlite3-0"
+    exit 1
+fi
+if ! python3 -c 'import ctypes, sys; sys.exit(ctypes.CDLL(sys.argv[1]).sqlite3_libversion_number() < 3044000)' "$LIBSQLITE" ; then
+    echo "ERROR: $LIBSQLITE is older than SQLite 3.44 (or could not be loaded)"
     exit 1
 fi
 cp "$LIBSQLITE" "/tmp/libsqlite3.so.0"
