@@ -670,6 +670,7 @@ begin
 
   //connections are open now (plaintext or TLS) - apply the session sql_mode
   try
+    UseStandardEscaping;
     sql := cDBSessionSetupSql;
     MainCon.ExecuteDirect(sql);
     dbDXC.ExecuteDirect(sql);
@@ -4402,6 +4403,7 @@ begin
     //SQLite: the connection reopens the file itself, PRAGMAs included
     if DbBackend = dbMySQL then
     begin
+      UseStandardEscaping;
       con.ExecuteDirect(cDBSessionSetupSql);
       if fDBName <> '' then
         con.ExecuteDirect(dmSqlSchema.SqlUseDb(fDBName))

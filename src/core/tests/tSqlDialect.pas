@@ -36,6 +36,7 @@ type
     procedure IndexNameMySQLUnchanged;
     procedure IndexNameSQLitePrefixed;
     procedure ConfigRoundTrip;
+    procedure EscapeDoublesApostrophesOnly;
     procedure ConfigUnknownIsMySQL;
   end;
 
@@ -49,6 +50,23 @@ end;
 procedure TSqlDialectTest.TearDown;
 begin
   DbBackend := FSaved
+end;
+
+procedure TSqlDialectTest.EscapeDoublesApostrophesOnly;
+
+  function Esc(const s : String) : String;
+  begin
+    SetLength(Result, 2*Length(s)+1);
+    SetLength(Result, EscapeApostrophes(PChar(Result), PChar(s), Length(s)))
+  end;
+
+begin
+  AssertEquals('', Esc(''));
+  AssertEquals('2019-07-01', Esc('2019-07-01'));
+  AssertEquals('O''''Brien', Esc('O''Brien'));
+  AssertEquals('''''''''', Esc(''''''));
+  AssertEquals('AC\DC\', Esc('AC\DC\'));
+  AssertEquals('#0 is data, not the end', 'a'#0'''''b', Esc('a'#0'''b'))
 end;
 
 procedure TSqlDialectTest.DefaultIsMySQL;

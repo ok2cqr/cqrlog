@@ -45,6 +45,11 @@ const
 function CommonTable(const TableName : String) : String;
 function CommonTableFor(Backend : TDbBackend; const TableName : String) : String;
 
+{ Copies Len bytes of Src to Dst with every apostrophe doubled, the escaping
+  of the SQL standard, and ends Dst with #0.  Dst needs 2*Len+1 bytes; returns
+  the length without the #0.  Right for MySQL only with NO_BACKSLASH_ESCAPES. }
+function EscapeApostrophes(Dst, Src : PChar; Len : SizeUInt) : SizeUInt;
+
 { The name of an index on Table.  MySQL scopes index names to the table and the
   existing logs carry the short names, so they stay; SQLite scopes them to the
   whole file, where scLog alone would create `adif` twice. }
@@ -90,6 +95,27 @@ implementation
 
 uses
   SysUtils;
+
+function EscapeApostrophes(Dst, Src : PChar; Len : SizeUInt) : SizeUInt;
+var
+  Start : PChar;
+begin
+  Start := Dst;
+  while Len > 0 do
+  begin
+    if Src^ = '''' then
+    begin
+      Dst^ := '''';
+      inc(Dst)
+    end;
+    Dst^ := Src^;
+    inc(Dst);
+    inc(Src);
+    dec(Len)
+  end;
+  Dst^ := #0;
+  Result := Dst - Start
+end;
 
 function CommonTableFor(Backend : TDbBackend; const TableName : String) : String;
 begin

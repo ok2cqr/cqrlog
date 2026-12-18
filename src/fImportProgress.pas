@@ -1304,6 +1304,7 @@ var
   line     : String = '';
   num      : Word = 1;
   e        : Boolean = False;
+  d        : TDateTime;
 begin
   lblComment.Caption := 'Importing QSL managers ...';
   AssignFile(sF,FileName);
@@ -1331,10 +1332,16 @@ begin
       readln(sF,line);
       Writeln('Line: ',line);
       a := dmUtils.Explode(';',line);
+      //callsign;manager;yyyy-mm - a line without it is skipped, an error
+      //from the database would undo the whole import
+      if (Length(a) < 3) or not TryStrToDate(a[2]+'-01',d,'yyyy-mm-dd','-') then
+      begin
+        Writeln('QSL managers: line skipped: ',line);
+        Continue
+      end;
       call     := a[0];
       qsl_via  := a[1];
       fromDate := a[2]+'-01';
-
 
       dmData.qQSLMgr.Prepare;
       dmData.qQSLMgr.Params[0].AsString := call;
