@@ -4,6 +4,10 @@ The Windows build keeps the logs in SQLite files or on an existing MySQL/MariaDB
 server (the first start asks which); it never starts a database server itself.
 It is installed with Inno Setup.
 
+The installer accepts 64-bit Windows 7 SP1 and newer. Only Windows 10 and 11 are
+tested; older versions need the update KB2999226 (Universal C Runtime) for
+OpenSSL and the MariaDB client, and the installer says so when it is missing.
+
 1. Build `cqrlog.exe` for x86_64-win64, natively or cross
    (`lazbuild --os=win64 --cpu=x86_64 --ws=win32 src/cqrlog.lpi`; a cross build
    needs the whole repository, not just `src/`, because the project embeds

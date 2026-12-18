@@ -1,4 +1,4 @@
-; Inno Setup script for the Windows installer of CQRLOG.
+﻿; Inno Setup script for the Windows installer of CQRLOG.
 ;
 ; Input is the tree made by tools/windows/stage.sh. Build with
 ;   ISCC.exe /DStageDir=<stage dir> /DOutputDir=<output dir> cqrlog.iss
@@ -37,7 +37,9 @@ OutputDir={#OutputDir}
 OutputBaseFilename=cqrlog-{#AppVersion}-win64-setup
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
-MinVersion=10.0
+; Windows 7 SP1 and 8.1 are not tested, but everything in the package should
+; run there; see InitializeSetup for the one thing they may miss
+MinVersion=6.1sp1
 ; for all users by default; the dialog offers "only for me" without admin rights
 PrivilegesRequired=admin
 PrivilegesRequiredOverridesAllowed=dialog
@@ -50,6 +52,10 @@ WizardStyle=modern
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"
 Name: "czech"; MessagesFile: "compiler:Languages\Czech.isl"
+
+[CustomMessages]
+english.NoUcrt=This Windows has no Universal C Runtime (update KB2999226).%n%nCQRLOG will be installed, but without the update the callbook, log uploads and logs on a MySQL/MariaDB server will not work. Install KB2999226 from the Microsoft website.
+czech.NoUcrt=V tomto systému Windows chybí Universal C Runtime (aktualizace KB2999226).%n%nCQRLOG se nainstaluje, ale bez této aktualizace nebude fungovat callbook, odesílání deníku na internet ani deníky na serveru MySQL/MariaDB. Aktualizaci KB2999226 najdete na webu Microsoftu.
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
@@ -71,3 +77,13 @@ Name: "{autodesktop}\CQRLOG"; Filename: "{app}\bin\cqrlog.exe"; WorkingDir: "{ap
 
 [Run]
 Filename: "{app}\bin\cqrlog.exe"; Description: "{cm:LaunchProgram,CQRLOG}"; Flags: nowait postinstall skipifsilent
+
+[Code]
+{ OpenSSL and the MariaDB client need the Universal C Runtime. Windows 10 and
+  newer always have it, older versions get it with the update KB2999226. }
+function InitializeSetup: Boolean;
+begin
+  if not FileExists(ExpandConstant('{sys}\ucrtbase.dll')) then
+    SuppressibleMsgBox(CustomMessage('NoUcrt'), mbInformation, MB_OK, IDOK);
+  Result := True;
+end;
