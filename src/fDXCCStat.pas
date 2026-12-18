@@ -209,7 +209,10 @@ begin
   Writeln(f,'<!--');
   Writeln(f,'.popis {color: #FFFFFF}');
   Writeln(f,'.hlava {');
-  Writeln(f,'	color: #333366;');
+  //text and background in one rule: a viewer without CSS shows neither,
+  //not black text on dark blue
+  Writeln(f,'	color: #FFFFFF;');
+  Writeln(f,'	background-color: #333366;');
   Writeln(f,'	font-family: Verdana, AriSBal, Helvetica, sans-serif;');
   Writeln(f,'	font-size: 12px;');
   Writeln(f,'	font-weight: bold;');
@@ -232,18 +235,18 @@ begin
 
   Writeln(f,'<tr valign="top">');
 
-  Writeln(f,'<td width="40" bgcolor="#333366" class="hlava">');
-  Writeln(f,'><div align="center" class="popis">Prefix</div>');
+  Writeln(f,'<td width="40" class="hlava">');
+  Writeln(f,'<div align="center" class="popis">Prefix</div>');
   Writeln(f,'<p align="center"><br>');
   Writeln(f,'</p>');
   Writeln(f,'</td>');
 
-  Writeln(f,'<td width="300" bgcolor="#333366" class="hlava">');
+  Writeln(f,'<td width="300" class="hlava">');
   Writeln(f,'<div align="center" class="popis">Country</div>');
   Writeln(f,'</td>');
   for i:=2 to grdDXCCStat.ColCount -1 do
   begin
-    Writeln(f,'<td width="40" bgcolor="#333366" class="hlava">');
+    Writeln(f,'<td width="40" class="hlava">');
     tmp := grdDXCCStat.Cells[i,0];
     tmp := tmp + '<br>F&nbsp;C&nbsp;D';
     Writeln(f,'<div align="center" class="popis">' + tmp +  '</div>');
@@ -254,12 +257,12 @@ begin
   for y := 1 to grdDXCCStat.RowCount-1 do
   begin
     Writeln(f,'<tr valign="top">');
-    Writeln(f,'<td width="40" bgcolor="#333366" class="hlava">');
+    Writeln(f,'<td width="40" class="hlava">');
     Writeln(f,'<div align="center" class="popis">'+grdDXCCStat.Cells[0,y]);
     Writeln(f,'</div>');
     Writeln(f,'</td>');
 
-    Writeln(f,'<td width="200" bgcolor="#333366" class="hlava">');
+    Writeln(f,'<td width="200" class="hlava">');
     Writeln(f,'<div align="center" class="popis">'+grdDXCCStat.Cells[1,y]);
     Writeln(f,'</div>');
     Writeln(f,'</td>');
@@ -291,12 +294,12 @@ begin
 
   Writeln(f,'<TR VALIGN=TOP>');
 
-  Writeln(f,'<TD WIDTH=200 bgcolor="#333366" class="hlava">');
+  Writeln(f,'<TD WIDTH=200 class="hlava">');
   Writeln(f,'<P ALIGN=CENTER><FONT SIZE=2>&nbsp</FONT></P>');
   Writeln(f,'</TD>');
   for i:=1 to grdDXCCStat.ColCount -1 do
   begin
-    Writeln(f,'<TD WIDTH=40 bgcolor="#333366" class="hlava">');
+    Writeln(f,'<TD WIDTH=40 class="hlava">');
     tmp := grdStatSum.Cells[i,0];
     Writeln(f,'<div align="center" class="popis">' + tmp +  '</div>');
     Writeln(f,'</TD>');
@@ -304,7 +307,7 @@ begin
   Writeln(f,'</TR>');
 
   Writeln(f,'<TR>');
-  Writeln(f,'<TD WIDTH=200 bgcolor="#333366" class="hlava">');
+  Writeln(f,'<TD WIDTH=200 class="hlava">');
   Writeln(f,'<div align="center" class="popis">DXCC Count</div>');
   Writeln(f,'</TD>');
   for i:=1 to grdDXCCStat.ColCount -1 do
@@ -317,7 +320,7 @@ begin
   Writeln(f,'</TR>');
 
   Writeln(f,'<TR>');
-  Writeln(f,'<TD WIDTH=200 bgcolor="#333366" class="hlava">');
+  Writeln(f,'<TD WIDTH=200 class="hlava">');
   Writeln(f,'<div align="center" class="popis">DXCC CFM</div>');
   Writeln(f,'</TD>');
   for i:=1 to grdDXCCStat.ColCount -1 do
@@ -330,7 +333,7 @@ begin
   Writeln(f,'</TR>');
 
   Writeln(f,'<TR>');
-  Writeln(f,'<TD WIDTH=200 bgcolor="#333366" class="hlava">');
+  Writeln(f,'<TD WIDTH=200 class="hlava">');
   Writeln(f,'<div align="center" class="popis">DXCC PHONE</div>');
   Writeln(f,'</TD>');
   for i:=1 to grdDXCCStat.ColCount -1 do
@@ -343,7 +346,7 @@ begin
   Writeln(f,'</TR>');
 
   Writeln(f,'<TR>');
-  Writeln(f,'<TD WIDTH=200 bgcolor="#333366" class="hlava">');
+  Writeln(f,'<TD WIDTH=200 class="hlava">');
   Writeln(f,'<div align="center" class="popis">DXCC CFM PHONE</div>');
   Writeln(f,'</TD>');
   for i:=1 to grdDXCCStat.ColCount -1 do
@@ -356,7 +359,7 @@ begin
   Writeln(f,'</TR>');
 
   Writeln(f,'<TR>');
-  Writeln(f,'<TD WIDTH=200 bgcolor="#333366" class="hlava">');
+  Writeln(f,'<TD WIDTH=200 class="hlava">');
   Writeln(f,'<div align="center" class="popis">DXCC CW</div>');
   Writeln(f,'</TD>');
   for i:=1 to grdDXCCStat.ColCount -1 do
@@ -369,7 +372,7 @@ begin
   Writeln(f,'</TR>');
 
   Writeln(f,'<TR>');
-  Writeln(f,'<TD WIDTH=200 bgcolor="#333366" class="hlava">');
+  Writeln(f,'<TD WIDTH=200 class="hlava">');
   Writeln(f,'<div align="center" class="popis">DXCCCFM CW</div>');
   Writeln(f,'</TD>');
   for i:=1 to grdDXCCStat.ColCount -1 do
@@ -382,7 +385,7 @@ begin
   Writeln(f,'</TR>');
 
   Writeln(f,'<TR>');
-  Writeln(f,'<TD WIDTH=200 bgcolor="#333366" class="hlava">');
+  Writeln(f,'<TD WIDTH=200 class="hlava">');
   Writeln(f,'<div align="center" class="popis">DXCC DIGI</div>');
   Writeln(f,'</TD>');
   for i:=1 to grdDXCCStat.ColCount -1 do
@@ -395,7 +398,7 @@ begin
   Writeln(f,'</TR>');
 
   Writeln(f,'<TR>');
-  Writeln(f,'<TD WIDTH=200 bgcolor="#333366" class="hlava">');
+  Writeln(f,'<TD WIDTH=200 class="hlava">');
   Writeln(f,'<div align="center" class="popis">DXCC CFM DIGI</div>');
   Writeln(f,'</TD>');
   for i:=1 to grdDXCCStat.ColCount -1 do

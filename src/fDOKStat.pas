@@ -402,7 +402,10 @@ begin
   Writeln(f,'<!--');
   Writeln(f,'.popis {color: #FFFFFF}');
   Writeln(f,'.hlava {');
-  Writeln(f,'	color: #333366;');
+  //text and background in one rule: a viewer without CSS shows neither,
+  //not black text on dark blue
+  Writeln(f,'	color: #FFFFFF;');
+  Writeln(f,'	background-color: #333366;');
   Writeln(f,'	font-family: Verdana, Arial, Helvetica, sans-serif;');
   Writeln(f,'	font-size: 12px;');
   Writeln(f,'	font-weight: bold;');
@@ -422,7 +425,7 @@ begin
 
   Writeln(f,'<TR VALIGN=TOP>');
 
-  Writeln(f,'<TD WIDTH=20  bgcolor="#333366" class="hlava">');
+  Writeln(f,'<TD WIDTH=20  class="hlava">');
   case StatType of
     tsDOK   : Writeln(f,'<P><div align="center" class="popis">DOK</div></P>')
   end;
@@ -431,7 +434,7 @@ begin
 
   for i:=1 to grdStat.ColCount-1  do
   begin
-    Writeln(f,'<TD WIDTH=20  bgcolor="#333366" class="hlava">');
+    Writeln(f,'<TD WIDTH=20  class="hlava">');
     tmp := grdStat.Cells[i,0];
     Writeln(f,'<P><div align="center" class="popis">' + tmp +  '</div></P>');
     Writeln(f,'</TD>');
@@ -442,7 +445,7 @@ begin
   for y := 1 to grdStat.RowCount-1 do
   begin
     Writeln(f,'<TR VALIGN=TOP>');
-    Writeln(f,'<TD WIDTH=50  bgcolor="#333366" class="hlava">');
+    Writeln(f,'<TD WIDTH=50  class="hlava">');
     Writeln(f,'<P><div align="center" class="popis">'+grdStat.Cells[0,y]);
     Writeln(f,'</div></P>');
     Writeln(f,'</TD>');
@@ -475,7 +478,7 @@ begin
   Writeln(f,'<TR>');
   for i:=0 to grdSumStat.ColCount -1 do
   begin
-    Writeln(f,'<TD WIDTH=20 bgcolor="#333366" class="hlava">');
+    Writeln(f,'<TD WIDTH=20 class="hlava">');
     tmp := grdSumStat.Cells[i,0];
     if tmp = '' then
       tmp := '&nbsp;';
@@ -485,7 +488,7 @@ begin
   Writeln(f,'</TR>');
 
   Writeln(f,'<TR>');
-  Writeln(f,'<TD WIDTH=20 bgcolor="#333366" class="hlava">');
+  Writeln(f,'<TD WIDTH=20 class="hlava">');
   Writeln(f,'<P><div align="center" class="popis">WKD</div></P>');
   Writeln(f,'</TD>');
   for i:=1 to grdSumStat.ColCount -1 do
@@ -498,7 +501,7 @@ begin
   Writeln(f,'</TR>');
 
   Writeln(f,'<TR>');
-  Writeln(f,'<TD WIDTH=20 bgcolor="#333366" class="hlava">');
+  Writeln(f,'<TD WIDTH=20 class="hlava">');
   Writeln(f,'<P><div align="center" class="popis">CFM</div></P>');
   Writeln(f,'</TD>');
   for i:=1 to grdSumStat.ColCount -1 do
