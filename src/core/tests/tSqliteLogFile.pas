@@ -419,6 +419,19 @@ begin
   AssertEquals('it was logged meanwhile', '3', Query(FSrc, 'SELECT count(*) FROM cqrlog001.cqrlog_main'))
 end;
 
+//temporary folders of backups, which must not stay behind
+function TempFolders : Integer;
+var
+  sr : TSearchRec;
+begin
+  Result := 0;
+  if FindFirst(IncludeTrailingPathDelimiter(GetTempDir(False)) + 'cqrlog-backup-*', faAnyFile, sr) = 0 then
+    repeat
+      Inc(Result)
+    until FindNext(sr) <> 0;
+  FindClose(sr)
+end;
+
 function TSqliteLogFileTest.Backup(const Name : String; Compress : Boolean) : String;
 begin
   Result := BackupLogToFile(FSrc, 'cqrlog_common', MySqlLogDbName(1), 1, NewFile(Name), True, Compress)
@@ -441,21 +454,24 @@ begin
 end;
 
 procedure TSqliteLogFileTest.CompressedBackupLeavesNoTempFiles;
+var
+  Before : Integer;
 begin
   BuildSource;
+  Before := TempFolders;
   Backup('out.cqrlog.gz', True);
   AssertTrue(FileExists(NewFile('out.cqrlog.gz')));
-  AssertFalse('snapshot', FileExists(NewFile('out.cqrlog.gz.snapshot')));
-  AssertFalse('wal', FileExists(NewFile('out.cqrlog.gz.snapshot-wal')));
-  AssertFalse('shm', FileExists(NewFile('out.cqrlog.gz.snapshot-shm')));
+  AssertEquals('temporary folder', Before, TempFolders);
   AssertFalse('part', FileExists(NewFile('out.cqrlog.gz.part')))
 end;
 
 procedure TSqliteLogFileTest.FailedBackupKeepsOldOne;
 var
   Failed : Boolean = False;
+  Before : Integer;
 begin
   BuildSource;
+  Before := TempFolders;
   Backup('out.cqrlog', False);
   FSrc.ExecNoTransaction('DROP TABLE cqrlog001.notes');
   try
@@ -465,7 +481,7 @@ begin
   end;
   AssertTrue(Failed);
   AssertEquals('2', Dst('SELECT count(*) FROM cqrlog_main'));
-  AssertFalse(FileExists(NewFile('out.cqrlog.snapshot')));
+  AssertEquals('temporary folder', Before, TempFolders);
   AssertFalse(FileExists(NewFile('out.cqrlog.part')))
 end;
 

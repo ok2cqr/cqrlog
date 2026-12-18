@@ -19,7 +19,7 @@ unit tSqliteLogList;
 interface
 
 uses
-  Classes, SysUtils, fpcunit, testregistry, sqldb, zstream, uSqliteConnection,
+  Classes, SysUtils, fpcunit, testregistry, sqldb, sqlite3dyn, zstream, uSqliteConnection,
   uSqliteSchema, uSqliteLogFile, uSqlDialect;
 
 type
@@ -62,6 +62,7 @@ type
     procedure CompressedBackupIsGzip;
     procedure BackupOfMissingFileLeavesNothing;
     procedure BackupOverItselfRefused;
+    procedure DropLogFileNeverRaises;
     procedure NewLogKeepsItsNumber;
     procedure LogsListedByNumberNotName;
     procedure NewLogDoesNotMoveOthers;
@@ -498,8 +499,7 @@ begin
   Exec(F('open.cqrlog'), [cOneQso]);
   BackupSqliteLogFile(F('open.cqrlog'), F('backup.cqrlog'), False);
   AssertEquals('2', Query(F('backup.cqrlog'), 'SELECT count(*) FROM cqrlog_main'));
-  AssertFalse(FileExists(F('backup.cqrlog.part')));
-  AssertFalse(FileExists(F('backup.cqrlog.snapshot')))
+  AssertFalse(FileExists(F('backup.cqrlog.part')))
 end;
 
 procedure TSqliteLogListTest.CompressedBackupIsGzip;
@@ -512,7 +512,6 @@ var
 begin
   BuildOpenLog;
   BackupSqliteLogFile(F('open.cqrlog'), F('backup.cqrlog.gz'), True);
-  AssertFalse(FileExists(F('backup.cqrlog.snapshot')));
 
   Dst := TFileStream.Create(F('backup.cqrlog.gz'), fmOpenRead);
   try
@@ -565,6 +564,32 @@ begin
   end;
   AssertTrue(Raised);
   AssertEquals('1', Query(F('open.cqrlog'), 'SELECT count(*) FROM cqrlog_main'))
+end;
+
+//a statement left behind makes sqlite3_close fail; after an error that must
+//not replace the message of the error itself
+procedure TSqliteLogListTest.DropLogFileNeverRaises;
+var
+  c : TCqrSqliteConnection;
+  Db : psqlite3;
+  St : psqlite3_stmt;
+  Raised : Boolean = False;
+begin
+  BuildOpenLog;
+  c := OpenLogFile(F('open.cqrlog'));
+  Db := c.Handle;
+  St := nil;
+  AssertEquals(SQLITE_OK, sqlite3_prepare_v2(Db, 'SELECT 1', -1, @St, nil));
+  try
+    CloseLogFile(c)
+  except
+    Raised := True
+  end;
+  AssertTrue('a normal close reports it', Raised);
+  DropLogFile(c);
+  AssertTrue(c = nil);
+  sqlite3_finalize(St);
+  sqlite3_close(Db)
 end;
 
 procedure TSqliteLogListTest.NewLogKeepsItsNumber;

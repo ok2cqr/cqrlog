@@ -140,6 +140,10 @@ procedure CopyBackupFile(const Source, DestFile : String);
 { For uLogRestore. }
 function  OpenLogFile(const FileName : String) : TCqrSqliteConnection;
 procedure CloseLogFile(var Con : TCqrSqliteConnection);
+{ Closes the file after an error, without raising: a connection that can not
+  be closed (a statement cut off by a failing disk) would replace the error
+  that explains what happened.  Such a connection is left behind. }
+procedure DropLogFile(var Con : TCqrSqliteConnection);
 //the first column of the first row, '' when there is none
 function  QueryText(Con : TSQLConnection; const Sql : String) : String;
 //all in one transaction
@@ -155,7 +159,7 @@ const
 implementation
 
 uses
-  zstream, uSqlDialect, uSqliteSchema;
+  {$IFDEF UNIX}BaseUnix,{$ENDIF} zstream, uSqlDialect, uSqliteSchema;
 
 function MySqlLogDbName(Nr : Integer) : String;
 begin
@@ -414,6 +418,15 @@ begin
   FreeAndNil(Con)
 end;
 
+procedure DropLogFile(var Con : TCqrSqliteConnection);
+begin
+  try
+    CloseLogFile(Con)
+  except
+    Con := nil
+  end
+end;
+
 procedure CreateSqliteLogFromFile(const FileName, LogName : String; LogNr : Integer;
                                   const SharedFrom, ConfigFrom : String;
                                   MainVersion, CommonVersion : Integer;
@@ -542,14 +555,53 @@ begin
     raise Exception.Create('Can not rename ' + Part + ' to ' + DestFile)
 end;
 
-procedure BackupTempFiles(const DestFile : String; out Snapshot, Part : String);
+procedure CopyFileTo(const Source, Dest : String);
+var
+  Src, Dst : TFileStream;
 begin
-  Snapshot := DestFile + '.snapshot';
-  Part := DestFile + '.part';
-  //from a backup that did not finish; neither VACUUM INTO nor
-  //CreateSqliteLogFile writes over a file
+  Src := TFileStream.Create(Source, fmOpenRead or fmShareDenyWrite);
+  try
+    Dst := TFileStream.Create(Dest, fmCreate);
+    try
+      Dst.CopyFrom(Src, 0)
+    finally
+      Dst.Free
+    end
+  finally
+    Src.Free
+  end
+end;
+
+//The database is written in a temporary folder and only the finished file goes
+//to the backup folder: that one may be on a network or USB disk, where SQLite
+//can not keep a WAL database, or which may go away in the middle.
+//The folder is for the user only, the log holds passwords
+procedure BackupTempFiles(const DestFile : String; out Snapshot, Part : String);
+var
+  Id : TGuid;
+  Dir : String;
+  Created : Boolean;
+begin
+  if CreateGUID(Id) <> 0 then
+    raise Exception.Create('Can not create a name for a temporary folder');
+  Dir := IncludeTrailingPathDelimiter(GetTempDir(False)) + 'cqrlog-backup-' +
+         Copy(GUIDToString(Id), 2, 36);
+  {$IFDEF UNIX}
+  Created := FpMkdir(Dir, &700) = 0;
+  {$ELSE}
+  Created := CreateDir(Dir);
+  {$ENDIF}
+  if not Created then
+    raise Exception.Create('Can not create the temporary folder ' + Dir);
+  Snapshot := Dir + PathDelim + 'log' + cSqliteLogExt;
+  Part := DestFile + '.part'
+end;
+
+procedure RemoveBackupTemp(const Snapshot : String);
+begin
   DeleteSqliteLogFile(Snapshot);
-  DeleteFile(Part)
+  DeleteFile(Snapshot + '.gz');
+  RemoveDir(ExtractFileDir(Snapshot))
 end;
 
 //Snapshot is a complete, closed log file; it becomes DestFile
@@ -565,15 +617,15 @@ begin
   FindClose(Wal);
   if WalSize > 0 then
     raise Exception.Create('The backup was not written completely: ' + Snapshot);
-  DeleteFile(Snapshot + '-wal');
-  DeleteFile(Snapshot + '-shm');
   if Compress then
   begin
-    GzipFile(Snapshot, Part);
-    DeleteFile(Snapshot)
+    //not straight to the backup folder: the gzip stream does not report a
+    //write that fails when it is closed, the plain copy does
+    GzipFile(Snapshot, Snapshot + '.gz');
+    CopyFileTo(Snapshot + '.gz', Part)
   end
-  else if not RenameFile(Snapshot, Part) then
-    raise Exception.Create('Can not rename ' + Snapshot + ' to ' + Part);
+  else
+    CopyFileTo(Snapshot, Part);
   ReplaceFile(Part, DestFile)
 end;
 
@@ -587,18 +639,22 @@ begin
   if SameFileName(ExpandFileName(FileName), ExpandFileName(DestFile)) then
     raise Exception.Create('The backup can not replace the log itself: ' + DestFile);
   BackupTempFiles(DestFile, Snapshot, Part);
-  try
+  try try
     Con := OpenLogFile(FileName);
     try
-      Con.ExecNoTransaction('VACUUM INTO ' + QuotedStr(Snapshot))
-    finally
+      Con.ExecNoTransaction('VACUUM INTO ' + QuotedStr(Snapshot));
       CloseLogFile(Con)
+    except
+      DropLogFile(Con);
+      raise
     end;
     FinishBackup(Snapshot, Part, DestFile, Compress)
   except
-    DeleteSqliteLogFile(Snapshot);
     DeleteFile(Part);
     raise
+  end
+  finally
+    RemoveBackupTemp(Snapshot)
   end
 end;
 
@@ -614,7 +670,7 @@ var
 begin
   Result := '';
   BackupTempFiles(DestFile, Snapshot, Part);
-  try
+  try try
     Results := CopyLogToSqliteFile(Src, SrcCommonDb, SrcLogDb, LogNr, Snapshot,
                                    WithOnlineLogTriggers, OnProgress);
     Con := OpenLogFile(Snapshot);
@@ -630,38 +686,31 @@ begin
             Result := Result + '; ';
           Result := Result + r.Table + ': ' + r.LostColumns
         end
-      end
-    finally
+      end;
       CloseLogFile(Con)
+    except
+      DropLogFile(Con);
+      raise
     end;
     FinishBackup(Snapshot, Part, DestFile, Compress)
   except
-    DeleteSqliteLogFile(Snapshot);
     DeleteFile(Part);
     raise
+  end
+  finally
+    RemoveBackupTemp(Snapshot)
   end
 end;
 
 procedure CopyBackupFile(const Source, DestFile : String);
 var
-  Src, Dst : TFileStream;
   Part : String;
 begin
   if SameFileName(ExpandFileName(Source), ExpandFileName(DestFile)) then
     exit;
   Part := DestFile + '.part';
   try
-    Src := TFileStream.Create(Source, fmOpenRead or fmShareDenyWrite);
-    try
-      Dst := TFileStream.Create(Part, fmCreate);
-      try
-        Dst.CopyFrom(Src, 0)
-      finally
-        Dst.Free
-      end
-    finally
-      Src.Free
-    end;
+    CopyFileTo(Source, Part);
     ReplaceFile(Part, DestFile)
   except
     DeleteFile(Part);
@@ -715,7 +764,7 @@ begin
     Dst.Connected := False
   except
     //a half-copied log must not look like a usable one
-    Dst.Connected := False;
+    DropLogFile(Dst);
     DeleteSqliteLogFile(FileName);
     raise
   end
