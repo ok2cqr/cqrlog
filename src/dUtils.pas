@@ -382,7 +382,7 @@ implementation
 { TdmUtils }
 uses dData, dDXCC, fEnterFreq, fTRXControl, uMyini, fNewQSO, uVersion, fContest, dSqlRef, dSqlStat, uHamQTHApi, uQRZApi,
   uCommandLine, LCLIntf, uUrlEncode, uHttpProxy,
-  uCWMacros, uSqlDialect, uCtyVersion, uTarGz{$IFDEF WINDOWS}, uWinComPorts{$ENDIF};
+  uCWMacros, uSqlDialect, uCtyVersion, uTarGz, uLogDate{$IFDEF WINDOWS}, uWinComPorts{$ENDIF};
 
 function TdmUtils.LetterFromMode(mode: string): string;
 begin
@@ -1115,34 +1115,8 @@ begin
 end;
 
 function TdmUtils.IsDateOK(date: string): boolean;
-var
-  tmp: string;
-
-//OH1KH:  this 230-0010-20 passes as 2023-01-20 !!!   We have to do something for this !!
-
 begin
-  if date = '' then
-  begin
-    Result := False;
-    exit;
-  end;
-  Result := True;
-
-//check separator places first
-  if (date[5]<>'-') or (date[8]<>'-') then
-                                         Result:=false;
-
-  tmp := FormatSettings.ShortDateFormat;
-  try
-    FormatSettings.ShortDateFormat := 'YYYY-MM-DD';
-    try
-      StrToDate(date)
-    except
-      Result := False
-    end
-  finally
-    FormatSettings.ShortDateFormat := tmp
-  end;
+  Result := IsLogDate(date)
 end;
 
 function TdmUtils.IsFreqOK(freq: string): boolean;

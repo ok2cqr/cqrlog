@@ -1253,9 +1253,16 @@ begin
 end;
 
 function TLoTWImportThread.ConfirmSql(const r : TQslRec; const c : TQslCand) : String;
+var
+  RcvdDate : String;
 begin
+  //a record without a date is still a confirmation
+  if dmUtils.IsDateOK(r.qslrdate) then
+    RcvdDate := QuotedStr(r.qslrdate)
+  else
+    RcvdDate := 'NULL';
   Result := 'update cqrlog_main set lotw_qslr = ' + QuotedStr('L') +
-            ',lotw_qslrdate = ' + QuotedStr(r.qslrdate);
+            ',lotw_qslrdate = ' + RcvdDate;
   if FImportExtra then
   begin
     if r.cqz  <> '' then Result := Result + ',waz = '  + QuotedStr(r.cqz);
