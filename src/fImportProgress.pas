@@ -52,6 +52,8 @@ type
     FileSize : Int64;
     procedure ImportDXCCTables;
     procedure RegenerateDXCCStat;
+    function  DownloadArchive(const Url : String) : Boolean;
+    procedure UpdateFailed(const What : String);
     procedure DownloadDXCCData;
     procedure DownloadDOKData;
     procedure CommonImport(var PosEOR:word;var f:TextFile;var call,band,modeorig,mode,submodeorig,submode,qsodate,time_on,qslr,
@@ -582,97 +584,85 @@ begin
   end
 end;
 
-procedure TfrmImportProgress.DownloadDXCCData;
+//Url into FileName. The file is closed at the end: Windows opens it for nobody
+//else before that
+function TfrmImportProgress.DownloadArchive(const Url : String) : Boolean;
 var
-  HTTP   : THTTPSend;
-  m      : TFileStream;
+  HTTP : THTTPSend;
 begin
-  FileName := dmData.HomeDir+'ctyfiles/cqrlog-cty.tar.gz';
-  if FileExists(FileName) then
-    DeleteFile(FileName);
-  //the old date must not outlive the old set
-  DeleteFile(dmData.HomeDir+'ctyfiles'+PathDelim+CTY_VERSION_FILE);
-  http   := THTTPSend.Create;
-  m      := TFileStream.Create(FileName,fmCreate);
-  try
+  Result := False;
+  HTTP := THTTPSend.Create;
+  try try
     HTTP.Sock.OnStatus := @SockCallBack;
     ApplyProxySettings(HTTP);
-
-    if HTTP.HTTPMethod('GET', C_CTY_DOWNLOAD_URL) then
+    if HTTP.HTTPMethod('GET', Url) and (HTTP.ResultCode = 200) then
     begin
-      http.Document.Seek(0,soBeginning);
-      m.CopyFrom(http.Document,HTTP.Document.Size);
-      if dmUtils.UnTarFiles(FileName,ExtractFilePath(FileName)) then
-      begin
-        Directory := ExtractFilePath(FileName);
-        SaveCtyVersion(Directory);
-        ImportDXCCTables
-      end;
-    end;
-  finally
-    http.Free;
-    m.Free;
+      HTTP.Document.SaveToFile(FileName);
+      Result := True
+    end
+    else
+      Writeln('Can not download ', Url, ': ', HTTP.ResultCode, ' ', HTTP.ResultString, ' ',
+              HTTP.Sock.LastErrorDesc)
+  except
+    on E : Exception do
+      Writeln('Can not download ', Url, ': ', E.Message)
   end
+  finally
+    HTTP.Free
+  end
+end;
+
+procedure TfrmImportProgress.UpdateFailed(const What : String);
+begin
+  Application.MessageBox(PChar('New ' + What + ' could not be downloaded or unpacked, the old data ' +
+                         'stay in use.' + LineEnding + LineEnding + 'CQRLOG will offer the update again ' +
+                         'after the next start.'), 'Error ...', mb_ok + mb_IconError);
+  Close
+end;
+
+procedure TfrmImportProgress.DownloadDXCCData;
+begin
+  Directory := dmData.HomeDir + 'ctyfiles' + PathDelim;
+  FileName  := Directory + 'cqrlog-cty.tar.gz';
+  if not DownloadArchive(C_CTY_DOWNLOAD_URL) then
+  begin
+    UpdateFailed('DXCC tables');
+    exit
+  end;
+  //the old date must not outlive the old set
+  DeleteFile(Directory + CTY_VERSION_FILE);
+  if not dmUtils.UnTarFiles(FileName, Directory) then
+  begin
+    UpdateFailed('DXCC tables');
+    exit
+  end;
+  SaveCtyVersion(Directory);
+  ImportDXCCTables
 end;
 
 procedure TfrmImportProgress.DownloadDOKData;
-var
-  HTTP   : THTTPSend;
-  m      : TFileStream;
 begin
-  FileName := dmData.HomeDir+'dok_data/doks.tar.gz';
-  if FileExists(FileName) then
-    DeleteFile(FileName);
-  http   := THTTPSend.Create;
-  m      := TFileStream.Create(FileName,fmCreate);
-  try
-    HTTP.Sock.OnStatus := @SockCallBack;
-    ApplyProxySettings(HTTP);
-
-    if HTTP.HTTPMethod('GET', 'https://www.df2et.de/cqrlog/doks.tar.gz') then
-    begin
-      http.Document.Seek(0,soBeginning);
-      m.CopyFrom(http.Document,HTTP.Document.Size);
-      if dmUtils.UnTarFiles(FileName,ExtractFilePath(FileName)) then
-      begin
-        Directory := ExtractFilePath(FileName);
-      end;
-    end;
-  finally
-    http.Free;
-    m.Free;
-    Close;
-  end
+  Directory := dmData.HomeDir + 'dok_data' + PathDelim;
+  FileName  := Directory + 'doks.tar.gz';
+  if DownloadArchive('https://www.df2et.de/cqrlog/doks.tar.gz') and
+     dmUtils.UnTarFiles(FileName, Directory) then
+    Close
+  else
+    UpdateFailed('DOK tables')
 end;
 
 procedure TfrmImportProgress.DownloadQSLData;
-var
-  HTTP   : THTTPSend;
-  m      : TFileStream;
 begin
-  FileName := dmData.HomeDir+'ctyfiles'+PathDelim+'qslmgr.tar.gz';
-  if FileExists(FileName) then
-    DeleteFile(FileName);
-  http   := THTTPSend.Create;
-  m      := TFileStream.Create(FileName,fmCreate);
-  try
-    HTTP.Sock.OnStatus := @SockCallBack;
-    ApplyProxySettings(HTTP);
-    if HTTP.HTTPMethod('GET', 'https://www.ok2cqr.com/linux/cqrlog/qslmgr/qslmgr.tar.gz') then
-    begin
-      http.Document.Seek(0,soBeginning);
-      m.CopyFrom(http.Document,HTTP.Document.Size);
-      if dmUtils.UnTarFiles(FileName,ExtractFilePath(FileName)) then
-      begin
-        Directory := ExtractFilePath(FileName);
-        FileName  := Directory + 'qslmgr.csv';
-        ImportQSLMgrs
-      end;
-    end;
-  finally
-    http.Free;
-    m.Free;
+  Directory := dmData.HomeDir + 'ctyfiles' + PathDelim;
+  FileName  := Directory + 'qslmgr.tar.gz';
+  if DownloadArchive('https://www.ok2cqr.com/linux/cqrlog/qslmgr/qslmgr.tar.gz') and
+     dmUtils.UnTarFiles(FileName, Directory) then
+  begin
+    FileName := Directory + 'qslmgr.csv';
+    ImportQSLMgrs
   end
+  else
+    UpdateFailed('QSL managers')
 end;
 
 procedure TfrmImportProgress.SockCallBack (Sender: TObject; Reason:   THookSocketReason; const  Value: string);

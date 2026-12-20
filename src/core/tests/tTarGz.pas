@@ -21,12 +21,21 @@ type
   TTarGzTest = class(TTestCase)
   private
     fDir : String;
+    procedure WriteText(const FileName, Content : String);
+    function  ReadText(const FileName : String) : String;
+    //Names[i] with Contents[i], gzipped, in fDir + log.tar.gz
+    procedure MakeArchive(const Names, Contents : array of String; Date : TDateTime);
+    function  ExtractFails : Boolean;
   protected
     procedure SetUp; override;
     procedure TearDown; override;
   published
     procedure ArchiveHoldsFileUnderBaseName;
     procedure MissingFileRaises;
+    procedure ExtractWritesFilesWithTheirDate;
+    procedure ExtractOverwritesOldFile;
+    procedure ExtractSkipsPathsOutsideTheDirectory;
+    procedure BrokenArchiveLeavesFilesAlone;
   end;
 
 implementation
@@ -42,6 +51,8 @@ procedure TTarGzTest.TearDown;
 begin
   DeleteFile(fDir + 'log.adi');
   DeleteFile(fDir + 'log.tar.gz');
+  DeleteFile(fDir + 'second.txt');
+  DeleteFile(fDir + '..' + PathDelim + 'outside.txt');
   RemoveDir(fDir);
   RemoveDir(ExtractFileDir(ExcludeTrailingPathDelimiter(fDir)))
 end;
@@ -112,6 +123,127 @@ begin
   end;
   AssertTrue(Raised);
   AssertFalse('no archive', FileExists(fDir + 'log.tar.gz'))
+end;
+
+procedure TTarGzTest.WriteText(const FileName, Content : String);
+var
+  F : TFileStream;
+begin
+  F := TFileStream.Create(FileName, fmCreate);
+  try
+    if Content <> '' then
+      F.WriteBuffer(Content[1], Length(Content))
+  finally
+    F.Free
+  end
+end;
+
+function TTarGzTest.ReadText(const FileName : String) : String;
+var
+  F : TFileStream;
+begin
+  F := TFileStream.Create(FileName, fmOpenRead);
+  try
+    SetLength(Result, F.Size);
+    if Result <> '' then
+      F.ReadBuffer(Result[1], Length(Result))
+  finally
+    F.Free
+  end
+end;
+
+procedure TTarGzTest.MakeArchive(const Names, Contents : array of String; Date : TDateTime);
+var
+  Tar : TMemoryStream;
+  Writer : TTarWriter;
+  Gz : TGZFileStream;
+  i : Integer;
+begin
+  Tar := TMemoryStream.Create;
+  try
+    Writer := TTarWriter.Create(Tar);
+    try
+      for i := 0 to High(Names) do
+        Writer.AddString(Contents[i], Names[i], Date);
+      Writer.Finalize
+    finally
+      Writer.Free
+    end;
+    Gz := TGZFileStream.Create(fDir + 'log.tar.gz', gzOpenWrite);
+    try
+      Gz.WriteBuffer(Tar.Memory^, Tar.Size)
+    finally
+      Gz.Free
+    end
+  finally
+    Tar.Free
+  end
+end;
+
+function TTarGzTest.ExtractFails : Boolean;
+begin
+  Result := False;
+  try
+    ExtractTarGz(fDir + 'log.tar.gz', fDir)
+  except
+    on Exception do
+      Result := True
+  end
+end;
+
+//the checks for new QSL managers and DOKs compare the date of the file
+procedure TTarGzTest.ExtractWritesFilesWithTheirDate;
+var
+  Age : TDateTime;
+begin
+  MakeArchive(['./log.adi', 'second.txt'], ['first', ''], EncodeDate(2024, 3, 7) + 0.5);
+  ExtractTarGz(fDir + 'log.tar.gz', fDir);
+  AssertEquals('first', ReadText(fDir + 'log.adi'));
+  AssertEquals('', ReadText(fDir + 'second.txt'));
+  AssertTrue(FileAge(fDir + 'log.adi', Age));
+  AssertTrue('date ' + DateTimeToStr(Age), Abs(Age - EncodeDate(2024, 3, 7) - 0.5) < 1)
+end;
+
+procedure TTarGzTest.ExtractOverwritesOldFile;
+begin
+  WriteText(fDir + 'log.adi', 'old and longer');
+  MakeArchive(['log.adi'], ['new'], Now);
+  ExtractTarGz(fDir + 'log.tar.gz', fDir);
+  AssertEquals('new', ReadText(fDir + 'log.adi'))
+end;
+
+procedure TTarGzTest.ExtractSkipsPathsOutsideTheDirectory;
+begin
+  MakeArchive(['../outside.txt', 'log.adi'], ['x', 'new'], Now);
+  ExtractTarGz(fDir + 'log.tar.gz', fDir);
+  AssertFalse(FileExists(fDir + '..' + PathDelim + 'outside.txt'));
+  AssertEquals('new', ReadText(fDir + 'log.adi'))
+end;
+
+//a web page instead of the archive, or a cut download
+procedure TTarGzTest.BrokenArchiveLeavesFilesAlone;
+var
+  Big, Whole : String;
+  i : Integer;
+begin
+  WriteText(fDir + 'log.adi', 'old');
+  WriteText(fDir + 'log.tar.gz', '');
+  AssertTrue('empty', ExtractFails);
+  WriteText(fDir + 'log.tar.gz', '<html>' + StringOfChar('x', 2000) + '</html>');
+  AssertTrue('web page', ExtractFails);
+  Big := '';
+  RandSeed := 1;
+  for i := 1 to 20000 do
+    Big := Big + Chr(32 + Random(90));
+  MakeArchive(['log.adi', 'second.txt'], ['new', Big], Now);
+  Whole := ReadText(fDir + 'log.tar.gz');
+  WriteText(fDir + 'log.tar.gz', Copy(Whole, 1, Length(Whole) div 2));
+  AssertTrue('cut', ExtractFails);
+  Whole[Length(Whole) div 2] := Chr(Ord(Whole[Length(Whole) div 2]) xor $FF);
+  WriteText(fDir + 'log.tar.gz', Whole);
+  AssertTrue('damaged', ExtractFails);
+  AssertEquals('old', ReadText(fDir + 'log.adi'));
+  AssertFalse(FileExists(fDir + 'second.txt'))
 end;
 
 initialization

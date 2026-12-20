@@ -382,7 +382,7 @@ implementation
 { TdmUtils }
 uses dData, dDXCC, fEnterFreq, fTRXControl, uMyini, fNewQSO, uVersion, fContest, dSqlRef, dSqlStat, uHamQTHApi, uQRZApi,
   uCommandLine, LCLIntf, uUrlEncode, uHttpProxy,
-  uCWMacros, uSqlDialect, uCtyVersion{$IFDEF WINDOWS}, uWinComPorts{$ENDIF};
+  uCWMacros, uSqlDialect, uCtyVersion, uTarGz{$IFDEF WINDOWS}, uWinComPorts{$ENDIF};
 
 function TdmUtils.LetterFromMode(mode: string): string;
 begin
@@ -2281,31 +2281,18 @@ begin
     Result := EncodeDate(2000, 01, 01);
 end;
 
+//in the program, not by the tar command: older Windows has none and its result
+//has to be known
 function TdmUtils.UnTarFiles(FileName, TargetDir: string): boolean;
-var
-  AProcess: TProcess;
-  dir: string;
 begin
-  Result := True;
-  dir := GetCurrentDir;
-  SetCurrentDir(TargetDir);
-  AProcess := TProcess.Create(nil);
+  Result := False;
   try
-    AProcess.Parameters.Clear;
-    AProcess.Executable := 'tar';
-    AProcess.Parameters.Add('-xvzf');
-    AProcess.Parameters.Add(FileName);
-    AProcess.Options := [poNoConsole, poNewProcessGroup, poWaitOnExit];
-    if dmData.DebugLevel>=1 then Writeln('AProcess.Executable: ',AProcess.Executable,' Parameters: ',AProcess.Parameters.Text);
-   try
-      AProcess.Execute;
-    except
-      Result := False
-    end;
-  finally
-    SetCurrentDir(dir);
-    AProcess.Free;
-  end;
+    ExtractTarGz(FileName, TargetDir);
+    Result := True
+  except
+    on E: Exception do
+      Writeln('Can not unpack ', FileName, ': ', E.Message)
+  end
 end;
 
 procedure TdmUtils.ReadZipList(cmbZip: TComboBox);
