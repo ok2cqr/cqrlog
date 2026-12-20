@@ -174,6 +174,7 @@ type
     function GetBandWidth(mode : String) : Integer;
     function GetModeBand(var mode, band : String) : Boolean;
     function InitializeRig : Boolean;
+    function ConnectRig : Boolean;
     procedure RestartCWKeyer(RigConnected : Boolean);
     procedure InitializeRigLater;
     procedure InitializeRigAtStart;
@@ -207,6 +208,9 @@ var
   BwWas : Integer;
   Tuning : Boolean = False;
   MemRelated : Boolean;
+  RigConnecting : Boolean = False;   //InitializeRig is running
+  ConnectRigAgain : Boolean = False; //asked for while it was running
+  RigsClosed : Boolean = False;      //CloseRigs came while it was running
   //no rig answers and the frequency was entered by hand: the other windows take
   //it from New QSO until a rig reports its own
   NewQSOFreqUsed : Boolean = False;
@@ -984,7 +988,34 @@ begin
   end;
 end;
 
+//Waiting for rigctld handles events: Refresh or saved Preferences can ask for
+//the rig again, the program can be closed. The running call is told to stop and
+//starts once more with the new settings; the rig is freed only by that call
 function TfrmTRXControl.InitializeRig : Boolean;
+begin
+  Result := False;
+  if RigConnecting then
+  begin
+    ConnectRigAgain := True;
+    RigsClosed := False; //closed with the old log, asked for by the new one
+    if Assigned(radio) then
+      radio.StopConnecting := True;
+    exit
+  end;
+
+  RigConnecting := True;
+  RigsClosed := False;
+  try
+    repeat
+      ConnectRigAgain := False;
+      Result := ConnectRig
+    until RigsClosed or (not ConnectRigAgain)
+  finally
+    RigConnecting := False
+  end
+end;
+
+function TfrmTRXControl.ConnectRig : Boolean;
 var
   id : Integer = 0;
   port : Integer;
@@ -1054,7 +1085,15 @@ begin
   mnuShowPwr.Checked := pnlPower.Visible;
 
 
-  if not radio.Connected then
+  Result := radio.Connected;
+  if RigsClosed or ConnectRigAgain then
+  begin
+    FreeAndNil(radio);
+    tmrRadio.Enabled := False;
+    exit(False)
+  end;
+
+  if not Result then
       begin
         RigConnectError := 'Could not connect to rigctld at ' + radio.RigCtldHost + ':' + IntToStr(radio.RigCtldPort) + '.';
         if (radio.LastError <> '') and (radio.LastError <> 'Could not connect to rigctld') then
@@ -1421,6 +1460,14 @@ procedure TfrmTRXControl.CloseRigs;
 begin
   if dmData.DebugLevel > 0 then
     WriteLn('Closing rigs... ');
+
+  if RigConnecting then
+  begin
+    RigsClosed := True;
+    if Assigned(radio) then
+      radio.StopConnecting := True;
+    exit
+  end;
 
   if Assigned(radio) then
     FreeAndNil(radio);

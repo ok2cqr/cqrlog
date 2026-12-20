@@ -56,6 +56,7 @@ type TRigControl = class
     fIsNewHamlib : Boolean;
 
     AllowCommand        : integer; //for command priority
+    fStopConnecting     : Boolean;
     ErrorRigctldConnect : Boolean;
     ConnectionDone      : Boolean;
     PowerOffIssued      : Boolean;
@@ -95,6 +96,9 @@ public
     // port where rigctld is listening to connecions, default 4532
     property RigCtldHost : String  read fRigCtldHost write fRigCtldHost;
     //host where is rigctld running
+    //Connected waits up to ten seconds and handles events meanwhile: an event
+    //that needs another rig must not free this object, it ends the wait
+    property StopConnecting : Boolean read fStopConnecting write fStopConnecting;
     property Connected   : Boolean read RigConnected;
     //connect rigctld
     property RigPoll     : Word    read fRigPoll     write fRigPoll;
@@ -303,6 +307,7 @@ begin
   RetryCount          := 1;
   ErrorRigctldConnect := False;
   ConnectionDone      := False;
+  fStopConnecting     := False;
 
   if RigctldConnect.Connect(fRigCtldHost,fRigCtldPort) then//this does not work as connection indicator, is always true!!
    Begin
@@ -322,9 +327,9 @@ begin
           sleep(100);
           Application.ProcessMessages;
           inc(WaitStep)
-        until ConnectionDone or (WaitStep >= 10)
+        until ConnectionDone or fStopConnecting or (WaitStep >= 10)
       end;
-     until (ConnectionDone or (Retrycount > 10)) ;
+     until (ConnectionDone or fStopConnecting or (Retrycount > 10)) ;
 
    if ConnectionDone then
     result := True

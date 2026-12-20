@@ -365,6 +365,9 @@ begin
     FreeAndNil(rotor);
   end;
   Application.ProcessMessages;
+  //another call came while the events were handled and has connected already
+  if Assigned(rotor) then
+    exit(True);
 
   tmrRotor.Enabled := False;
 
