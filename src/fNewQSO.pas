@@ -7579,8 +7579,8 @@ begin
           CWint.DebugMode := dmData.DebugLevel>=1;
           if dmData.DebugLevel < 0 then
                  CWint.DebugMode  :=  CWint.DebugMode  or ((abs(dmData.DebugLevel) and 8) = 8 );
-          CWint.Port    := cqrini.ReadString('CW'+n, dmUtils.PlatformKey('K3NGPort'+n), '');
-          CWint.Device  := cqrini.ReadString('CW'+n, dmUtils.PlatformKey('K3NGPort'+n), '');
+          CWint.Port    := cqrini.ReadString('CW'+n, dmUtils.PlatformKey('K3NGPort'), '');
+          CWint.Device  := cqrini.ReadString('CW'+n, dmUtils.PlatformKey('K3NGPort'), '');
           CWint.PortSpeed := cqrini.ReadInteger('CW'+n,dmUtils.PlatformKey('K3NGSerSpeed'),115200);
           UseSpeed := cqrini.ReadInteger('CW'+n,dmUtils.PlatformKey('K3NGSpeed'),30);
           Menuitem45.Visible:=True;
