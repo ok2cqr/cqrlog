@@ -53,6 +53,7 @@ type
     procedure UnlockDatabase;
     function  LetterFromMode(mode : String) : String;
     function  DXCCInfo(adif : Word;freq,mode : String; var index : integer) : String;
+    procedure InvalidateBands;
     function  BandModFromFreq(freq : String;var mode,band : String) : Boolean;
     function  UseseQSL(call : String) : Boolean;
     function  PingDatabase : Boolean;
@@ -179,6 +180,18 @@ begin
   end
 end;
 
+//the band limits were edited or another log was opened (an SQLite log has its
+//own bands table)
+procedure TdmDXCluster.InvalidateBands;
+begin
+  EnterCriticalsection(csDX);
+  try
+    FBandsLoaded := False
+  finally
+    LeaveCriticalsection(csDX)
+  end
+end;
+
 function TdmDXCluster.BandModFromFreq(freq : String;var mode,band : String) : Boolean;
 var
   tmp : Extended;
@@ -195,7 +208,7 @@ begin
       exit;
     tmp := tmp/1000;
 
-    //the table used to be queried for every spot; it never changes
+    //the table used to be queried for every spot; InvalidateBands after a change
     if not FBandsLoaded then
       LoadBands;
     found := -1;

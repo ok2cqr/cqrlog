@@ -1018,7 +1018,8 @@ begin
   EnterCriticalsection(csPreviousQSO);
   try
     if not OpenSqliteConnections(FileName) then
-      raise Exception.Create('Can not open the log file ' + FileName)
+      raise Exception.Create('Can not open the log file ' + FileName);
+    dmDXCluster.InvalidateBands
   finally
     LeaveCriticalsection(csPreviousQSO);
     LeaveCriticalsection(csRbnMon);
@@ -1264,6 +1265,8 @@ begin
   if fDebugLevel>=1 then Writeln(dmLogUpload.Q.SQL.Text);
   dmLogUpload.Q.ExecSQL;
   dmLogUpload.trQ.Commit;
+
+  dmDXCluster.InvalidateBands;
 
   //the band map thread may be inside a fetch on this query right now
   EnterCriticalsection(csPreviousQSO);
@@ -4706,7 +4709,8 @@ end;
 
 procedure TdmData.SaveBandChanges(band : String; BandBegin, BandEnd, BandCW, BandRTTY, BandSSB, RXOffset, TXOffset : Currency);
 begin
-  dmSqlRef.SaveBand(band, BandBegin, BandEnd, BandCW, BandRTTY, BandSSB, RXOffset, TXOffset)
+  dmSqlRef.SaveBand(band, BandBegin, BandEnd, BandCW, BandRTTY, BandSSB, RXOffset, TXOffset);
+  dmDXCluster.InvalidateBands
 end;
 
 procedure TdmData.GetRXTXOffset(Freq : Currency; var RXOffset,TXOffset : Currency);
