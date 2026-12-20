@@ -6,7 +6,7 @@ interface
 
 uses
   Classes, SysUtils, LResources, Forms, Controls, Graphics, Dialogs, ComCtrls,
-  StdCtrls, ExtCtrls, lcltype, iniFiles, process, httpsend, ssl_openssl, synautil,
+  StdCtrls, ExtCtrls, lcltype, iniFiles, process, pipes, httpsend, ssl_openssl, synautil,
   blcksock, ssl_openssl_lib, dateutils, synacode, db;
 
 type
@@ -68,6 +68,8 @@ type
     // successful signing they are saved next to the signed file, and exactly
     // these QSOs are marked as sent once the upload is accepted.
     FExportedIds   : TStringList;
+    FTqslOutput    : TMemoryStream;  //read while tqsl runs, shown at its end
+    FTqslErrors    : TMemoryStream;
     // Upload was clicked with chkAutoExportAndSign checked: the upload runs
     // after tqsl finishes signing successfully.
     FAutoUpload    : Boolean;
@@ -114,6 +116,8 @@ end;
 destructor TfrmLoTWExport.Destroy;
 begin
   FExportedIds.Free;
+  FTqslOutput.Free;
+  FTqslErrors.Free;
   inherited Destroy
 end;
 
@@ -270,17 +274,39 @@ begin
      end;
 end;
 
+//tqsl writes a block for every refused QSO. A pipe nobody reads fills up (1 kB
+//on Windows) and tqsl then waits for ever, with this window locked
+procedure ReadPipe(Pipe : TInputPipeStream; Dest : TStream);
+var
+  Buf : array[0..4095] of Byte;
+  n   : LongInt;
+begin
+  while Pipe.NumBytesAvailable > 0 do
+  begin
+    n := Pipe.Read(Buf, SizeOf(Buf));
+    if n <= 0 then
+      break;
+    Dest.WriteBuffer(Buf, n)
+  end
+end;
+
 procedure TfrmLoTWExport.tmrLoTWTimer(Sender: TObject);
 var
   OutputLines: TStringList;
+  Finished : Boolean;
 begin
-  if not AProcess.Running then
+  Finished := not AProcess.Running; //asked first: what it wrote before its end is read below
+  ReadPipe(AProcess.Output, FTqslOutput);
+  ReadPipe(AProcess.Stderr, FTqslErrors);
+  if Finished then
   begin
     OutputLines := TStringList.Create;
     try
-      OutputLines.LoadFromStream(Aprocess.Output);
+      FTqslOutput.Position := 0;
+      OutputLines.LoadFromStream(FTqslOutput);
       mStat.Lines.AddStrings(OutputLines);
-      OutputLines.LoadFromStream(Aprocess.Stderr);
+      FTqslErrors.Position := 0;
+      OutputLines.LoadFromStream(FTqslErrors);
       mStat.Lines.AddStrings(OutputLines);
     finally
       OutputLines.Free;
@@ -477,6 +503,8 @@ begin
   //%f replaced after splitting, so a file name with spaces stays one argument
   dmUtils.PrepareProcess(AProcess, edtTqsl.Text, [], True, '%f', FileName);
   AProcess.Options := [poUsePipes];
+  FTqslOutput.Clear;
+  FTqslErrors.Clear;
   try
     AProcess.Execute
   except
@@ -499,7 +527,9 @@ end;
 procedure TfrmLoTWExport.FormCreate(Sender: TObject);
 begin
   AProcess := TProcess.Create(nil);
-  FExportedIds := TStringList.Create
+  FExportedIds := TStringList.Create;
+  FTqslOutput := TMemoryStream.Create;
+  FTqslErrors := TMemoryStream.Create;
 end;
 
 procedure TfrmLoTWExport.chkAutoExportAndSignChange(Sender: TObject);
