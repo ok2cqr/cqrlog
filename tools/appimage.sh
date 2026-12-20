@@ -92,6 +92,9 @@ for f in ctyfiles help images members voice_keyer xplanet zipcodes ; do
     cp -r "${ROOTFOLDER}/${f}" "${TARGET}/"
 done
 
+# Help -> Changelog and the news after an update
+cp "${ROOTFOLDER}/src/changelog.html" "${TARGET}/"
+
 # copy all the icons
 ICONS="${ROOTFOLDER}/images/icon/"
 TARGET="${ROOTFOLDER}/AppDir/usr/share/icons/hicolor"
