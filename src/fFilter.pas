@@ -17,7 +17,7 @@ interface
 
 uses
   Classes, SysUtils, LResources, Forms, Controls, Graphics, Dialogs, StdCtrls,
-  Buttons, MaskEdit, lcltype, ExtDlgs, EditBtn, inifiles, strutils, db;
+  Buttons, MaskEdit, lcltype, ExtDlgs, EditBtn, inifiles, strutils, db, LazUTF8;
 
 type
 
@@ -236,7 +236,7 @@ begin
                                 begin
                                   if rbExactlyCall.Checked then   tmp := ' (callsign = ' + QuotedStr(edtCallSign.Text)+') AND'
                                   else
-                                    tmp := ' (callsign LIKE ' + QuotedStr('%' + edtCallSign.Text + '%') + ') AND';
+                                    tmp := ' ' + dmUtils.SqlContains('callsign', edtCallSign.Text) + ' AND';
                                 end;
 
   if (edtDXCC.Text <> '') then tmp := tmp + ' (dxcc_ref = '+ QuotedStr(edtDXCC.Text)+') AND';
@@ -254,19 +254,19 @@ begin
                                       begin
                                         if cbIncConName.Checked then
                                            tmp := tmp + ' (UPPER(contestname) LIKE ' + QuotedStr('%' +
-                                                         upcase(cmbContestName.Text) + '%') + ') AND'
+                                                         UTF8UpperCase(cmbContestName.Text) + '%') + ') AND'
                                           else
                                            tmp := tmp + ' (UPPER(contestname) = ' +
-                                                        QuotedStr(upcase(cmbContestName.Text))+') AND';
+                                                        QuotedStr(UTF8UpperCase(cmbContestName.Text))+') AND';
                                         end;
 
   if (edtSTX.Text <> '') then tmp := tmp + ' (stx = ' + QuotedStr(edtSTX.Text)+') AND';
 
   if (edtSRX.Text <> '') then  tmp := tmp + ' (srx = ' + QuotedStr(edtSRX.Text)+') AND';
 
-  if (edtSTXstr.Text <> '') then  tmp := tmp + ' (UPPER(stx_string) = ' + QuotedStr(upcase(edtSTXstr.Text))+') AND';
+  if (edtSTXstr.Text <> '') then  tmp := tmp + ' (UPPER(stx_string) = ' + QuotedStr(UTF8UpperCase(edtSTXstr.Text))+') AND';
 
-  if (edtSRXstr.Text <> '') then  tmp := tmp + ' (UPPER(srx_string) = ' + QuotedStr(upcase(edtSRXstr.Text))+') AND';
+  if (edtSRXstr.Text <> '') then  tmp := tmp + ' (UPPER(srx_string) = ' + QuotedStr(UTF8UpperCase(edtSRXstr.Text))+') AND';
 
   if HasDate(edtDateFrom) then tmp := tmp + ' (qsodate >= ' + QuotedStr(dmUtils.MyDateToStr(edtDateFrom.Date)) +
                                              ') AND (qsodate <= ' + QuotedStr(dmUtils.MyDateToStr(edtDateTo.Date)) +
@@ -277,14 +277,14 @@ begin
                                     if rbExactlyLoc.Checked then
                                       tmp := tmp + ' (loc = ' + QuotedStr(edtLocator.Text)+') AND'
                                     else
-                                      tmp := tmp + ' (loc LIKE ' + QuotedStr('%' + edtLocator.Text + '%') + ') AND';
+                                      tmp := tmp + ' ' + dmUtils.SqlContains('loc', edtLocator.Text) + ' AND';
                                   end;
   if (edtQTH.Text <> '') then
                                   begin
                                     if rbExactlyQth.Checked then
                                       tmp := tmp + ' (qth = ' + QuotedStr(edtQTH.Text)+') AND'
                                     else
-                                      tmp := tmp + ' (qth LIKE ' + QuotedStr('%' + edtQTH.Text + '%') + ') AND';
+                                      tmp := tmp + ' ' + dmUtils.SqlContains('qth', edtQTH.Text) + ' AND';
                                   end;
 
   if (edtQSLVia.Text <> '') then  tmp := tmp + ' (qsl_via = ' + QuotedStr(edtQSLVia.Text)+') AND';
@@ -313,14 +313,14 @@ begin
                                     if rbExactlyIOTA.Checked then
                                       tmp := tmp + ' (iota = ' + QuotedStr(edtIOTA.Text)+') AND'
                                      else
-                                      tmp := tmp + ' (iota LIKE ' + QuotedStr('%' + edtIOTA.Text + '%') + ') AND';
+                                      tmp := tmp + ' ' + dmUtils.SqlContains('iota', edtIOTA.Text) + ' AND';
                                   end;
   if (edtDarcDok.Text <> '') then
                                 begin
                                   if rbExactlyDarcDok.Checked then
                                     tmp := tmp + ' (dok = ' + QuotedStr(edtDarcDok.Text)+') AND'
                                    else
-                                    tmp := tmp + ' (dok LIKE ' + QuotedStr('%' + edtDarcDok.Text + '%') + ') AND';
+                                    tmp := tmp + ' ' + dmUtils.SqlContains('dok', edtDarcDok.Text) + ' AND';
                                 end;
 
 
@@ -333,21 +333,21 @@ begin
                                     if rbExactlyRem.Checked then
                                       tmp := tmp + ' (remarks = ' + QuotedStr(edtRemarks.Text)+') AND'
                                      else
-                                      tmp := tmp + ' (remarks LIKE ' + QuotedStr('%' + edtRemarks.Text + '%') + ') AND';
+                                      tmp := tmp + ' ' + dmUtils.SqlContains('remarks', edtRemarks.Text) + ' AND';
                                   end;
   if (edtDiplom.Text <> '') then
                                   begin
                                     if rbExactlyDiplom.Checked then
                                       tmp := tmp + ' (award = ' + QuotedStr(edtDiplom.Text)+') AND'
                                      else
-                                      tmp := tmp + ' (award LIKE ' + QuotedStr('%' + edtDiplom.Text + '%') + ') AND';
+                                      tmp := tmp + ' ' + dmUtils.SqlContains('award', edtDiplom.Text) + ' AND';
                                   end;
   if (edtMyLoc.Text <> '') then
                                   begin
                                     if rbExactlyMyLoc.Checked then
                                       tmp := tmp + ' (my_loc = ' + QuotedStr(edtMyLoc.Text)+') AND'
                                      else
-                                      tmp := tmp + ' (my_loc LIKE ' + QuotedStr('%' + edtMyLoc.Text + '%') + ') AND';
+                                      tmp := tmp + ' ' + dmUtils.SqlContains('my_loc', edtMyLoc.Text) + ' AND';
                                   end;
 
   if (edtWAZ.Text <> '') then
@@ -367,7 +367,7 @@ begin
                                     if rbExactlyCounty.Checked then
                                       tmp := tmp + ' (county = ' + QuotedStr(edtCounty.Text)+') AND'
                                      else
-                                      tmp := tmp + ' (county LIKE ' + QuotedStr('%' + edtCounty.Text + '%') + ') AND';
+                                      tmp := tmp + ' ' + dmUtils.SqlContains('county', edtCounty.Text) + ' AND';
                                   end;
 
   if edtState.Text <> '' then tmp := tmp + ' (state = ' + QuotedStr(edtState.Text)+') AND';
@@ -440,14 +440,14 @@ begin
                                     if rbExactlyPropMode.Checked then
                                       tmp := tmp + ' (prop_mode = ' + QuotedStr(cmbPropMode.Text)+') AND'
                                     else
-                                      tmp := tmp + ' (prop_mode LIKE ' + QuotedStr('%' + cmbPropMode.Text + '%') + ') AND';
+                                      tmp := tmp + ' ' + dmUtils.SqlContains('prop_mode', cmbPropMode.Text) + ' AND';
                                   end;
   if (cmbSatName.Text <> '') then
                                   begin
                                     if rbExactlySatName.Checked then
                                       tmp := tmp + ' (satellite = ' + QuotedStr(cmbSatName.Text)+') AND'
                                     else
-                                      tmp := tmp + ' (satellite LIKE ' + QuotedStr('%' + cmbSatName.Text + '%') + ') AND';
+                                      tmp := tmp + ' ' + dmUtils.SqlContains('satellite', cmbSatName.Text) + ' AND';
                                   end;
 
   //the item starts with the club number; the list index differs from it

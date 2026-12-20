@@ -368,6 +368,7 @@ type
     function  DefaultToolPath(const ToolName, LinuxDefault : String) : String;
     function  DefaultRotCtldPath : String;
     function  RigCtldPath : String;
+    function  SqlContains(const Column, Text : String) : String;
     function  RotCtldPath : String;
     //class: the first-run dialog asks before dmUtils exists
     class function InFlatpak : Boolean;
@@ -3253,6 +3254,13 @@ begin
   RigPath := RigCtldPath;
   //rotctld.exe next to rigctld.exe on Windows
   Result := ExtractFilePath(RigPath) + 'rotctld' + ExtractFileExt(RigPath);
+end;
+
+//condition "Column contains Text" of Filter and Search; upper and lower case
+//are the same there, with MySQL and SQLite alike
+function TdmUtils.SqlContains(const Column, Text : String) : String;
+begin
+  Result := '(UPPER(' + Column + ') LIKE ' + QuotedStr('%' + UTF8UpperCase(Text) + '%') + ')'
 end;
 
 //Preferences save the path they show. The Windows installer of Hamlib puts

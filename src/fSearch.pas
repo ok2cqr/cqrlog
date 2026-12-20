@@ -131,7 +131,7 @@ begin
           end
           else begin
             if chkInclude.Checked then
-              sql := sql + ' where (callsign like ' + QuotedStr('%' + edtText.Text + '%') + ')'
+              sql := sql + ' where ' + dmUtils.SqlContains('callsign', edtText.Text)
             else
               sql := sql + ' where callsign = '+ QuotedStr(edtText.Text);
               if chkSortByDate.Checked then
@@ -154,7 +154,7 @@ begin
           end
           else begin
             if chkInclude.Checked then
-              sql := sql + ' where (name like ' + QuotedStr('%' + edtText.Text + '%') + ')'
+              sql := sql + ' where ' + dmUtils.SqlContains('name', edtText.Text)
             else
               sql := sql + ' where name = '+ QuotedStr(edtText.Text);
             if chkSortByDate.Checked then
@@ -177,7 +177,7 @@ begin
           end
           else begin
             if chkInclude.Checked then
-              sql := sql + ' where (qth like ' + QuotedStr('%' + edtText.Text + '%') + ')'
+              sql := sql + ' where ' + dmUtils.SqlContains('qth', edtText.Text)
             else
               sql := sql + ' where qth = '+ QuotedStr(edtText.Text);
             if chkSortByDate.Checked then

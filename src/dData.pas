@@ -419,7 +419,13 @@ implementation
 
 uses dUtils, dDXCC, fMain, fWorking, fImportProgress, fNewQSO, dDXCluster, uMyIni,
      fTRXControl, fRotControl, uVersion, dLogUpload, fDbError, fLogUploadStatus, dMembership, dSqlUserData, dSqlUpload, dSqlQsl, dSqlRef, dSqlStat, dSqlImpExp, dSqlQso, dSqlSchema, uDebugLog,
-     uDbUtils, uInternalConnection, fDbSqlSel, uMySqlClient, uCtyVersion, uZipCode, uAdifTag{$IFDEF UNIX}, BaseUnix{$ENDIF};
+     uDbUtils, uInternalConnection, fDbSqlSel, uMySqlClient, uCtyVersion, uZipCode, uAdifTag, LazUTF8{$IFDEF UNIX}, BaseUnix{$ENDIF};
+
+//for SQLite's upper(), see uSqliteConnection.SqliteUpperText
+function Utf8Upper(const S : String) : String;
+begin
+  Result := UTF8UpperCase(S)
+end;
 
 procedure TdmData.CheckForDatabases;
 var
@@ -1841,6 +1847,7 @@ var
 begin
   InitCriticalSection(csPreviousQSO);
   InitCriticalSection(csRbnMon);
+  SqliteUpperText := @Utf8Upper;
   InitCriticalSection(csEQSLUsers);
   cqrini       := nil;
   IsSFilter    := False;

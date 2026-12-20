@@ -65,6 +65,7 @@ var
 begin
   F := TfrmNewCallAlert.Create(frmCallAlert);
   try
+    F.CallIsRegExp := chkAllowRegExp.Checked;
     F.cmbMode.ItemIndex := 0;
     F.cmbBand.ItemIndex := 0;
     if F.ShowModal = mrOK then
@@ -94,6 +95,7 @@ var
 begin
   F := TfrmNewCallAlert.Create(frmCallAlert);
   try
+    F.CallIsRegExp := chkAllowRegExp.Checked;
     F.Caption := 'Edit callsign alert';
     F.edtCall.Text := dmData.Q2.Fields[1].AsString;
     if dmData.Q2.Fields[2].AsString = '' then

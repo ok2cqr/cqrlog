@@ -44,6 +44,10 @@ type
     procedure RegexpNullIsNull;
     procedure RegexpBadPatternIsSqlError;
     procedure CallAlertQuery;
+    procedure RegexpPosixClasses;
+    procedure RegexpErrorIsReported;
+    procedure LikeIsCaseSensitive;
+    procedure UpperUsesTheProgramsFunction;
     procedure RoundToIntegerOrdersByFreq;
     procedure LastCharCodeIsCode;
     procedure MySqlTextOfNewFunctions;
@@ -192,6 +196,46 @@ begin
   AssertEquals('2', Value('SELECT count(*) FROM t WHERE ' + QuotedStr('OK1RR') +
                           ' regexp callsign OR ' + QuotedStr('DL1ABC') + ' regexp callsign'));
   AssertEquals('0', Value('SELECT count(*) FROM t WHERE ' + QuotedStr('W1AW') + ' regexp callsign'))
+end;
+
+procedure TSqliteDialectSqlTest.RegexpPosixClasses;
+begin
+  AssertEquals('1', Value('SELECT ''OK1ABC'' REGEXP ''^OK[[:digit:]][[:alpha:]]+$'''));
+  AssertEquals('0', Value('SELECT ''OKAABC'' REGEXP ''^OK[[:digit:]]'''));
+  AssertEquals('1', Value('SELECT ''A B'' REGEXP ''A[[:space:]]B'''));
+  AssertEquals('^OK\d', SqliteRegexpPattern('^OK\d'))
+end;
+
+procedure TSqliteDialectSqlTest.RegexpErrorIsReported;
+begin
+  AssertEquals('', SqliteRegexpError('^OK[[:digit:]]'));
+  AssertTrue('unclosed group', SqliteRegexpError('(') <> '')
+end;
+
+procedure TSqliteDialectSqlTest.LikeIsCaseSensitive;
+begin
+  //utf8mb4_bin on MySQL
+  AssertEquals('1', Value('SELECT ''JO70AA'' LIKE ''JO70%'''));
+  AssertEquals('0', Value('SELECT ''jo70aa'' LIKE ''JO70%'''))
+end;
+
+function TestUpper(const S : String) : String;
+begin
+  Result := StringReplace(UpperCase(S), 'ř', 'Ř', [rfReplaceAll])
+end;
+
+procedure TSqliteDialectSqlTest.UpperUsesTheProgramsFunction;
+begin
+  FCon.Connected := False;
+  SqliteUpperText := @TestUpper;
+  try
+    FCon.Connected := True;
+    AssertEquals('PŘÍBRAM', Value('SELECT upper(''přÍbram'')'));
+    AssertEquals('1', Value('SELECT upper(NULL) IS NULL'));
+    AssertEquals('', Value('SELECT upper('''')'))
+  finally
+    SqliteUpperText := nil
+  end
 end;
 
 procedure TSqliteDialectSqlTest.RoundToIntegerOrdersByFreq;

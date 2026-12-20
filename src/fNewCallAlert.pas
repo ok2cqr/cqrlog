@@ -28,7 +28,7 @@ type
   private
     { private declarations }
   public
-    { public declarations }
+    CallIsRegExp : Boolean; //the callsign is used as a regular expression
   end;
 
 var
@@ -37,7 +37,7 @@ var
 implementation
 {$R *.lfm}
 
-uses dUtils;
+uses dUtils, uSqlDialect, uSqliteConnection;
 
 { TfrmNewCallAlert }
 
@@ -50,8 +50,19 @@ begin
 end;
 
 procedure TfrmNewCallAlert.Button1Click(Sender: TObject);
+var
+  Err : String = '';
 begin
-  if (edtCall.Text = '') then
+  //a wrong pattern would fail with every spot
+  if (DbBackend = dbSQLite) and CallIsRegExp then
+    Err := SqliteRegexpError(edtCall.Text);
+
+  if Err <> '' then
+  begin
+    Application.MessageBox(PChar('This is not a correct regular expression:' + LineEnding + Err),'Error ...',mb_OK+mb_IconError);
+    edtCall.SetFocus
+  end
+  else if (edtCall.Text = '') then
   begin
     Application.MessageBox('You have to insert a callsign, here!','Error ...',mb_OK+mb_IconError);
     edtCall.SetFocus

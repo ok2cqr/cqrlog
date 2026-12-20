@@ -136,6 +136,16 @@ var
   //report write transactions of every connection on stdout (--debug=1)
   TraceSqliteWrites : Boolean = False;
 
+  //upper case of any UTF-8 text for the SQL function upper(); SQLite itself
+  //changes only a-z. Set by the program, this unit does without LazUTF8
+  SqliteUpperText : function(const S : String) : String = nil;
+
+{ TRegExpr does not know the POSIX classes ([[:digit:]]) that MySQL takes. }
+function SqliteRegexpPattern(const Pattern : String) : String;
+
+{ '' when SQLite can use the pattern, otherwise what is wrong with it. }
+function SqliteRegexpError(const Pattern : String) : String;
+
 { "3.51.0" for messages and the about box; loads the library if needed. }
 function SqliteLibraryVersion : String;
 
@@ -194,6 +204,57 @@ begin
   SqliteExtraLoaded := True
 end;
 
+function SqliteRegexpPattern(const Pattern : String) : String;
+const
+  C_CLASSES : array[0..6, 0..1] of String = (('[:digit:]', '0-9'), ('[:alpha:]', 'A-Za-z'),
+    ('[:alnum:]', 'A-Za-z0-9'), ('[:upper:]', 'A-Z'), ('[:lower:]', 'a-z'),
+    ('[:xdigit:]', '0-9A-Fa-f'), ('[:space:]', '\s'));
+var
+  i : Integer;
+begin
+  Result := Pattern;
+  if Pos('[:', Pattern) > 0 then
+    for i := 0 to High(C_CLASSES) do
+      Result := StringReplace(Result, C_CLASSES[i][0], C_CLASSES[i][1], [rfReplaceAll])
+end;
+
+function SqliteRegexpError(const Pattern : String) : String;
+var
+  Re : TRegExpr;
+begin
+  Result := '';
+  Re := TRegExpr.Create(SqliteRegexpPattern(Pattern));
+  try
+    try
+      Re.Compile
+    except
+      on E : Exception do
+        Result := E.Message
+    end
+  finally
+    Re.Free
+  end
+end;
+
+{ upper(text), see SqliteUpperText.  NULL in, NULL out. }
+procedure SqliteUpper(ctx : psqlite3_context; N : cint; V : ppsqlite3_value); cdecl;
+var
+  S : String;
+begin
+  if (N <> 1) or (sqlite3_value_type(V[0]) = SQLITE_NULL) then
+  begin
+    sqlite3_result_null(ctx);
+    Exit
+  end;
+  S := StrPas(sqlite3_value_text(V[0]));
+  try
+    S := SqliteUpperText(S)
+  except
+    S := UpperCase(S)
+  end;
+  sqlite3_result_text(ctx, PAnsiChar(S), Length(S), sqlite3_destructor_type(SQLITE_TRANSIENT))
+end;
+
 { regexp(pattern, subject) for "subject REGEXP pattern".  NULL in, NULL out;
   a bad pattern is an SQL error, as on MySQL.  No exception may leave a
   callback that SQLite calls. }
@@ -211,7 +272,7 @@ begin
   Pattern := StrPas(sqlite3_value_text(V[0]));
   Subject := StrPas(sqlite3_value_text(V[1]));
   try
-    Re := TRegExpr.Create(Pattern);
+    Re := TRegExpr.Create(SqliteRegexpPattern(Pattern));
     try
       Re.ModifierI := False;
       sqlite3_result_int(ctx, Ord(Re.Exec(Subject)))
@@ -556,10 +617,16 @@ begin
   //cut, and a logger writes far too rarely for the fsync to matter
   execsql('PRAGMA synchronous=FULL');
   execsql('PRAGMA foreign_keys=ON');
+  //as the utf8mb4_bin columns on MySQL
+  execsql('PRAGMA case_sensitive_like=ON');
 
   if sqlite3_create_function(Handle, 'regexp', 2, SQLITE_UTF8 or SQLITE_DETERMINISTIC,
                              nil, @SqliteRegexp, nil, nil) <> SQLITE_OK then
-    raise EDatabaseError.Create('Cannot register the SQLite regexp function')
+    raise EDatabaseError.Create('Cannot register the SQLite regexp function');
+  if Assigned(SqliteUpperText) and
+     (sqlite3_create_function(Handle, 'upper', 1, SQLITE_UTF8 or SQLITE_DETERMINISTIC,
+                              nil, @SqliteUpper, nil, nil) <> SQLITE_OK) then
+    raise EDatabaseError.Create('Cannot register the SQLite upper function')
 end;
 
 end.
