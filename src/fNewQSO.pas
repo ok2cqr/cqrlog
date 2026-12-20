@@ -867,7 +867,7 @@ uses uSqlDialect, dUtils, fChangeLocator, fChangeOperator, dDXCC, dDXCluster, dD
      fTRXControl, fPreferences, fSplash, fDXCluster, fDXCCStat,fQSLMgr, fSendSpot,
      fQSODetails, fWAZITUStat, fDOKStat, fIOTAStat, fGraphStat, fImportProgress, fBandMap,
      fLongNote, fRefCall, fKeyTexts, fCWType, fExportProgress, fPropagation, fCallAttachment,
-     fQSLViewer, fCWKeys, uMyIni, fDBConnect, fBackupProgress, uSqliteLogFile, fAbout, uVersion, fChangelog,
+     fQSLViewer, fCWKeys, uMyIni, fDBConnect, fBackupProgress, uSqliteLogFile, uDebugLog, fAbout, uVersion, fChangelog,
      fBigSquareStat, fSCP, fRotControl, fLogUploadStatus, fRbnMonitor, fRbnControl, fException, fCommentToCall,
      fRemind, fContest, fXfldigi, dMembership, dSatellite, dSqlUserData, fCountyStat,
      fBandMapGfx, uSpotStore, uBandMapStore, uBandMapLayout, fNewVersion, uCtyVersion;
@@ -7724,6 +7724,7 @@ begin
   except
     on E : Exception do
     begin
+      DbgLogException('Backup', 'saving the settings before the complete backup', E);
       Application.MessageBox(PChar('The complete log backup failed:' + LineEnding + E.Message),
                              'Error ...', mb_ok + mb_IconError);
       exit

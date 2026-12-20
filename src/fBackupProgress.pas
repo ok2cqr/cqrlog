@@ -53,7 +53,7 @@ implementation
 {$R *.lfm}
 
 uses
-  LCLType, dData, uSqliteLogFile;
+  LCLType, dData, uSqliteLogFile, uDebugLog;
 
 function BackupLogWithProgress(LogNr : Integer; const DestFile, SecondFile : String;
                                Compress : Boolean) : Boolean;
@@ -107,7 +107,10 @@ begin
       CopyBackupFile(FDestFile, FSecondFile)
   except
     on E : Exception do
+    begin
+      DbgLogException('Backup', 'complete backup to ' + FDestFile, E);
       FError := E.Message
+    end
   end
   finally
     FRunning := False;
