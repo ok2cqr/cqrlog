@@ -419,7 +419,7 @@ implementation
 
 uses dUtils, dDXCC, fMain, fWorking, fImportProgress, fNewQSO, dDXCluster, uMyIni,
      fTRXControl, fRotControl, uVersion, dLogUpload, fDbError, fLogUploadStatus, dMembership, dSqlUserData, dSqlUpload, dSqlQsl, dSqlRef, dSqlStat, dSqlImpExp, dSqlQso, dSqlSchema, uDebugLog,
-     uDbUtils, uInternalConnection, fDbSqlSel, uMySqlClient, uCtyVersion, uZipCode{$IFDEF UNIX}, BaseUnix{$ENDIF};
+     uDbUtils, uInternalConnection, fDbSqlSel, uMySqlClient, uCtyVersion, uZipCode, uAdifTag{$IFDEF UNIX}, BaseUnix{$ENDIF};
 
 procedure TdmData.CheckForDatabases;
 var
@@ -2102,6 +2102,41 @@ begin
 end;
 
 
+//MaxLength in the window limits only typing. A longer text from the callbook,
+//WSJT-X or another remote program made a strict MySQL refuse the whole QSO.
+//The lengths are those of cqrlog_main, in characters
+procedure LimitQsoTexts(var rst_s,rst_r,stn_name,qth,qsl_via,iota,pwr,county,award,remarks,state,dok,cont,
+                        srx,stx,srx_string,stx_string,contestname,Op : String);
+
+  procedure Limit(var Text : String; MaxChars : Integer);
+  begin
+    Text := Utf8Truncate(Trim(Text), MaxChars)
+  end;
+
+begin
+  Limit(rst_s, 20);
+  Limit(rst_r, 20);
+  Limit(stn_name, 40);
+  Limit(qth, 60);
+  Limit(qsl_via, 30);
+  Limit(iota, 6);
+  Limit(pwr, 10);
+  Limit(county, 30);
+  Limit(award, 50);
+  Limit(remarks, 200);
+  Limit(state, 4);
+  Limit(dok, 12);
+  Limit(cont, 2);
+  Limit(srx, 6);
+  Limit(stx, 6);
+  Limit(srx_string, 50);
+  Limit(stx_string, 50);
+  Limit(contestname, 40);
+  Limit(Op, 20);
+  dok  := UpperCase(dok);
+  cont := UpperCase(cont)
+end;
+
 procedure TdmData.SaveQSO(date : TDateTime; time_on,time_off,call : String; freq : Currency;mode,rst_s,
                  rst_r, stn_name,qth,qsl_s,qsl_r,qsl_via,iota,pwr : String; itu,waz : Integer;
                  loc, my_loc,county,award,remarks : String; adif : Integer;
@@ -2132,12 +2167,8 @@ begin
   rx_freq := FloatToStr(RxFreq);
   if (rx_freq = '0') then
     rx_freq := 'null';
-  qsl_via := copy(qsl_via,1,30);
-  award   := copy(award,1,50);
-  state   := copy(state,1,4);
-  dok     := UpperCase(copy(dok,1,12));
-  cont    := UpperCase(copy(cont,1,2));
-  qth     := copy(qth,1,60);
+  LimitQsoTexts(rst_s, rst_r, stn_name, qth, qsl_via, iota, pwr, county, award, remarks, state, dok, cont,
+                srx, stx, srx_string, stx_string, contestname, Op);
   qsodate := (FormatDateTime('YYYY-MM-DD',date));
   //locators go in normalised, the free-text fields trimmed
   dmSqlQso.InsertQso(qsodate, time_on, time_off, call, freq, mode, rst_s, rst_r,
@@ -2162,7 +2193,6 @@ var
   rx_freq : String;
 begin
   band  := dmUtils.GetBandFromFreq(CurrToStr(freq));
-  state := copy(state,1,4);
   if qso_dxcc then
     changed := 1
   else
@@ -2177,9 +2207,8 @@ begin
   if (rx_freq = '0') then
     rx_freq := 'null';
 
-  dok  := UpperCase(copy(dok,1,12));
-  cont := UpperCase(copy(cont,1,2));
-  qth  := copy(qth,1,60);
+  LimitQsoTexts(rst_s, rst_r, stn_name, qth, qsl_via, iota, pwr, county, award, remarks, state, dok, cont,
+                srx, stx, srx_string, stx_string, contestname, Op);
   qsodate := (FormatDateTime('YYYY-MM-DD',date));
   dmSqlQso.UpdateQso(qsodate, time_on, time_off, call, freq, mode, rst_s, rst_r,
                   qsl_s, qsl_r, qsl_via, iota, pwr, sWAZ, sITU, loc, my_loc, county, Trim(remarks),
