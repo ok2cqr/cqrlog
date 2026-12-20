@@ -325,95 +325,187 @@ begin
   Result := A.LastSeen > B.LastSeen
 end;
 
+//FNV-1a over what makes a station one line of the view
+function StationHash(const C : TSpotCandidate) : LongWord;
+
+  procedure Mix(const s : String);
+  var
+    i : Integer;
+  begin
+    for i := 1 to Length(s) do
+      Result := LongWord((QWord(Result xor Ord(s[i])) * 16777619) and $FFFFFFFF);
+    Result := LongWord((QWord(Result xor 255) * 16777619) and $FFFFFFFF)
+  end;
+
+begin
+  Result := 2166136261;
+  Mix(C.Call);
+  Mix(C.Band);
+  Mix(C.Mode)
+end;
+
+type
+  TIndexArray = array of Integer;
+
+//the order of V by frequency, equal ones as they are in V (merge sort)
+function OrderByFreq(const V : TSpotView) : TIndexArray;
+var
+  Src, Dst, Tmp : TIndexArray;
+  n, Width, Lo, Mid, Hi, i, j, k : Integer;
+begin
+  n := Length(V);
+  Src := nil;
+  Dst := nil;
+  SetLength(Src, n);
+  SetLength(Dst, n);
+  for i := 0 to n-1 do
+    Src[i] := i;
+  Width := 1;
+  while Width < n do
+  begin
+    Lo := 0;
+    while Lo < n do
+    begin
+      Mid := Lo + Width;
+      if Mid > n then Mid := n;
+      Hi := Lo + 2*Width;
+      if Hi > n then Hi := n;
+      i := Lo;
+      j := Mid;
+      for k := Lo to Hi-1 do
+        if (i < Mid) and ((j >= Hi) or (V[Src[i]].FreqKHz <= V[Src[j]].FreqKHz)) then
+        begin
+          Dst[k] := Src[i];
+          Inc(i)
+        end
+        else begin
+          Dst[k] := Src[j];
+          Inc(j)
+        end;
+      Lo := Hi
+    end;
+    Tmp := Src;
+    Src := Dst;
+    Dst := Tmp;
+    Width := 2*Width
+  end;
+  Result := Src
+end;
+
+//Every open window asks twice a second on the main thread and the store can
+//hold 20000 candidates, so nothing here may compare each with each
 function TSpotStore.Select(const Band : String; ANow : TDateTime; const Filter : TSpotFilter;
                            Worked : TWorkedRule) : TSpotView;
 var
+  All     : TSpotView;
+  Slots   : TIndexArray;   //hash table of All: index + 1, 0 = free
+  Order   : TIndexArray;
+  Mask    : LongWord;
+  Slot    : LongWord;
   i, j, n : Integer;
-  h       : Integer;
-  T       : TSpotCandidate;
+  k, h    : Integer;
+
+  //is All[a] hidden by the look-alike All[b]
+  function HiddenBy(a, b : Integer) : Boolean;
+  begin
+    Result := (All[b].Call <> '') and (All[b].Band = All[a].Band) and (All[b].Mode = All[a].Mode) and
+              (CallDistance(BaseCall(All[a].Call), BaseCall(All[b].Call), SIMILAR_CALL_DISTANCE) <= SIMILAR_CALL_DISTANCE) and
+              Outranks(All[b], All[a])
+  end;
+
+  //its neighbours in frequency, Step -1 down and 1 up
+  function HasBetterLookAlike(Position, Step : Integer) : Boolean;
+  var
+    p : Integer;
+  begin
+    Result := False;
+    p := Position + Step;
+    while (p >= 0) and (p < n) and
+          (Abs(All[Order[p]].FreqKHz - All[Order[Position]].FreqKHz) <= SIMILAR_CALL_KHZ + 1e-6) do
+    begin
+      if HiddenBy(Order[Position], Order[p]) then
+        exit(True);
+      Inc(p, Step)
+    end
+  end;
+
+var
+  PosOf : TIndexArray;
 begin
   Result := nil;
+  All := nil;
+  Slots := nil;
+  PosOf := nil;
   n := 0;
+  //one station once per band and mode, where it was heard last: after a QSY
+  //some skimmers still hold the old frequency for a while. The store keeps
+  //every spotter, the view does not
   EnterCriticalsection(FCrit);
   try
-    SetLength(Result, FCount);
+    Mask := 64;
+    while Mask < LongWord(2*FCount) do
+      Mask := 2*Mask;
+    SetLength(Slots, Mask);
+    Dec(Mask);
     for i := 0 to FCount-1 do
     begin
       if (Band <> '') and (FItems[i].Band <> Band) then Continue;
       if Filter.OnlyLoTW and not FItems[i].IsLoTW then Continue;
       if Filter.OnlyEQSL and not FItems[i].IsEQSL then Continue;
       if not Alive(FItems[i], ANow) then Continue;
-      Result[n] := FItems[i];
-      Inc(n)
+      Slot := StationHash(FItems[i]) and Mask;
+      k := -1;
+      while Slots[Slot] > 0 do
+      begin
+        k := Slots[Slot] - 1;
+        if (All[k].Call = FItems[i].Call) and (All[k].Band = FItems[i].Band) and
+           (All[k].Mode = FItems[i].Mode) then
+          Break;
+        k := -1;
+        Slot := (Slot + 1) and Mask
+      end;
+      if k < 0 then
+      begin
+        if n = Length(All) then
+          SetLength(All, 2*n + 64);
+        All[n] := FItems[i];
+        Inc(n);
+        Slots[Slot] := n
+      end
+      else begin
+        h := All[k].Hits + FItems[i].Hits;
+        if FItems[i].LastSeen > All[k].LastSeen then
+          All[k] := FItems[i];
+        All[k].Hits := h
+      end
     end
   finally
     LeaveCriticalsection(FCrit)
   end;
-  SetLength(Result, n);
-  //one station once per band and mode, where it was heard last: after a QSY
-  //some skimmers still hold the old frequency for a while. The store keeps
-  //every spotter, the view does not
-  for i := 0 to n-1 do
-    if Result[i].Call <> '' then
-      for j := i+1 to n-1 do
-        if (Result[j].Call = Result[i].Call) and (Result[j].Band = Result[i].Band) and
-           (Result[j].Mode = Result[i].Mode) then
-        begin
-          h := Result[i].Hits + Result[j].Hits;
-          if Result[j].LastSeen > Result[i].LastSeen then
-            Result[i] := Result[j];
-          Result[i].Hits := h;
-          Result[j].Call := ''
-        end;
+  SetLength(All, n);
+
   //a skimmer that garbles a decode reports a look-alike of the real call
   //(OK2CQ, OK2CQA for OK2CQR) on the same frequency. Of two look-alikes the
   //one spotted more often stays, on a tie the longer, then the later one
+  Order := OrderByFreq(All);
+  SetLength(PosOf, n);
   for i := 0 to n-1 do
-    if Result[i].Call <> '' then
-      for j := 0 to n-1 do
-        if (j <> i) and (Result[j].Call <> '') and
-           (Result[j].Band = Result[i].Band) and (Result[j].Mode = Result[i].Mode) and
-           (Abs(Result[j].FreqKHz - Result[i].FreqKHz) <= SIMILAR_CALL_KHZ + 1e-6) and
-           (CallDistance(BaseCall(Result[i].Call), BaseCall(Result[j].Call), SIMILAR_CALL_DISTANCE) <= SIMILAR_CALL_DISTANCE) and
-           Outranks(Result[j], Result[i]) then
-        begin
-          Result[i].Call := '';
-          Break
-        end;
+    PosOf[Order[i]] := i;
+  for i := 0 to n-1 do
+    if HasBetterLookAlike(PosOf[i], -1) or HasBetterLookAlike(PosOf[i], 1) then
+      All[i].Call := '';
+
+  //the QSO rule is the caller's code, so it runs outside the lock
+  SetLength(Result, n);
   j := 0;
   for i := 0 to n-1 do
-    if Result[i].Call <> '' then
-    begin
-      Result[j] := Result[i];
-      Inc(j)
-    end;
-  SetLength(Result, j);
-  n := j;
-  //the QSO rule is the caller's code, so it runs outside the lock
-  if Assigned(Worked) then
-  begin
-    j := 0;
-    for i := 0 to n-1 do
-      if not Worked(Result[i].Call, Result[i].Band, Result[i].Mode) then
+    with All[Order[i]] do
+      if (Call <> '') and not (Assigned(Worked) and Worked(Call, Band, Mode)) then
       begin
-        Result[j] := Result[i];
+        Result[j] := All[Order[i]];
         Inc(j)
       end;
-    SetLength(Result, j);
-    n := j
-  end;
-  //insertion sort by frequency; the views are small
-  for i := 1 to n-1 do
-  begin
-    T := Result[i];
-    j := i-1;
-    while (j >= 0) and (Result[j].FreqKHz > T.FreqKHz) do
-    begin
-      Result[j+1] := Result[j];
-      Dec(j)
-    end;
-    Result[j+1] := T
-  end
+  SetLength(Result, j)
 end;
 
 function TSpotStore.Count : Integer;

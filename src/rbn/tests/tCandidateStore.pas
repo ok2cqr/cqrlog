@@ -56,6 +56,7 @@ type
     procedure MostOftenSpottedVariantWins;
     procedure PortableSuffixDoesNotCountAsDifference;
     procedure HitsCountArrivalsAndSurviveSnapshot;
+    procedure FullStoreGivesEachStationOnceSorted;
   end;
 
 implementation
@@ -398,6 +399,39 @@ begin
   finally
     T.Free;
     L.Free
+  end
+end;
+
+procedure TSpotStoreTest.FullStoreGivesEachStationOnceSorted;
+const
+  cStations = 1000;
+  cSpotters = 20;
+var
+  Big  : TSpotStore;
+  V    : TSpotView;
+  C    : TSpotCandidate;
+  i, j : Integer;
+begin
+  Big := TSpotStore.Create(cStations * cSpotters);
+  try
+    for j := 1 to cSpotters do
+      for i := 1 to cStations do
+      begin
+        //from the top of the band down, so the order is made by Select
+        C := MakeSpot('OK' + IntToStr(i), '20M', 14350 - i * 0.3);
+        C.Spotter := 'SK' + IntToStr(j);
+        Big.Add(C)
+      end;
+    AssertEquals(cStations * cSpotters, Big.Count);
+    V := Big.Select('', Now, DefaultSpotFilter, nil);
+    AssertEquals(cStations, Length(V));
+    for i := 0 to High(V) do
+    begin
+      AssertEquals('OK' + IntToStr(cStations - i), V[i].Call);
+      AssertEquals(cSpotters, V[i].Hits)
+    end
+  finally
+    Big.Free
   end
 end;
 
