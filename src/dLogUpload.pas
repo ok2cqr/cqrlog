@@ -372,7 +372,7 @@ begin
     max := Q.Fields[0].AsInteger;
 
     Q.Close;
-    Q.SQL.Text := dmSqlUpload.SqlSetAllUploadStatus(max);
+    Q.SQL.Text := dmSqlUpload.SqlMarkUploaded(LogName, max);
     if dmData.DebugLevel >= 1 then Writeln(Q.SQL.Text);
     Q.ExecSQL
   except
