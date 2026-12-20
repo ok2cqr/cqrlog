@@ -387,10 +387,13 @@ end;
 
 // fMarkQSL walks the filtered grid and asks, per QSO, whether an earlier QSO
 // outside the filter already covers the same call/DXCC (and band, mode).
-// FilterWhere is the WHERE clause of the grid's own query.
+// FilterWhere is the WHERE clause of the grid's own query: it can ask for
+// columns only the view has (dxcc_ref, country, qslr).
 function TdmSqlQsl.SqlEarlierQsoBase(const FilterWhere : String) : String;
 begin
-  Result := 'select id_cqrlog_main from  cqrlog_main where (not (' + FilterWhere + ') '
+  Result := 'select id_cqrlog_main from cqrlog_main where (not exists ' +
+            '(select 1 from view_cqrlog_main_by_qsodate v where v.id_cqrlog_main = cqrlog_main.id_cqrlog_main' +
+            ' and (' + FilterWhere + ')) '
 end;
 
 function TdmSqlQsl.SqlEarlierQsoByDxccBandModeQslQ(const FilterWhere : String; const Adif : Integer; const Mode, Band : String) : String;

@@ -46,7 +46,7 @@ var
 implementation
 {$R *.lfm}
 
-uses dUtils, dData, dDXCC, UMyIni, dLogUpload, dSqlQsl;
+uses dUtils, dData, dDXCC, UMyIni, dLogUpload, dSqlQsl, uSqlText;
 
 procedure TfrmMarkQSL.FormShow(Sender: TObject);
 begin
@@ -71,7 +71,6 @@ var
   QSLNeeded  : String = '';
   Paused     : Boolean;
 begin
-  tmp := UpperCase(dmData.qCQRLOG.SQL.Text);
   if not dmData.IsFilter then
   begin
     Application.MessageBox('First, you must filter QSO which you want to mark!','Info...',mb_ok+mb_IconInformation);
@@ -79,11 +78,8 @@ begin
   end;
 
   //the exit used to come after the triggers were dropped and left them off
-  if Pos('WHERE',tmp) = 0 then exit;
-  tmp := copy(tmp,Pos('WHERE',tmp)+5,Length(tmp) - Pos('WHERE',tmp));
-  if pos('ORDER',tmp) > 0 then
-    tmp := copy(tmp,1,Pos('ORDER',tmp)-1);
-  filter := tmp;
+  filter := SqlWhereCondition(dmData.qCQRLOG.SQL.Text);
+  if filter = '' then exit;
   Paused := dmLogUpload.PauseOnlineLog('IgnoreQSL');
   try
   dmData.qCQRLOG.First;
