@@ -31,20 +31,10 @@ type
   TOnShowSpotEvent = procedure(RbnSpot : TRbnSpot) of Object;
 
 type
-  TRbnThread = class(TThread)
-  private
-    reg : TRegExpr;
-    fRbnSpot : TRbnSpot;
-    FOnShowSpot : TOnShowSpotEvent;
-    function AllowedSpot(spotter, dxstn, freq, mode, LoTW, eQSL : String;
-                         var dxinfo : String; var band, lat, long : String) : Boolean;
-
-    procedure ShowSpot;
-  protected
-    procedure Execute; override;
-  public
+  //settings of the worker, filled by LoadConfigToThread
+  TRbnThreadConfig = record
     fil_SrcCont               : String;
-    fil_SrcCalls              : TStringList;
+    fil_SrcCalls              : array of String;
     fil_IgnWkdHour            : Boolean;
     fil_IgnHourValue          : Integer;
     fil_IgnDate               : Boolean;
@@ -76,12 +66,36 @@ type
     bm_NewBandColor           : LongInt;
     bm_NewModeColor           : LongInt;
     bm_NeedQslColor           : LongInt;
-    FDxccIndex                : Integer;  //of the spot AllowedSpot last accepted
     //LoTW/eQSL user background, the same [LoTW] settings the DX cluster window uses
     bm_UseLotwBgColor         : Boolean;
     bm_LotwBgColor            : LongInt;
     bm_UseEqslBgColor         : Boolean;
     bm_EqslBgColor            : LongInt;
+  end;
+
+type
+  TRbnThread = class(TThread)
+  private
+    Cfg        : TRbnThreadConfig;  //only the worker touches it
+    FNewCfg    : TRbnThreadConfig;  //under FCfgLock
+    FHasNewCfg : Boolean;
+    FCfgLock   : TRTLCriticalSection;
+    FDxccIndex : Integer;  //of the spot AllowedSpot last accepted
+    reg : TRegExpr;
+    fRbnSpot : TRbnSpot;
+    FOnShowSpot : TOnShowSpotEvent;
+    function AllowedSpot(spotter, dxstn, freq, mode, LoTW, eQSL : String;
+                         var dxinfo : String; var band, lat, long : String) : Boolean;
+
+    procedure TakeNewConfig;
+    procedure ShowSpot;
+  protected
+    procedure Execute; override;
+  public
+    constructor Create;
+    destructor Destroy; override;
+    //main thread; the worker takes the settings over before the next spot
+    procedure SetConfig(const AConfig : TRbnThreadConfig);
 
     property OnShowSpot : TOnShowSpotEvent read FOnShowSpot write FOnShowSpot;
 end;
@@ -150,7 +164,7 @@ type
     procedure ToolButton3Click(Sender: TObject);
   private
     RbnMonThread : TRbnThread;
-    SrcCalls : TStringlist;
+    ThreadConfig : TRbnThreadConfig;
 
 
 
@@ -181,6 +195,41 @@ uses dUtils, uMyIni, dData, fRbnControl, dDXCluster, fRbnFilter, fNewQSO,
 
 { TfrmRbnMonitor }
 
+constructor TRbnThread.Create;
+begin
+  InitCriticalSection(FCfgLock);
+  inherited Create(True)
+end;
+
+destructor TRbnThread.Destroy;
+begin
+  inherited Destroy; //waits for Execute
+  DoneCriticalSection(FCfgLock)
+end;
+
+procedure TRbnThread.SetConfig(const AConfig : TRbnThreadConfig);
+begin
+  EnterCriticalSection(FCfgLock);
+  try
+    FNewCfg    := AConfig;
+    FHasNewCfg := True
+  finally
+    LeaveCriticalSection(FCfgLock)
+  end
+end;
+
+procedure TRbnThread.TakeNewConfig;
+begin
+  EnterCriticalSection(FCfgLock);
+  try
+    if FHasNewCfg then
+      Cfg := FNewCfg;
+    FHasNewCfg := False
+  finally
+    LeaveCriticalSection(FCfgLock)
+  end
+end;
+
 procedure TRBNThread.ShowSpot;
 begin
   if Assigned(OnShowSpot) then
@@ -209,12 +258,12 @@ begin
   lat    := '';   //cleared here so the ~15 early exits below cannot leak
   long   := '';   //the coordinates of the previously accepted spot
 
-  if (fil_SrcCalls.Count>0) then
+  if (Length(Cfg.fil_SrcCalls)>0) then
    Begin
      SpotterOK:=false;
-     for i:=0 to fil_SrcCalls.Count-1 do
+     for i:=0 to High(Cfg.fil_SrcCalls) do
       Begin
-        if (pos(fil_SrcCalls.Strings[i], spotter)=1) then  //begins with definition
+        if (pos(Cfg.fil_SrcCalls[i], spotter)=1) then  //begins with definition
                                    begin
                                      SpotterOk := True;
                                      Break;
@@ -229,22 +278,22 @@ begin
     end;
 
   dmDXCluster.id_country(spotter,now,pfx,Country,waz,itu,SrcCont);
-  if (Pos(SrcCont+',',fil_SrcCont+',') = 0) and (fil_SrcCont<>'') then
+  if (Pos(SrcCont+',',Cfg.fil_SrcCont+',') = 0) and (Cfg.fil_SrcCont<>'') then
   begin
     if dmData.DebugLevel>=2 then Writeln('RBNMonitor: ','Wrong source continent - ',SrcCont);
     exit
   end;
 
-  if fil_IgnWkdHour then
+  if Cfg.fil_IgnWkdHour then
   begin
     //qsodate/time_on are stored in UTC, the boundary has to be in UTC as well
-    Boundary := dmUtils.GetDateTime(fil_IgnHourValue);
+    Boundary := dmUtils.GetDateTime(Cfg.fil_IgnHourValue);
     LastDate := FormatDateTime('YYYY-MM-DD',Boundary);
     LastTime := FormatDateTime('HH:NN',Boundary)
   end
   else begin
-    LastDate := fil_IgnDateValue;
-    LastTime := fil_IgnTimeValue
+    LastDate := Cfg.fil_IgnDateValue;
+    LastTime := Cfg.fil_IgnTimeValue
   end;
 
   Band := dmDXCluster.GetBandFromFreq(freq,True);
@@ -260,23 +309,23 @@ begin
     exit
   end;
 
-  if fil_AllowOnlyCall then
+  if Cfg.fil_AllowOnlyCall then
   begin
-    if Pos(dxstn+',',fil_AllowOnlyCallValue+',') = 0 then
+    if Pos(dxstn+',',Cfg.fil_AllowOnlyCallValue+',') = 0 then
     begin
       if dmData.DebugLevel>=2 then Writeln('RBNMonitor: ','Station is not between allowed callsigns - ',dxstn);
       exit
     end
   end;
 
-  if fil_AllowOnlyCallReg then
+  if Cfg.fil_AllowOnlyCallReg then
    begin
-   if (trim(fil_AllowOnlyCallRegValue)='') or (trim(dxstn)='') then
+   if (trim(Cfg.fil_AllowOnlyCallRegValue)='') or (trim(dxstn)='') then
     begin    // do not allow empty regexp
       if dmData.DebugLevel>=2 then Writeln('RBNMonitor: ','Station or allowed callsigns - empty ');
       exit
     end;
-    reg.Expression  := fil_AllowOnlyCallRegValue;
+    reg.Expression  := Cfg.fil_AllowOnlyCallRegValue;
     reg.InputString := dxstn;
     if not reg.Exec(1) then
     begin
@@ -285,13 +334,13 @@ begin
     end
   end;
 
-  if (Pos(band+',',fil_AllowBands+',')=0) and (fil_AllowBands<>'') then
+  if (Pos(band+',',Cfg.fil_AllowBands+',')=0) and (Cfg.fil_AllowBands<>'') then
   begin
     if dmData.DebugLevel>=2 then Writeln('RBNMonitor: ','This band is NOT allowed - ',band);
     exit
   end;
 
-  if (Pos(mode+',',fil_AllowModes+',')=0) and (fil_AllowModes<>'') then
+  if (Pos(mode+',',Cfg.fil_AllowModes+',')=0) and (Cfg.fil_AllowModes<>'') then
   begin
     if dmData.DebugLevel>=2 then Writeln('RBNMonitor: ','This mode is NOT allowed - ',mode);
     exit
@@ -301,31 +350,31 @@ begin
   //at the same lookup, so there is no extra DB round trip
   adif := dmDXCluster.id_country(dxstn,now,Pfx,Country,waz,itu,DestCont,lat,long);
 
-  if (Pos(DestCont+',',fil_AllowCont+',') = 0) and (fil_AllowCont<>'') then
+  if (Pos(DestCont+',',Cfg.fil_AllowCont+',') = 0) and (Cfg.fil_AllowCont<>'') then
   begin
     if dmData.DebugLevel>=2 then Writeln('RBNMonitor: ','Wrong continent - ',DestCont);
     exit
   end;
 
-  if ((fil_NotCnty<>'') and (Pos(pfx+',',fil_NotCnty+',')>0)) then
+  if ((Cfg.fil_NotCnty<>'') and (Pos(pfx+',',Cfg.fil_NotCnty+',')>0)) then
   begin
     if dmData.DebugLevel>=2 then Writeln('RBNMonitor: ','This country is not allowed - ',pfx);
     exit
   end;
 
-  if ((fil_AllowCnty<>'') and (Pos(pfx+',',fil_AllowCnty+',')=0)) then
+  if ((Cfg.fil_AllowCnty<>'') and (Pos(pfx+',',Cfg.fil_AllowCnty+',')=0)) then
   begin
     if dmData.DebugLevel>=2 then Writeln('RBNMonitor: ','This country is not allowed - ',pfx);
     exit
   end;
 
-  if fil_LoTWOnly and (LoTW<>'L') then
+  if Cfg.fil_LoTWOnly and (LoTW<>'L') then
   begin
     if dmData.DebugLevel>=2 then Writeln('RBNMonitor: ','This station is not LoTW user - ',dxstn);
     exit
   end;
 
-  if fil_eQSLOnly and (eQSL<>'E') then
+  if Cfg.fil_eQSLOnly and (eQSL<>'E') then
   begin
     if dmData.DebugLevel>=2 then Writeln('RBNMonitor: ','This station is not eQSL user - ',dxstn);
     exit
@@ -340,7 +389,7 @@ begin
     else
      Begin
       dxinfo := '';
-      if fil_NewDXCOnly then
+      if Cfg.fil_NewDXCOnly then
                         Begin
                           if dmData.DebugLevel>=2 then Writeln('RBNMonitor: ','Not new one, band or mode - ',dxstn);
                           exit;
@@ -405,6 +454,7 @@ begin
         Continue
       end;
       Inc(nSpots);
+      TakeNewConfig;
 
       spotter := Parsed.Spotter;
       dxstn   := Parsed.Dx;
@@ -424,20 +474,20 @@ begin
 
       //same rule as TfrmDXCluster: when the station uses both, LoTW wins
       bgColor := clWindow;
-      if bm_UseEqslBgColor and (eQSL='E') then
-        bgColor := bm_EqslBgColor;
-      if bm_UseLotwBgColor and (LoTW='L') then
-        bgColor := bm_LotwBgColor;
+      if Cfg.bm_UseEqslBgColor and (eQSL='E') then
+        bgColor := Cfg.bm_EqslBgColor;
+      if Cfg.bm_UseLotwBgColor and (LoTW='L') then
+        bgColor := Cfg.bm_LotwBgColor;
 
       if AllowedSpot(spotter,dxstn,freq,mode,LoTW,eQSL,dxinfo,band,lat,long) then
       begin
-        spotColor := bm_RbnColor;
-        if bm_UseDxcColors then
+        spotColor := Cfg.bm_RbnColor;
+        if Cfg.bm_UseDxcColors then
           case FDxccIndex of
-            1 : spotColor := bm_NewCountryColor;
-            2 : spotColor := bm_NewBandColor;
-            3 : spotColor := bm_NewModeColor;
-            4 : spotColor := bm_NeedQslColor;
+            1 : spotColor := Cfg.bm_NewCountryColor;
+            2 : spotColor := Cfg.bm_NewBandColor;
+            3 : spotColor := Cfg.bm_NewModeColor;
+            4 : spotColor := Cfg.bm_NeedQslColor;
           end;
         fRbnSpot.spotter := spotter;
         fRbnSpot.dxstn   := dxstn;
@@ -450,7 +500,7 @@ begin
         //done here, on the worker, and not in SynRbnMonitor. AddToBandMap only appends
         //to an array under a critical section, so it must not be put behind the
         //Synchronize bottleneck nor behind the sgRbn.Focused grid stall
-        if bm_ToBandMap and frmBandMap.Showing then
+        if Cfg.bm_ToBandMap and frmBandMap.Showing then
         begin
           if TryStrToFloat(freq,fkHz,fsRbn) then    //RBN freq is already in kHz
           begin
@@ -462,11 +512,11 @@ begin
 
         //the shared spot store collects whether or not a band map window is
         //open; the text band map above keeps its own way
-        if bm_ToBandMap then
+        if Cfg.bm_ToBandMap then
         begin
           if TryStrToFloat(freq,fkHz,fsRbn) then    //RBN freq is already in kHz
             AddBandMapSpot(fkHz,dxstn,mode,band,'',spotColor,bgColor,
-                           soRbn,(LoTW='L'),(eQSL='E'),spotter,bm_SourceId)
+                           soRbn,(LoTW='L'),(eQSL='E'),spotter,Cfg.bm_SourceId)
         end;
 
         Synchronize(@ShowSpot)
@@ -562,7 +612,7 @@ begin
     //restored here, not in FormShow: the thread may start before the window
     //is ever opened, and LoadConfigToThread reads this action
     SetSendToBandMap(cqrini.ReadBool('RBNMonitor','ToBandMap',True));
-    RbnMonThread := TRBNThread.Create(True);
+    RbnMonThread := TRBNThread.Create;
     RbnMonThread.FreeOnTerminate :=  False;// True; I think this causes abrt in terminate (TfrmRbnMonitor.acDisconnectExecute) because procedure has freeAndNil (does free twice)
     RbnMonThread.OnShowSpot := @SynRbnMonitor; //shows up when RBN traffic is high like IARU HF contest and connect is tried to close or filter adjusted
     LoadConfigToThread;
@@ -608,7 +658,10 @@ begin
   cqrini.WriteBool('RBNMonitor','ToBandMap',Value);
   //pushed straight to the worker so the toggle takes effect without a reconnect
   if Assigned(RbnMonThread) then
-    RbnMonThread.bm_ToBandMap := Value;
+  begin
+    ThreadConfig.bm_ToBandMap := Value;
+    RbnMonThread.SetConfig(ThreadConfig)
+  end;
   if Assigned(frmRbnControl) then
     frmRbnControl.chkToBandMap.Checked := Value
 end;
@@ -669,7 +722,6 @@ begin
   sgRbn.RowCount := 1;
 
   SpotQueue := TRbnSpotQueue.Create(C_RBN_QUEUE_SIZE);
-  SrcCalls:= TStringList.Create;
 
   FConn := RbnMainConnection;
   FConn.SubscribeSpots(@OnRbnSpot);
@@ -683,7 +735,6 @@ begin
   FConn.UnsubscribeState(@OnRbnState);
   //the worker uses SpotQueue, it has to be gone before the queue is
   StopRbnThread;
-  FreeAndNil(SrcCalls);
   FreeAndNil(SpotQueue)
 end;
 
@@ -799,58 +850,69 @@ end;
 
 //-------------------------------------------------
 procedure TfrmRbnMonitor.LoadConfigToThread;
-
+var
+  SrcCalls : TStringList;
+  i : Integer;
 begin
   if Assigned(RbnMonThread) then
   begin
-    RbnMonThread.fil_SrcCont := cqrini.ReadString('RBNFilter','SrcCont',C_RBN_CONT);
+    ThreadConfig.fil_SrcCont := cqrini.ReadString('RBNFilter','SrcCont',C_RBN_CONT);
 
-    SrcCalls.Clear;    //we need to do this via another TString list. Direct mods to fil_SrcCalls cause SIGSEGV
-    SrcCalls.Delimiter:=',';
-    SrcCalls.AddDelimitedtext(cqrini.ReadString('RBNFilter','SrcCall',''));
-    RbnMonThread.fil_SrcCalls := SrcCalls;
+    SrcCalls := TStringList.Create;
+    try
+      SrcCalls.Delimiter := ',';
+      SrcCalls.DelimitedText := cqrini.ReadString('RBNFilter','SrcCall','');
+      SetLength(ThreadConfig.fil_SrcCalls, 0); //a new array, the worker keeps the old one
+      SetLength(ThreadConfig.fil_SrcCalls, SrcCalls.Count);
+      for i := 0 to SrcCalls.Count-1 do
+        ThreadConfig.fil_SrcCalls[i] := SrcCalls[i]
+    finally
+      SrcCalls.Free
+    end;
 
-    RbnMonThread.fil_IgnWkdHour    := cqrini.ReadBool('RBNFilter','IgnHour',True);
-    RbnMonThread.fil_IgnHourValue  := cqrini.ReadInteger('RBNFilter','IgnHourValue',48);
-    RbnMonThread.fil_IgnDate       := cqrini.ReadBool('RBNFilter','IgnDate',False);
-    RbnMonThread.fil_IgnDateValue  := cqrini.ReadString('RBNFilter','IgnDateValue','');
-    RbnMonThread.fil_IgnTimeValue  := cqrini.ReadString('RBNFilter','IgnTimeValue','');
+    ThreadConfig.fil_IgnWkdHour    := cqrini.ReadBool('RBNFilter','IgnHour',True);
+    ThreadConfig.fil_IgnHourValue  := cqrini.ReadInteger('RBNFilter','IgnHourValue',48);
+    ThreadConfig.fil_IgnDate       := cqrini.ReadBool('RBNFilter','IgnDate',False);
+    ThreadConfig.fil_IgnDateValue  := cqrini.ReadString('RBNFilter','IgnDateValue','');
+    ThreadConfig.fil_IgnTimeValue  := cqrini.ReadString('RBNFilter','IgnTimeValue','');
 
-    RbnMonThread.fil_AllowAllCall          := cqrini.ReadBool('RBNFilter','AllowAllCall',True);
-    RbnMonThread.fil_AllowOnlyCall         := cqrini.ReadBool('RBNFilter','AllowOnlyCall',False);
-    RbnMonThread.fil_AllowOnlyCallValue    := cqrini.ReadString('RBNFilter','AllowOnlyCallValue','');
-    RbnMonThread.fil_AllowOnlyCallReg      := cqrini.ReadBool('RBNFilter','AllowOnlyCallReg',False);
-    RbnMonThread.fil_AllowOnlyCallRegValue := cqrini.ReadString('RBNFilter','AllowOnlyCallRegValue','');
+    ThreadConfig.fil_AllowAllCall          := cqrini.ReadBool('RBNFilter','AllowAllCall',True);
+    ThreadConfig.fil_AllowOnlyCall         := cqrini.ReadBool('RBNFilter','AllowOnlyCall',False);
+    ThreadConfig.fil_AllowOnlyCallValue    := cqrini.ReadString('RBNFilter','AllowOnlyCallValue','');
+    ThreadConfig.fil_AllowOnlyCallReg      := cqrini.ReadBool('RBNFilter','AllowOnlyCallReg',False);
+    ThreadConfig.fil_AllowOnlyCallRegValue := cqrini.ReadString('RBNFilter','AllowOnlyCallRegValue','');
 
-    RbnMonThread.fil_AllowCont  := cqrini.ReadString('RBNFilter','AllowCont',C_RBN_CONT);
-    RbnMonThread.fil_AllowBands := cqrini.ReadString('RBNFilter','AllowBands',C_RBN_BANDS);
-    RbnMonThread.fil_AllowModes := cqrini.ReadString('RBNFilter','AllowModes',C_RBN_MODES);
-    RbnMonThread.fil_AllowCnty  := cqrini.ReadString('RBNFilter','AllowCnty','');
-    RbnMonThread.fil_NotCnty    := cqrini.ReadString('RBNFilter','NotCnty','');
+    ThreadConfig.fil_AllowCont  := cqrini.ReadString('RBNFilter','AllowCont',C_RBN_CONT);
+    ThreadConfig.fil_AllowBands := cqrini.ReadString('RBNFilter','AllowBands',C_RBN_BANDS);
+    ThreadConfig.fil_AllowModes := cqrini.ReadString('RBNFilter','AllowModes',C_RBN_MODES);
+    ThreadConfig.fil_AllowCnty  := cqrini.ReadString('RBNFilter','AllowCnty','');
+    ThreadConfig.fil_NotCnty    := cqrini.ReadString('RBNFilter','NotCnty','');
 
-    RbnMonThread.fil_LoTWOnly := cqrini.ReadBool('RBNFilter','LoTWOnly',False);
-    RbnMonThread.fil_eQSLOnly := cqrini.ReadBool('RBNFilter','eQSLOnly',False);
+    ThreadConfig.fil_LoTWOnly := cqrini.ReadBool('RBNFilter','LoTWOnly',False);
+    ThreadConfig.fil_eQSLOnly := cqrini.ReadBool('RBNFilter','eQSLOnly',False);
 
-    RbnMonThread.fil_NewDXCOnly := cqrini.ReadBool('RBNFilter','NewDXCOnly',False);
+    ThreadConfig.fil_NewDXCOnly := cqrini.ReadBool('RBNFilter','NewDXCOnly',False);
 
-    RbnMonThread.bm_ToBandMap := acLinkToBandMap.Checked;
-    RbnMonThread.bm_SourceId  := frmRbnControl.MainSourceId;
+    ThreadConfig.bm_ToBandMap := acLinkToBandMap.Checked;
+    ThreadConfig.bm_SourceId  := frmRbnControl.MainSourceId;
     //resolved to a plain RGB here, on the main thread. The band map ages item colors
     //from its worker thread, so a system color like clWindowText would otherwise be
     //asked of the widgetset off the main thread on every aging tick
-    RbnMonThread.bm_RbnColor  := ColorToRGB(cqrini.ReadInteger('BandMap','RbnColor',clWindowText));
+    ThreadConfig.bm_RbnColor  := ColorToRGB(cqrini.ReadInteger('BandMap','RbnColor',clWindowText));
     //the DX cluster's keys, so both feeds colour a new one the same way
-    RbnMonThread.bm_UseDxcColors    := cqrini.ReadBool('BandMap','UseDXCColors',False);
-    RbnMonThread.bm_NewCountryColor := ColorToRGB(cqrini.ReadInteger('DXCluster','NewCountry',clWindowText));
-    RbnMonThread.bm_NewBandColor    := ColorToRGB(cqrini.ReadInteger('DXCluster','NewBand',clWindowText));
-    RbnMonThread.bm_NewModeColor    := ColorToRGB(cqrini.ReadInteger('DXCluster','NewMode',clWindowText));
-    RbnMonThread.bm_NeedQslColor    := ColorToRGB(cqrini.ReadInteger('DXCluster','NeedQSL',clWindowText));
+    ThreadConfig.bm_UseDxcColors    := cqrini.ReadBool('BandMap','UseDXCColors',False);
+    ThreadConfig.bm_NewCountryColor := ColorToRGB(cqrini.ReadInteger('DXCluster','NewCountry',clWindowText));
+    ThreadConfig.bm_NewBandColor    := ColorToRGB(cqrini.ReadInteger('DXCluster','NewBand',clWindowText));
+    ThreadConfig.bm_NewModeColor    := ColorToRGB(cqrini.ReadInteger('DXCluster','NewMode',clWindowText));
+    ThreadConfig.bm_NeedQslColor    := ColorToRGB(cqrini.ReadInteger('DXCluster','NeedQSL',clWindowText));
     //same keys and defaults as TfrmDXCluster.ReloadSettings, so a spot gets the
     //same LoTW/eQSL background whichever window fed it to the band map
-    RbnMonThread.bm_UseLotwBgColor := cqrini.ReadBool('LoTW','UseBackColor',True);
-    RbnMonThread.bm_LotwBgColor    := ColorToRGB(cqrini.ReadInteger('LoTW','BckColor',clMoneyGreen));
-    RbnMonThread.bm_UseEqslBgColor := cqrini.ReadBool('LoTW','eUseBackColor',True);
-    RbnMonThread.bm_EqslBgColor    := ColorToRGB(cqrini.ReadInteger('LoTW','eBckColor',clSkyBlue))
+    ThreadConfig.bm_UseLotwBgColor := cqrini.ReadBool('LoTW','UseBackColor',True);
+    ThreadConfig.bm_LotwBgColor    := ColorToRGB(cqrini.ReadInteger('LoTW','BckColor',clMoneyGreen));
+    ThreadConfig.bm_UseEqslBgColor := cqrini.ReadBool('LoTW','eUseBackColor',True);
+    ThreadConfig.bm_EqslBgColor    := ColorToRGB(cqrini.ReadInteger('LoTW','eBckColor',clSkyBlue));
+
+    RbnMonThread.SetConfig(ThreadConfig)
   end;
 
 end;
