@@ -716,6 +716,7 @@ type
     procedure SelTextFix(Edit : TEdit; var Key : Char);
 
     function CheckFreq(freq : String) : String;
+    procedure SetFreqWithoutRig(FreqKHz : Extended; Mode : String);
     procedure WaitWeb(secs:integer);
     function RigCmd2DataMode(mode:String):String;
     procedure StartUpRemote;
@@ -3702,12 +3703,36 @@ begin
   acClose.Execute
 end;
 
+//A frequency in kHz entered in the callsign field tunes the rig and the window
+//follows it. Without a rig answering there is nothing to follow
+procedure TfrmNewQSO.SetFreqWithoutRig(FreqKHz : Extended; Mode : String);
+var
+  Freq : String;
+begin
+  Freq := FormatFloat(empty_freq,FreqKHz/1000);
+  if fEditQSO or fViewQSO or (dmUtils.GetBandFromFreq(Freq) = '') then
+    exit;
+  if (Mode = 'USB') or (Mode = 'LSB') then
+    Mode := 'SSB';
+  if (Mode <> '') and chkAutoMode.Checked then
+    cmbMode.Text := Mode;
+  cmbFreq.Text := Freq;
+  cmbFreqChange(nil);
+  //ClearAll takes them from here, as after a saved QSO
+  cqrini.WriteString('TMPQSO','FREQ',cmbFreq.Text);
+  cqrini.WriteString('TMPQSO','Mode',cmbMode.Text);
+  //band maps, Gray line, Worked grids and Contest follow it too
+  frmTRXControl.FollowNewQSOFreq
+end;
+
 procedure TfrmNewQSO.edtCallKeyDown(Sender: TObject; var Key: Word;
   Shift: TShiftState);
 var
   tmp  : Extended = 0;
   mode : String  = '';
   Skip : Boolean = False;
+  rigmode : String = '';
+  rigfreq : String = '';
 begin
   if ((key = 40) or ((key = VK_SPACE) and UseSpaceBar)) then  //down arrow
   begin
@@ -3734,9 +3759,12 @@ begin
     if TryStrToFloat(edtCall.Text,tmp) then
     begin
       mode := dmUtils.GetModeFromFreq(FloatToStr(tmp/1000));
-      frmTRXControl.SetModeFreq(mode,FloatToStr(tmp));
+      edtCall.Text := ''; //clears the whole window, the frequency too
+      if frmTRXControl.GetModeFreqNewQSO(rigmode,rigfreq) then
+        frmTRXControl.SetModeFreq(mode,FloatToStr(tmp))
+      else
+        SetFreqWithoutRig(tmp,mode);
       key := 0;
-      edtCall.Text := '';
       exit
     end
     else

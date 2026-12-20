@@ -167,6 +167,7 @@ type
     IsNewHamlib : Boolean;
 
     procedure SynTRX;
+    procedure FollowNewQSOFreq;
 
     function GetFreqFromModeBand(band : Integer; smode : String) : String;
     function GetModeFreqNewQSO(var mode, freq : String) : Boolean;
@@ -206,6 +207,9 @@ var
   BwWas : Integer;
   Tuning : Boolean = False;
   MemRelated : Boolean;
+  //no rig answers and the frequency was entered by hand: the other windows take
+  //it from New QSO until a rig reports its own
+  NewQSOFreqUsed : Boolean = False;
 
 implementation
 
@@ -236,6 +240,12 @@ begin
       Tuning := False;
     end;
   end;
+end;
+
+procedure TfrmTRXControl.FollowNewQSOFreq;
+begin
+  NewQSOFreqUsed := True;
+  SynTRX
 end;
 
 procedure TfrmTRXControl.SynTRX;
@@ -269,7 +279,8 @@ begin
   else
     f := 0;
 
-  f := f + txlo;
+  if (f <> 0) then //the offset alone is not a frequency of the rig
+    f := f + txlo;
   lblFreq.Caption := FormatFloat(empty_freq, f);
 
   UpdateModeButtons(m);
@@ -292,7 +303,7 @@ begin
   end;
   if (f = 0) then
   begin
-    if cqrini.ReadBool('BandMap', 'UseNewQSOFreqMode', False) then
+    if NewQSOFreqUsed or cqrini.ReadBool('BandMap', 'UseNewQSOFreqMode', False) then
     begin
       if TryStrToFloat(frmNewQSO.cmbFreq.Text, f) then
       begin
@@ -316,6 +327,7 @@ begin
     exit;
   end;
 
+  NewQSOFreqUsed := False;
   m := radio.GetRawMode;
 
   //user changed settings
@@ -1393,7 +1405,14 @@ begin
   freq := lblFreq.Caption;
   mode := GetActualMode;
   if (freq = empty_freq) or (freq = '') then
-    Result := False
+  begin
+    Result := NewQSOFreqUsed;
+    if Result then
+    begin
+      mode := frmNewQSO.cmbMode.Text;
+      band := dmUtils.GetBandFromFreq(frmNewQSO.cmbFreq.Text)
+    end
+  end
   else
     band := dmUtils.GetBandFromFreq(freq);
 end;
