@@ -273,16 +273,7 @@ begin
           lblCqMode.Caption:=frmTRXControl.GetRawMode;
           lblCqFreq.Caption := FormatFloat('0.00',frmTRXControl.GetFreqkHz);
         end;
-     key := 0;
-    if (frmNewQSO.cmbMode.Text = 'SSB') then
-      frmNewQSO.RunVK(dmUtils.GetDescKeyFromCode(Key))
-    else
-    if Assigned(frmNewQSO.CWint) then
-      frmNewQSO.CWint.SendText(dmUtils.GetCWMessage(
-        dmUtils.GetDescKeyFromCode(Key),edtCall.Text,
-      edtRSTs.Text, edtSTX.Text,edtSTXStr.Text,edtSRX.Text,edtSRXStr.Text,
-      frmNewQSO.edtName.Text,frmNewQSO.lblGreeting.Caption,''));
-    key := 0;
+     key := 0
   end;
 
   //CQ timer
