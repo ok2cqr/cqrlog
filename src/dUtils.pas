@@ -2707,6 +2707,9 @@ begin
     {$IFDEF WINDOWS}
     AProcess.Executable := 'cmd.exe';
     AProcess.Parameters.Add('/C');
+    //without it cmd strips the first and the last quote of the line when both
+    //the path and an argument are quoted (a space in the user name)
+    AProcess.Parameters.Add('call');
     AProcess.Options := [poNoConsole];
     {$ELSE}
     AProcess.Executable := 'bash';
