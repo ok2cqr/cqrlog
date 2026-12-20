@@ -341,8 +341,12 @@ begin
     if rotProcess.Running then
     begin
       if DebugMode then Writeln('RotProcess terminating');
-      //Terminate kills rotctld and waits for it to exit, so the port is free
-      rotProcess.Terminate(excode)
+      //rotctld must be gone before a new one is started, so the ports are free.
+      //Terminate waits for it to exit on Unix only
+      rotProcess.Terminate(excode);
+      {$IFDEF WINDOWS}
+      rotProcess.WaitOnExit(3000)
+      {$ENDIF}
     end
   end;
   if DebugMode then Writeln(2);
