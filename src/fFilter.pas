@@ -430,8 +430,9 @@ begin
 
   if ((edtPwrFrom.Text <> '') and (edtPwrTo.Text <> '')) then
   begin
+    //pwr is a text column; SQLite would compare the numbers as text too
     if not (SqlNumber(edtPwrFrom, n1) and SqlNumber(edtPwrTo, n2)) then exit;
-    tmp := tmp + ' (pwr >= ' + n1 + ') AND '+ ' (pwr <= ' + n2 + ') AND'
+    tmp := tmp + ' (pwr+0 >= ' + n1 + ') AND '+ ' (pwr+0 <= ' + n2 + ') AND'
   end;
 
   if (cmbPropMode.Text <> '') then
