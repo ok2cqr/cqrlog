@@ -108,8 +108,7 @@ begin
   btnNewLog.Enabled    := True;
   btnEditLog.Enabled   := True;
   btnDeleteLog.Enabled := True;
-  //export, import, repair and clear work on MySQL databases
-  btnUtils.Enabled     := DbBackend = dbMySQL
+  btnUtils.Enabled     := True
 end;
 
 procedure TfrmDBConnect.DisableButtons;
@@ -500,7 +499,16 @@ end;
 procedure TfrmDBConnect.btnUtilsClick(Sender: TObject);
 var
   p : TPoint;
+  HasLog : Boolean;
 begin
+  //configuration files, repair and the copy to SQLite work on MySQL databases;
+  //a backup can be restored even when there is no log yet
+  HasLog := not dmData.LogList.IsEmpty;
+  MenuItem1.Enabled       := DbBackend = dbMySQL;
+  mnuRepair.Enabled       := DbBackend = dbMySQL;
+  mnuCopyToSqlite.Enabled := DbBackend = dbMySQL;
+  mnuClearLog.Enabled     := HasLog;
+  mnuBackupLog.Enabled    := HasLog;
   p.x := 10;
   p.y := 10;
   p := btnUtils.ClientToScreen(p);
