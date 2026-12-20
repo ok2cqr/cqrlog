@@ -3469,6 +3469,11 @@ begin
     exit
   end;
 
+  //Enter in the callsign field: the comment is loaded on leaving the field;
+  //saving the empty one first deleted what was stored for the callsign
+  if (not fEditQSO) and (not AnyRemoteOn) and edtCall.Focused then
+    edtCallExit(nil);
+
   dmSqlUserData.SaveComment(edtCall.Text,mComment.Text);
 
   if fEditQSO then
@@ -3555,9 +3560,6 @@ begin
   end
   else
    begin
-     if (not AnyRemoteOn) and edtCall.Focused then
-                                               edtCallExit(nil);
-
     old_prof   := dmData.GetNRFromProfile(cmbProfiles.Text);
     old_sat    := dmSatellite.GetSatShortName(cmbSatellite.Text);
     old_prop   := dmSatellite.GetPropShortName(cmbPropagation.Text);
