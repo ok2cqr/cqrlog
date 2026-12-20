@@ -151,6 +151,9 @@ APPFWDIR    = $(APPCONTENTS)/Frameworks
 APPRESDIR   = $(APPCONTENTS)/Resources
 APPDATADIR  = $(APPCONTENTS)/share/cqrlog
 BREW_PREFIX = $(or $(shell brew --prefix 2>/dev/null),/opt/homebrew)
+BUNDLED_BINARIES = $(APPFWDIR)/*.dylib $(APPMACOSDIR)/rigctld $(APPMACOSDIR)/rotctld
+# libraries a file needs that are neither a part of macOS nor in the bundle
+foreign_libs = otool -L "$(1)" | awk 'NR > 1 && $$1 !~ /^(\/usr\/lib|\/System|@loader_path|@executable_path)\// {print $$1}'
 
 install_macos:
 	@echo "Creating macOS application bundle..."
@@ -232,22 +235,42 @@ install_macos:
 	cp $(BREW_PREFIX)/opt/hamlib/bin/rigctld $(APPMACOSDIR)/
 	cp $(BREW_PREFIX)/opt/hamlib/bin/rotctld $(APPMACOSDIR)/
 	chmod 755 $(APPMACOSDIR)/rigctld $(APPMACOSDIR)/rotctld
-	@# Fix all install names (extract actual paths from each binary to handle Cellar versioned paths)
-	@for lib in libssl.3.dylib libcrypto.3.dylib libmariadb.3.dylib libhamlib.4.dylib libusb-1.0.0.dylib libsqlite3.0.dylib; do \
-	  install_name_tool -id @loader_path/$$lib $(APPFWDIR)/$$lib; \
+	@# Own names first, so that foreign_libs lists only what a file needs
+	@for lib in $(APPFWDIR)/*.dylib; do \
+	  install_name_tool -id @loader_path/$$(basename "$$lib") "$$lib" || exit 1; \
 	done
-	@for target in $(APPFWDIR)/libssl.3.dylib $(APPFWDIR)/libmariadb.3.dylib $(APPFWDIR)/libhamlib.4.dylib \
-	               $(APPMACOSDIR)/rigctld $(APPMACOSDIR)/rotctld; do \
-	  for lib in libssl.3.dylib libcrypto.3.dylib libmariadb.3.dylib libhamlib.4.dylib libusb-1.0.0.dylib; do \
-	    old=$$(otool -L "$$target" | grep "$$lib" | grep -v '@loader_path\|@executable_path\|@rpath' | awk '{print $$1}'); \
-	    if [ -n "$$old" ]; then \
-	      case "$$target" in \
-	        */Frameworks/*) new="@loader_path/$$lib" ;; \
-	        *)              new="@executable_path/../Frameworks/$$lib" ;; \
-	      esac; \
-	      install_name_tool -change "$$old" "$$new" "$$target"; \
-	    fi; \
+	@# What the Homebrew libraries above need changes with their updates
+	@# (libmariadb moved to OpenSSL 4): copy it until nothing is missing
+	@added=1; while [ -n "$$added" ]; do \
+	  added=; \
+	  for target in $(BUNDLED_BINARIES); do \
+	    for dep in $$($(call foreign_libs,$$target)); do \
+	      lib=$$(basename "$$dep"); \
+	      [ -f "$(APPFWDIR)/$$lib" ] && continue; \
+	      echo "  adding $$lib (needed by $$(basename "$$target"))"; \
+	      cp "$$dep" "$(APPFWDIR)/$$lib" || exit 1; \
+	      chmod 755 "$(APPFWDIR)/$$lib"; \
+	      install_name_tool -id "@loader_path/$$lib" "$(APPFWDIR)/$$lib" || exit 1; \
+	      added=1; \
+	    done; \
 	  done; \
+	done
+	@# Point the references into the bundle
+	@for target in $(BUNDLED_BINARIES); do \
+	  case "$$target" in \
+	    */Frameworks/*) dir="@loader_path" ;; \
+	    *)              dir="@executable_path/../Frameworks" ;; \
+	  esac; \
+	  for dep in $$($(call foreign_libs,$$target)); do \
+	    install_name_tool -change "$$dep" "$$dir/$$(basename "$$dep")" "$$target" || exit 1; \
+	  done; \
+	done
+	@# A library left outside the bundle works only on the machine that built it
+	@for target in $(BUNDLED_BINARIES) $(APPMACOSDIR)/cqrlog; do \
+	  left=$$($(call foreign_libs,$$target)); \
+	  if [ -n "$$left" ]; then \
+	    echo "ERROR: $$target needs libraries outside the bundle: $$left"; exit 1; \
+	  fi; \
 	done
 	@# Re-sign after modification
 	codesign --force --sign - --timestamp=none $(APPFWDIR)/*.dylib $(APPMACOSDIR)/rigctld $(APPMACOSDIR)/rotctld
