@@ -152,8 +152,10 @@ type
       AllOwnC,
       AllCountries,
       QsoRate10,
-      QsoRate60,
-      QsoSince        : integer;
+      QsoRate60       : integer;
+      FLastQsoTick    : QWord;   //0 - no QSO saved from this window yet
+      tmrQsoSince     : TTimer;  //the seconds only, no query
+    procedure tmrQsoSinceTimer(Sender: TObject);
     procedure SetActualReportForModeFromRadio;
     procedure InitInput;
     procedure ChkSerialNrUpd(IncNr: boolean);
@@ -457,7 +459,7 @@ begin
     Writeln('input finale');
   ChkSerialNrUpd(chkNRInc.Checked);
   initInput;
-  QsoSince:=0;
+  FLastQsoTick:=GetTickCount64;
   cmbContestNameExit(nil); //updates status view
   tmrScore.Enabled:=Visible;
 end;
@@ -802,7 +804,9 @@ procedure TfrmContest.FormCreate(Sender: TObject);
 begin
   frmContest.KeyPreview := True;
   dmUtils.InsertContests(cmbContestName);
-  QsoSince:=0;
+  tmrQsoSince:=TTimer.Create(self);
+  tmrQsoSince.Interval:=1000;
+  tmrQsoSince.OnTimer:=@tmrQsoSinceTimer;
   //the status queries run only while the window is visible, refreshed
   //after every save and on this timer for QSOs logged elsewhere
   tmrScore.Enabled:=false;
@@ -913,6 +917,8 @@ begin
   MyAdif:= dmDXCC.id_country(cqrini.ReadString('Station', 'Call', ''), Now(), Mypfx, Mycont,  Mycountry, MyWAZ, Myposun, MyITU, Mylat, Mylong);
   mnuOwnCountryCount.Caption:=Mycont+' country count';
   mnuOwnCountryList.Caption:=Mycont+' country list';
+  if FLastQsoTick=0 then
+    FLastQsoTick:=GetTickCount64;
   cmbContestNameExit(nil);  //updates status view
   tmrScore.Enabled:=true;
   FmemorySent:=False;
@@ -1088,6 +1094,17 @@ begin
   finally
     tmrScore.Enabled:=Visible
   end;
+end;
+
+procedure TfrmContest.tmrQsoSinceTimer(Sender: TObject);
+var
+  Secs : QWord;
+begin
+  if (not Visible) or (AllQsos=0) then
+    exit;
+  Secs := (GetTickCount64 - FLastQsoTick) div 1000;
+  //print format here MM:SS
+  lblQsoSince.Caption:='QS: '+Format('%.2d:%.2d', [Secs div 60, Secs mod 60])
 end;
 
 procedure TfrmContest.SetActualReportForModeFromRadio;
@@ -1630,9 +1647,7 @@ Begin
     Begin
     //last qso since
     //--------------------------------------------------------------
-      inc(QsoSince);
-      //print format here MM:SS
-      lblQsoSince.Caption:='QS: '+Format('%.2d', [QsoSince div 60])+':'+Format('%.2d', [QsoSince mod 60]);
+      tmrQsoSinceTimer(nil);
 
     //qso rate 10min
     //--------------------------------------------------------------
