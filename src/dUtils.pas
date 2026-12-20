@@ -382,7 +382,7 @@ implementation
 { TdmUtils }
 uses dData, dDXCC, fEnterFreq, fTRXControl, uMyini, fNewQSO, uVersion, fContest, dSqlRef, dSqlStat, uHamQTHApi, uQRZApi,
   uCommandLine, LCLIntf, uUrlEncode, uHttpProxy,
-  uCWMacros, uSqlDialect, uCtyVersion, uTarGz, uLogDate{$IFDEF WINDOWS}, uWinComPorts{$ENDIF};
+  uCWMacros, uSqlDialect, uCtyVersion, uTarGz, uLogDate, uZipCode{$IFDEF WINDOWS}, uWinComPorts{$ENDIF};
 
 function TdmUtils.LetterFromMode(mode: string): string;
 begin
@@ -2307,27 +2307,11 @@ begin
 end;
 
 function TdmUtils.ExtractZipCode(qth: string; Position: integer): string;
-var
-  i: integer;
 begin
-  if dmData.DebugLevel >= 1 then
-    Writeln('Position: ', Position);
-  Result := '';
   if Position = 0 then
-    Result := copy(qth, 1, Pos(' ', qth) - 1)
+    Result := ZipFromText(qth, zpBegin)
   else
-  begin
-    for i := Length(qth) downto 1 do
-    begin
-      if qth[i] <> ' ' then
-        Result := qth[i] + Result
-      else
-        break;
-    end;
-  end;
-  Result := Trim(Result);
-  if Pos('-', Result) > 0 then
-    Result := Copy(Result, 1, Pos('-', Result) - 1);
+    Result := ZipFromText(qth, zpEnd)
 end;
 
 function TdmUtils.GetLabelBand(freq: string): string;

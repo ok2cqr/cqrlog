@@ -155,6 +155,7 @@ var
     dbIota   := FConn.Q.FieldByName('iota').AsString;
     dbWAZ    := FConn.Q.FieldByName('waz').AsString;
     dbITU    := FConn.Q.FieldByName('itu').AsString;
+    dbDXCC   := FConn.Q.FieldByName('dxcc_ref').AsString; //which ZIP code table may be used
     FConn.Q.Close;
 
     c_nick    := '';

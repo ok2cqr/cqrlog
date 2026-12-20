@@ -420,7 +420,7 @@ implementation
 
 uses dUtils, dDXCC, fMain, fWorking, fImportProgress, fNewQSO, dDXCluster, uMyIni,
      fTRXControl, fRotControl, uVersion, dLogUpload, fDbError, fLogUploadStatus, dMembership, dSqlUserData, dSqlUpload, dSqlQsl, dSqlRef, dSqlStat, dSqlImpExp, dSqlQso, dSqlSchema, uDebugLog,
-     uDbUtils, uInternalConnection, fDbSqlSel, uMySqlClient, uCtyVersion{$IFDEF UNIX}, BaseUnix{$ENDIF};
+     uDbUtils, uInternalConnection, fDbSqlSel, uMySqlClient, uCtyVersion, uZipCode{$IFDEF UNIX}, BaseUnix{$ENDIF};
 
 procedure TdmData.CheckForDatabases;
 var
@@ -2691,7 +2691,7 @@ var
   ZipCode : String;
 begin
   Result := '';
-  if (Zip1.StoreField <> '') and (Zip1.Name<>'') and (Pos(pfx+';',Zip1.DXCC) > 0) then
+  if (Zip1.StoreField <> '') and (Zip1.Name<>'') and ZipIsForCountry(pfx,Zip1.DXCC) then
   begin
     ZipCode  := dmUtils.ExtractZipCode(qth,Zip1.ZipPos);
     if fDebugLevel>=1 then Writeln('ZipCode: ',ZipCode);
@@ -2708,7 +2708,7 @@ var
   ZipCode : String;
 begin
   Result := '';
-  if (Zip2.StoreField <> '') and (Zip2.Name<>'') and (Pos(pfx+';',Zip2.DXCC) > 0) then
+  if (Zip2.StoreField <> '') and (Zip2.Name<>'') and ZipIsForCountry(pfx,Zip2.DXCC) then
   begin
     ZipCode    := dmUtils.ExtractZipCode(qth,Zip2.ZipPos);
     if OwnQ = nil then
@@ -2724,7 +2724,7 @@ var
   ZipCode : String;
 begin
   Result := '';
-  if (Zip3.StoreField <> '') and (Zip3.Name<>'') and (Pos(pfx+';',Zip3.DXCC) > 0) then
+  if (Zip3.StoreField <> '') and (Zip3.Name<>'') and ZipIsForCountry(pfx,Zip3.DXCC) then
   begin
     ZipCode    := dmUtils.ExtractZipCode(qth,Zip3.ZipPos);
     if OwnQ = nil then

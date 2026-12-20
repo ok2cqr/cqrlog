@@ -19,9 +19,9 @@ program coretests;
 uses
   {$IFDEF UNIX}cthreads,{$ENDIF}
   Classes, SysUtils, consoletestrunner,
-  uScpIndex, uWinKeyerProtocol, uCWDevice, uCWWinKeyer, uCWMacros, uBandPlan, uLocator, uHamQTHApi, uQRZApi, uSunPosition, uAdifTag, uSqlDialect, uSqliteSchema, uSqliteConnection, uDbCopy, uSqliteLogFile, uLogRestore, uBatchInsert, uCallKeyList, uCommandLine, uTarGz, uUrlEncode, uCtyVersion, uLogDate, uSqlText,
+  uScpIndex, uWinKeyerProtocol, uCWDevice, uCWWinKeyer, uCWMacros, uBandPlan, uLocator, uHamQTHApi, uQRZApi, uSunPosition, uAdifTag, uSqlDialect, uSqliteSchema, uSqliteConnection, uDbCopy, uSqliteLogFile, uLogRestore, uBatchInsert, uCallKeyList, uCommandLine, uTarGz, uUrlEncode, uCtyVersion, uLogDate, uSqlText, uZipCode,
   tScpLookup, tWinKeyerProtocol, tCWMacroExpansion, tBandLookup, tLocatorMath, tHamQTHApi, tQRZApi, tSunPosition,
-  tAdifTag, tSqlDialect, tSqliteSchema, tSqliteLogFile, tLogRestore, tBatchRows, tSqliteTransactions, tSqliteDialectSql, tSqliteLogList, tCallKeyList, tCommandLine, tTarGz, tHamlibArgs, tUrlEncode, tCtyVersion, tLogDate, tSqlText;
+  tAdifTag, tSqlDialect, tSqliteSchema, tSqliteLogFile, tLogRestore, tBatchRows, tSqliteTransactions, tSqliteDialectSql, tSqliteLogList, tCallKeyList, tCommandLine, tTarGz, tHamlibArgs, tUrlEncode, tCtyVersion, tLogDate, tSqlText, tZipCode;
 
 type
   TCoreTestRunner = class(TTestRunner)
