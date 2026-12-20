@@ -513,6 +513,7 @@ var
   BandPos : Integer;
   sql2    : String;
   ShowDel : Boolean;
+  x, y    : Integer;
 
   // Walks the rows lent by dmSqlStat into grid row Row and gives them back.
   procedure WriteToGrid(rows : TDataSet; const Row : Integer);
@@ -540,6 +541,12 @@ var
   end;
 
 begin
+  //a band without any row is not written, the numbers of the previous
+  //confirmation type would stay there
+  for y := 1 to grdStatSum.RowCount-1 do
+    for x := 1 to grdStatSum.ColCount-1 do
+      grdStatSum.Cells[x,y] := '';
+
   grdStatSum.ColWidths[0] := 110;
   grdStatSum.Cells[0,1] := 'DXCC';
   grdStatSum.Cells[0,2] := 'DXCC CFM';
