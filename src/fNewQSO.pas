@@ -1419,6 +1419,7 @@ begin
       ShowOperator;
       fEditQSO := False;
       fViewQSO := False;
+      sbNewQSO.Panels[0].Text := cMyLoc + CurrentMyLoc //it showed the one of the old QSO
     end;
 
   if sbNewQSO.Panels[0].Text = '' then
@@ -5661,6 +5662,15 @@ end;
 procedure TfrmNewQSO.cmbProfilesChange(Sender: TObject);
 
 begin
+  //the profile of the edited QSO is not the one of the next new QSOs; its
+  //locator is saved from the status bar
+  if fEditQSO or fViewQSO then
+  begin
+    if (cmbProfiles.Text <> '') and (dmData.GetMyLocFromProfile(cmbProfiles.Text) <> '') then
+      sbNewQSO.Panels[0].Text := cMyLoc + dmData.GetMyLocFromProfile(cmbProfiles.Text);
+    exit
+  end;
+
    if cmbProfiles.Text = '' then
    CurrentMyLoc :=  cqrini.ReadString('Station','LOC','')
   else
