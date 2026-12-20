@@ -1009,18 +1009,9 @@ begin
     if Application.MessageBox(
       'It looks like last update were canceled. Do you want to continue from last position?',
       'Question ...', mb_YesNo + mb_IconQuestion) in [idNo, idCancel] then
-      Begin
-      if Selected then lastid := dmData.qCallBook.FieldByName('id_cqrlog_main').AsInteger
-       else lastid := dmData.qCQRLOG.FieldByName('id_cqrlog_main').AsInteger
-      end;
+      lastid := -1; //from the first QSO
     cqrini.WriteInteger('CallBook', 'LastId', -1)
-  end
-  else
-   Begin
-    dmData.qCQRLOG.First; //without this only the last qso of filtered selection is updated
-    if Selected then lastid := dmData.qCallBook.FieldByName('id_cqrlog_main').AsInteger
-       else lastid := dmData.qCQRLOG.FieldByName('id_cqrlog_main').AsInteger
-   end;
+  end;
 
   if Application.MessageBox('Update names from previous QSOs?','Question ...',mb_YesNo + mb_IconQuestion) = idYes then
     prenames := True;
@@ -1032,8 +1023,11 @@ begin
     frmDatabaseUpdate.NameFromLog := prenames;
     if not Selected then
       Begin
-       dmData.QCallBook.SQL.Clear;
-       dmData.QCallBook.SQL.Text     := dmData.qCQRLOG.SQL.Text;
+       //without a filter the grid holds only one page of the log
+       if dmData.IsFilter then
+         dmData.qCallBook.SQL.Text := dmData.qCQRLOG.SQL.Text
+       else
+         dmData.qCallBook.SQL.Text := dmSqlQso.SqlAllQsosByDate
       end;
     frmDatabaseUpdate.ShowModal
   finally

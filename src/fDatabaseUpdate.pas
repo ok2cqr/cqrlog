@@ -453,17 +453,12 @@ end;
 procedure TfrmDatabaseUpdate.QRZupdate;
 var
   QRZ     :   TQRZThread;
-  i       :   integer;
 begin
   if not c_running then
   begin
     c_running := True;
     CloseW  := False;
     CancelUpdate := False;
-
-    //without this update happens only to 500 QSOs loaded in QSO list view
-    i:= pos('LIMIT',uppercase (dmData.qCallBook.SQL.Text));
-    if i>0 then  dmData.qCallBook.SQL.Text:=copy(dmData.qCallBook.SQL.Text,1,i-1);
 
     if dmData.DebugLevel >= 1 then
       Writeln(dmData.qCallBook.SQL.Text);

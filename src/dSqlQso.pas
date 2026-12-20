@@ -199,6 +199,7 @@ type
     // group edit, edit details, callbook update
     function SqlQsoForDxccCheck(const Id : Integer) : String;
     function SqlAllQsoIds : String;
+    function SqlAllQsosByDate : String;
     function SqlSetQsoFields(const SetList : String; const Id : Integer) : String;
     function SqlSetAllQsoFields(const SetList : String) : String;
     function SqlLastNameForCall(const Call : String) : String;
@@ -979,6 +980,12 @@ end;
 
 // SetList is the "col = value, .." list the window composes (group edit,
 // the QSL-dates dialog).
+// The order of the log list, without its LIMIT.
+function TdmSqlQso.SqlAllQsosByDate : String;
+begin
+  Result := 'select * from view_cqrlog_main_by_qsodate'
+end;
+
 function TdmSqlQso.SqlSetQsoFields(const SetList : String; const Id : Integer) : String;
 begin
   Result := 'update cqrlog_main set '+SetList+
