@@ -56,8 +56,9 @@ jobs:
       env:
         GITHUB_TOKEN: ${{ github.token }}
       run: |
-        for i in $(seq 1 30); do
+        # the draft waits for the AppImage, which builds its whole toolchain first
+        for i in $(seq 1 120); do
           if gh release view "${{ github.ref_name }}" --repo "${{ github.repository }}" >/dev/null 2>&1; then break; fi
-          echo "waiting for draft release ${{ github.ref_name }} ... ($i)"; sleep 10
+          echo "waiting for draft release ${{ github.ref_name }} ... ($i)"; sleep 30
         done
         gh release upload "${{ github.ref_name }}" cqrlog.flatpak --repo "${{ github.repository }}" --clobber
