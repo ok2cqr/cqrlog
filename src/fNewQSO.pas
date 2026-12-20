@@ -3494,6 +3494,7 @@ begin
     Force changes always via btnDXCCRef.
     Otherwise EditQSO changes to DXCCref are not saved. (because old_adf & adif values are false set)
     }
+  edtRXFreq.Text := CheckFreq(edtRXFreq.Text); //Enter in the field: its OnExit was not called
   if not TryStrToFloat(edtRXFreq.Text, RxFreq) then
     RxFreq := 0;
 
