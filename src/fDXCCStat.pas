@@ -708,7 +708,7 @@ begin
                            BandMode[BandPos].SSB := 'X'
                        end
                        else begin
-                         if (Mode='CW') or (Mode='CWQ') then
+                         if (Mode='CW') or (Mode='CWR') then
                          begin
                            if QSLR = 'Q' then
                              BandMode[BandPos].CW := 'Q'
@@ -734,7 +734,7 @@ begin
                            BandMode[BandPos].SSB := 'X'
                        end
                        else begin
-                         if (Mode='CW') or (Mode='CWQ') then
+                         if (Mode='CW') or (Mode='CWR') then
                          begin
                            if QSLR = 'Q' then
                              BandMode[BandPos].CW := 'Q'
@@ -762,7 +762,7 @@ begin
                            BandMode[BandPos].SSB := 'X'
                        end
                        else begin
-                         if (Mode='CW') or (Mode='CWQ') then
+                         if (Mode='CW') or (Mode='CWR') then
                          begin
                            if LoTW = 'L' then
                              BandMode[BandPos].CW := 'L'
@@ -788,7 +788,7 @@ begin
                            BandMode[BandPos].SSB := 'X'
                        end
                        else begin
-                         if (Mode='CW') or (Mode='CWQ') then
+                         if (Mode='CW') or (Mode='CWR') then
                          begin
                            if QSLR = 'Q' then
                              BandMode[BandPos].CW := 'Q'
@@ -818,7 +818,7 @@ begin
                            BandMode[BandPos].SSB := 'X'
                        end
                        else begin
-                         if (Mode='CW') or (Mode='CWQ') then
+                         if (Mode='CW') or (Mode='CWR') then
                          begin
                            if LoTW = 'L' then
                              BandMode[BandPos].CW := 'L'
@@ -846,7 +846,7 @@ begin
                            BandMode[BandPos].SSB := 'X'
                        end
                        else begin
-                         if (Mode='CW') or (Mode='CWQ') then
+                         if (Mode='CW') or (Mode='CWR') then
                          begin
                            if eQSL = 'E' then
                              BandMode[BandPos].CW := 'E'
@@ -874,7 +874,7 @@ begin
                            BandMode[BandPos].SSB := 'X'
                        end
                        else begin
-                         if (Mode='CW') or (Mode='CWQ') then
+                         if (Mode='CW') or (Mode='CWR') then
                          begin
                            if QSLR = 'Q' then
                              BandMode[BandPos].CW := 'Q'
