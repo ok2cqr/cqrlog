@@ -43,6 +43,9 @@ function CopyLogToSqliteFile(Src : TSQLConnection; const SrcCommonDb, SrcLogDb :
                              WithOnlineLogTriggers : Boolean;
                              OnProgress : TCopyProgressEvent = nil) : TTableCopyResults;
 
+{ For the user: how many dates were replaced by cReplacedDate, and whose. }
+function ReplacedDatesText(const R : TTableCopyResult) : String;
+
 { Deletes the file with its -wal and -shm companions. }
 procedure DeleteSqliteLogFile(const FileName : String);
 
@@ -125,9 +128,9 @@ procedure RenameSqliteLogFile(const OldFile, NewFile, LogName : String);
 procedure BackupSqliteLogFile(const FileName, DestFile : String; Compress : Boolean);
 
 { The same for a log on a MySQL server: CopyLogToSqliteFile into DestFile,
-  with the number of rows of every table checked.  Returns the columns an
-  SQLite log has no place for (forks add their own), '' when none; the rest
-  of the log is in the backup. }
+  with the number of rows of every table checked.  Returns what the user has
+  to know about the copy, '' when nothing: the columns an SQLite log has no
+  place for (forks add their own) and the QSOs without a valid date. }
 function BackupLogToFile(Src : TSQLConnection; const SrcCommonDb, SrcLogDb : String;
                          LogNr : Integer; const DestFile : String;
                          WithOnlineLogTriggers, Compress : Boolean;
@@ -164,6 +167,13 @@ uses
 function MySqlLogDbName(Nr : Integer) : String;
 begin
   Result := 'cqrlog' + Format('%.3d', [Nr])
+end;
+
+function ReplacedDatesText(const R : TTableCopyResult) : String;
+begin
+  Result := Format('%s: rows without a valid date, %s was stored instead: %d', [R.Table, cReplacedDate, R.ReplacedDates]);
+  if R.ReplacedDateCalls <> '' then
+    Result := Result + ' (' + R.ReplacedDateCalls + ')'
 end;
 
 procedure DeleteSqliteLogFile(const FileName : String);
@@ -682,10 +692,11 @@ begin
           raise Exception.CreateFmt('Table %s: %d rows read, %s in the backup', [r.Table, r.Rows, Rows]);
         if r.LostColumns <> '' then
         begin
-          if Result <> '' then
-            Result := Result + '; ';
-          Result := Result + r.Table + ': ' + r.LostColumns
-        end
+          Result := Result + 'Columns that are not part of CQRLOG were left out, ' +
+                    r.Table + ': ' + r.LostColumns + LineEnding
+        end;
+        if r.ReplacedDates > 0 then
+          Result := Result + ReplacedDatesText(r) + LineEnding
       end;
       CloseLogFile(Con)
     except
@@ -741,6 +752,10 @@ begin
     Dst.DatabaseName := FileName;
     Dst.Connected := True;
 
+    //an upload_status row can point to a change that is not there (see below);
+    //it is the only foreign key of a log
+    Dst.ExecNoTransaction('PRAGMA foreign_keys = OFF');
+
     //the copy brings the log's own config row
     ExecList(Dst, ['DELETE FROM cqrlog_config']);
 
@@ -757,6 +772,12 @@ begin
       AddResult(Result, CopyTable(Src, SrcLogDb + '.' + t, Dst, t, OnProgress, SrcTr));
     if SrcTr.Active then
       SrcTr.Rollback;
+
+    //old MyISAM logs and restored dumps can have the last uploaded change
+    //deleted: everything up to its number was uploaded
+    ExecList(Dst, ['UPDATE upload_status SET id_log_changes = ' +
+                   '(SELECT max(c.id) FROM log_changes c WHERE c.id <= upload_status.id_log_changes) ' +
+                   'WHERE id_log_changes NOT IN (SELECT id FROM log_changes)']);
 
     if WithOnlineLogTriggers then
       ExecList(Dst, SqliteOnlineLogTriggersSql);

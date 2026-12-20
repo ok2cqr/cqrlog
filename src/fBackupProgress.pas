@@ -37,7 +37,7 @@ type
     FCompress : Boolean;
     FRunning : Boolean;
     FError : String;
-    FLostColumns : String;
+    FWarning : String;
     FLastRepaint : QWord;
     procedure Run(Data : PtrInt);
     procedure Progress(const Table : String; Rows : Int64);
@@ -72,9 +72,8 @@ begin
     if not Result then
       Application.MessageBox(PChar('The complete log backup failed:' + LineEnding + f.FError),
                              'Error ...', mb_ok + mb_IconError);
-    if f.FLostColumns <> '' then
-      Application.MessageBox(PChar('The log was backed up without these columns, they are not part of CQRLOG:' +
-                             LineEnding + f.FLostColumns), 'Warning ...', mb_ok + mb_IconWarning)
+    if f.FWarning <> '' then
+      Application.MessageBox(PChar('The log was backed up, but:' + LineEnding + LineEnding + f.FWarning), 'Warning ...', mb_ok + mb_IconWarning)
   finally
     f.Free
   end
@@ -103,7 +102,7 @@ begin
   //an SQLite log is copied in one step without progress
   Application.ProcessMessages;
   try try
-    FLostColumns := dmData.BackupLog(FLogNr, FDestFile, FCompress, @Progress);
+    FWarning := dmData.BackupLog(FLogNr, FDestFile, FCompress, @Progress);
     if FSecondFile <> '' then
       CopyBackupFile(FDestFile, FSecondFile)
   except

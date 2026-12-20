@@ -30,7 +30,9 @@
                code page -- twice-encoded text where that is not UTF-8
 
   A zero date (MySQL '0000-00-00', which sqldb reads as 0) has no valid SQLite
-  form -- sqldb could not read it back -- so it becomes NULL and is counted. }
+  form -- sqldb could not read it back -- so it becomes NULL and is counted.
+  Where the column does not allow NULL (the date of a QSO) it becomes
+  cReplacedDate: one such QSO must not stop the copy of the whole log. }
 
 unit uDbCopy;
 
@@ -41,12 +43,19 @@ interface
 uses
   Classes, SysUtils, DB, sqldb, FmtBCD;
 
+const
+  //stands for a zero date in a NOT NULL column
+  cReplacedDate = '1900-01-01';
+
 type
   TTableCopyResult = record
     Table : String;
     Rows : Int64;
     //zero dates stored as NULL
     ZeroDates : Int64;
+    //zero dates stored as cReplacedDate, and whose they are ('OK1RR, OK2CQR')
+    ReplacedDates : Int64;
+    ReplacedDateCalls : String;
     //source columns the destination has no place for (their data is lost)
     LostColumns : String;
     //destination columns the source does not have (left at their default)
@@ -72,6 +81,7 @@ implementation
 
 const
   cProgressEvery = 1000;
+  cMaxReplacedCalls = 10;
 
 var
   SqlFormat : TFormatSettings;
@@ -104,6 +114,35 @@ begin
   end;
   if Length(Result) = 0 then
     raise EDatabaseError.Create('Table ' + Table + ' does not exist in the SQLite file')
+end;
+
+{ The columns that refuse NULL. }
+function NotNullColumns(Con : TSQLConnection; const Table : String) : TStringArray;
+var
+  Tr : TSQLTransaction;
+  Q : TSQLQuery;
+begin
+  Result := nil;
+  Tr := TSQLTransaction.Create(nil);
+  Q := TSQLQuery.Create(nil);
+  try
+    Tr.DataBase := Con;
+    Q.DataBase := Con;
+    Q.Transaction := Tr;
+    Q.SQL.Text := 'SELECT name FROM pragma_table_info(' + QuotedStr(Table) + ') WHERE "notnull" <> 0';
+    Q.Open;
+    while not Q.EOF do
+    begin
+      SetLength(Result, Length(Result) + 1);
+      Result[High(Result)] := Q.Fields[0].AsString;
+      Q.Next
+    end;
+    Q.Close;
+    Tr.Rollback
+  finally
+    Q.Free;
+    Tr.Free
+  end
 end;
 
 function Contains(const List : TStringArray; const Name : String) : Boolean;
@@ -171,16 +210,32 @@ function CopyTable(Src : TSQLConnection; const SrcTable : String;
                    OnProgress : TCopyProgressEvent;
                    SharedTr : TSQLTransaction) : TTableCopyResult;
 var
-  DstCols, Common : TStringArray;
+  DstCols, Common, NotNull : TStringArray;
   SrcTr, DstTr : TSQLTransaction;
   SrcQ, DstQ : TSQLQuery;
   i : Integer;
   ColList, ParList : String;
   Fields : array of TField;
+  CallField : TField;
+
+  procedure ReplaceDate(P : TParam);
+  begin
+    P.AsString := cReplacedDate;
+    Inc(Result.ReplacedDates);
+    if CallField = nil then
+      exit;
+    if Result.ReplacedDates <= cMaxReplacedCalls then
+      Result.ReplacedDateCalls := Result.ReplacedDateCalls +
+        BoolToStr(Result.ReplacedDateCalls = '', '', ', ') + CallField.AsString
+    else if Result.ReplacedDates = cMaxReplacedCalls + 1 then
+      Result.ReplacedDateCalls := Result.ReplacedDateCalls + ', ...'
+  end;
+
 begin
   Result := Default(TTableCopyResult);
   Result.Table := DstTable;
   DstCols := SqliteTableColumns(Dst, DstTable);
+  NotNull := NotNullColumns(Dst, DstTable);
 
   SrcTr := TSQLTransaction.Create(nil);
   DstTr := TSQLTransaction.Create(nil);
@@ -223,6 +278,7 @@ begin
       ParList := AddTo(ParList, ':p' + IntToStr(i));
       Fields[i] := SrcQ.FieldByName(Common[i])
     end;
+    CallField := SrcQ.FindField('callsign');
     DstQ.SQL.Text := 'INSERT INTO ' + DstTable + ' (' + ColList + ') VALUES (' + ParList + ')';
 
     DstTr.StartTransaction;
@@ -231,7 +287,12 @@ begin
     begin
       for i := 0 to High(Fields) do
         if not BindValue(DstQ.Params[i], Fields[i]) then
-          Inc(Result.ZeroDates);
+        begin
+          if Contains(NotNull, Common[i]) then
+            ReplaceDate(DstQ.Params[i])
+          else
+            Inc(Result.ZeroDates)
+        end;
       DstQ.ExecSQL;
       Inc(Result.Rows);
       if Assigned(OnProgress) and (Result.Rows mod cProgressEvery = 0) then

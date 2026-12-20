@@ -56,6 +56,8 @@ type
     procedure VersionsCopied;
     procedure ConfigIsTheLogsOwn;
     procedure UploadStatusKeepsLink;
+    procedure UploadStatusWithoutItsChange;
+    procedure QsoWithZeroDate;
     procedure ForkColumnReportedAsLost;
     procedure TriggersOnlyAfterCopy;
     procedure NoTriggersWhenNotAsked;
@@ -63,6 +65,7 @@ type
     procedure CopyReadsOneSnapshot;
     procedure BackupIsCompleteLog;
     procedure BackupReportsLostColumns;
+    procedure BackupReportsReplacedDates;
     procedure CompressedBackupLeavesNoTempFiles;
     procedure FailedBackupKeepsOldOne;
     procedure SecondCopyReplacesOlder;
@@ -331,6 +334,28 @@ begin
   AssertEquals('OK1RR', Dst('SELECT callsign FROM log_changes WHERE id = 41'))
 end;
 
+procedure TSqliteLogFileTest.UploadStatusWithoutItsChange;
+begin
+  BuildSource;
+  FSrc.ExecNoTransaction('PRAGMA foreign_keys = OFF');
+  Exec(FSrc, ['UPDATE cqrlog001.upload_status SET id_log_changes = 99',
+              'INSERT INTO cqrlog001.upload_status (logname,id_log_changes) VALUES (''HRDLog'',7)']);
+  FResults := CopyLogToSqliteFile(FSrc, 'cqrlog_common', MySqlLogDbName(1), 1, NewFile('out.cqrlog'), False);
+  AssertEquals('41', Dst('SELECT id_log_changes FROM upload_status WHERE logname = ''HamQTH'''));
+  AssertEquals('1', Dst('SELECT id_log_changes IS NULL FROM upload_status WHERE logname = ''HRDLog'''))
+end;
+
+procedure TSqliteLogFileTest.QsoWithZeroDate;
+begin
+  BuildSource;
+  Exec(FSrc, ['UPDATE cqrlog001.cqrlog_main SET qsodate = '''' WHERE callsign = ''OK2CQR''']);
+  FResults := CopyLogToSqliteFile(FSrc, 'cqrlog_common', MySqlLogDbName(1), 1, NewFile('out.cqrlog'), False);
+  AssertEquals('2', Dst('SELECT count(*) FROM cqrlog_main'));
+  AssertEquals(cReplacedDate, Dst('SELECT qsodate || '''' FROM cqrlog_main WHERE callsign = ''OK2CQR'''));
+  AssertEquals(1, ResultFor('cqrlog_main').ReplacedDates);
+  AssertEquals('OK2CQR', ResultFor('cqrlog_main').ReplacedDateCalls)
+end;
+
 procedure TSqliteLogFileTest.ForkColumnReportedAsLost;
 begin
   CopyIt(False);
@@ -450,7 +475,14 @@ end;
 procedure TSqliteLogFileTest.BackupReportsLostColumns;
 begin
   BuildSource;
-  AssertEquals('cqrlog_main: fork_extra', Backup('out.cqrlog', False))
+  AssertTrue(Pos('cqrlog_main: fork_extra', Backup('out.cqrlog', False)) > 0)
+end;
+
+procedure TSqliteLogFileTest.BackupReportsReplacedDates;
+begin
+  BuildSource;
+  Exec(FSrc, ['UPDATE cqrlog001.cqrlog_main SET qsodate = '''' WHERE callsign = ''OK2CQR''']);
+  AssertTrue(Pos('OK2CQR', Backup('out.cqrlog', False)) > 0)
 end;
 
 procedure TSqliteLogFileTest.CompressedBackupLeavesNoTempFiles;

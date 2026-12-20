@@ -271,7 +271,9 @@ begin
       Result := False
     end;
     if r.ZeroDates > 0 then
-      Report(Format('  %s: %d zero dates (0000-00-00) stored as empty', [r.Table, r.ZeroDates]))
+      Report(Format('  %s: %d zero dates (0000-00-00) stored as empty', [r.Table, r.ZeroDates]));
+    if r.ReplacedDates > 0 then
+      Report('  ' + ReplacedDatesText(r))
   end;
 
   SqliteQsos := SqliteQsoCount(FileName);
