@@ -60,6 +60,12 @@ const
                        //so now after cDB_PING_INT will be run simple sql query
                        //which refresh connection
 
+  //zero dates of old logs stop ALTER TABLE on MySQL 5.7 and newer. MariaDB has
+  //no such check, the statements do no harm there
+  cAllowZeroDatesSql = 'SET @cqrlog_sql_mode=@@sql_mode, SESSION sql_mode='+
+                       'REPLACE(REPLACE(REPLACE(@@sql_mode,''NO_ZERO_IN_DATE'',''''),''NO_ZERO_DATE'',''''),''TRADITIONAL'','''')';
+  cRestoreSqlModeSql = 'SET SESSION sql_mode=@cqrlog_sql_mode';
+
 Type TMode = (tmRun,tmSP);
 Type TCurPos = (cpBegin,cpEnd);
 type TSortType = (stDate,stCall);
@@ -380,6 +386,7 @@ type
     procedure DeleteLogDatabase(nr : Word);
     procedure OpenDatabase(nr : Word);
     procedure OpenDatabaseUse;
+    procedure SetUpgradeSqlMode(const Sql : String);
     procedure UseOpenLogAgain;
     procedure CheckSqliteLogVersion;
     procedure SaveConfigFile;
@@ -1396,6 +1403,10 @@ begin
   if DbBackend = dbSQLite then
     CheckSqliteLogVersion
   else begin
+    //old logs have zero dates; MySQL 5.7 and newer refused to rebuild their
+    //tables because of them (MariaDB does not)
+    SetUpgradeSqlMode(cAllowZeroDatesSql);
+    try
     trQ.StartTransaction;
     try
       Q.SQL.Text := dmSqlSchema.SqlLogVersion;
@@ -1416,6 +1427,9 @@ begin
       trQ.Rollback
     end;
     EnsureForkSafeSchema
+    finally
+      SetUpgradeSqlMode(cRestoreSqlModeSql)
+    end
   end;
   dmUtils.TimeOffset     := cqrini.ReadFloat('Program','offset',0);
   //the offset compensated a wrong shadow (about -1.25 h); with the shadow
@@ -3637,14 +3651,6 @@ begin
     end;
     trQ1.Commit;
 
-    //log version 21 and common version 8: utf8mb3 -> utf8mb4. Rebuilds every
-    //utf8mb3 table, on a large log it can take a while. The log goes first,
-    //one dialog tells about both databases.
-    trQ1.StartTransaction;
-    ConvertDatabaseToUtf8mb4(fDBName);
-    ConvertDatabaseToUtf8mb4('cqrlog_common');
-    trQ1.Commit;
-
     //common version 7: RBN server presets. The old [RBN] Server and
     //[RBNMonitor] ServerName keys become presets when the log is opened, see
     //SeedRbnSources. CREATE TABLE IF NOT EXISTS
@@ -3652,6 +3658,14 @@ begin
     Q1.SQL.Text := dmSqlSchema.SqlCreateRbnSources;
     if fDebugLevel>=1 then Writeln(Q1.SQL.Text);
     Q1.ExecSQL;
+    trQ1.Commit;
+
+    //log version 21 and common version 8: utf8mb3 -> utf8mb4. Rebuilds every
+    //utf8mb3 table, on a large log it can take a while. The log goes first,
+    //one dialog tells about both databases.
+    trQ1.StartTransaction;
+    ConvertDatabaseToUtf8mb4(fDBName);
+    ConvertDatabaseToUtf8mb4('cqrlog_common');
     trQ1.Commit
   except
     on E : Exception do
@@ -3660,6 +3674,25 @@ begin
   finally
     if trQ1.Active then
       trQ1.Rollback
+  end
+end;
+
+procedure TdmData.SetUpgradeSqlMode(const Sql : String);
+begin
+  if trQ1.Active then trQ1.Rollback;
+  trQ1.StartTransaction;
+  try
+    Q1.SQL.Text := Sql;
+    if fDebugLevel>=1 then Writeln(Q1.SQL.Text);
+    Q1.ExecSQL;
+    trQ1.Commit
+  except
+    //the upgrade itself tells when something is wrong with the connection
+    on E : Exception do
+    begin
+      if trQ1.Active then trQ1.Rollback;
+      DbgLogException('DB', 'sql_mode of the upgrade', E)
+    end
   end
 end;
 
