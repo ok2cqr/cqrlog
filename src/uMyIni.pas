@@ -39,6 +39,7 @@ type
     procedure ReadSection(const Section: string; Strings: TStrings;ToLocal : Boolean=FALSE);
     procedure ReadSectionRaw(const Section: string; Strings: TStrings);
     procedure LoadLocalSectionsList;
+    procedure SwitchTo(const IniFile, LocalIniFile : String; Config : TStrings);
     procedure SetCache(c:boolean=false);
     function  CacheEnabled : Boolean;
 end;
@@ -279,6 +280,37 @@ end;
 procedure TMyIni.LoadLocalSectionsList;
 begin
   LocalSections := cqrini.ReadString('ConfigStorage','Items','')
+end;
+
+//Settings of another log. The object stays: DX cluster and band map threads
+//read it at any time, also while the log is being changed
+procedure TMyIni.SwitchTo(const IniFile, LocalIniFile : String; Config : TStrings);
+var
+  OldIni, OldLocal : TMemIniFile;
+  OldName : String;
+begin
+  EnterCriticalsection(crit);
+  try
+    ini.UpdateFile;
+    lini.UpdateFile;
+    Config.SaveToFile(IniFile);
+
+    OldIni   := ini;
+    OldLocal := lini;
+    OldName  := fIniFileName;
+    ini  := TMemIniFile.Create(IniFile);
+    lini := TMemIniFile.Create(LocalIniFile);
+    ini.CacheUpdates  := False;
+    lini.CacheUpdates := False;
+    fIniFileName  := IniFile;
+    LocalSections := ini.ReadString('ConfigStorage','Items','');
+    OldIni.Free;
+    OldLocal.Free;
+    if OldName <> IniFile then
+      DeleteFile(OldName)
+  finally
+    LeaveCriticalsection(crit)
+  end
 end;
 
 destructor TMyIni.Destroy;

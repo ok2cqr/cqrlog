@@ -69,6 +69,7 @@ const
 Type TMode = (tmRun,tmSP);
 Type TCurPos = (cpBegin,cpEnd);
 type TSortType = (stDate,stCall);
+type TLotwCalls = array of String[20];
 
 type
   TZipCode  = record
@@ -203,6 +204,7 @@ type
     MySQLProcess : TProcess;
     csPreviousQSO : TRTLCriticalSection;
     csRbnMon      : TRTLCriticalSection;  //qRbnMon: RBN worker and GUI thread
+    csLotwUsers   : TRTLCriticalSection;  //CallArray: cluster and RBN threads and GUI
     csEQSLUsers   : TRTLCriticalSection;  //fEQSLUsers: cluster threads and GUI
     fEQSLUsers    : TStringList;          //sorted, upper case
     fMySQLVersion : Currency;
@@ -245,7 +247,7 @@ type
     LogUploadCon : TSQLConnection;
     dbDXC        : TSQLConnection;
 
-    CallArray : Array of String[20];
+    CallArray : TLotwCalls;  //under csLotwUsers
     IsFilter  : Boolean;
     IsSFilter : Boolean; //Search filter
     //search function uses filter function but user doesn't need to know about it
@@ -386,6 +388,8 @@ type
     procedure DeleteLogDatabase(nr : Word);
     procedure OpenDatabase(nr : Word);
     procedure OpenDatabaseUse;
+    procedure LockThreadConnections;
+    procedure UnlockThreadConnections;
     procedure EnsureSqliteIndexes;
     procedure SetUpgradeSqlMode(const Sql : String);
     procedure UseOpenLogAgain;
@@ -1025,6 +1029,22 @@ begin
   end
 end;
 
+//connections the cluster, RBN and band map threads query; every query holds
+//its lock for the whole round trip. Always taken in this order
+procedure TdmData.LockThreadConnections;
+begin
+  dmDXCluster.LockDatabase;
+  EnterCriticalsection(csRbnMon);
+  EnterCriticalsection(csPreviousQSO)
+end;
+
+procedure TdmData.UnlockThreadConnections;
+begin
+  LeaveCriticalsection(csPreviousQSO);
+  LeaveCriticalsection(csRbnMon);
+  dmDXCluster.UnlockDatabase
+end;
+
 procedure TdmData.UseSqliteFile(const FileName : String);
 var
   ini : TIniFile;
@@ -1033,17 +1053,13 @@ begin
     raise Exception.Create('No SQLite log file to open');
   if SameFileName(FileName, fSqliteFile) and MainCon.Connected then
     exit;
-  dmDXCluster.LockDatabase;
-  EnterCriticalsection(csRbnMon);
-  EnterCriticalsection(csPreviousQSO);
+  LockThreadConnections;
   try
     if not OpenSqliteConnections(FileName) then
       raise Exception.Create('Can not open the log file ' + FileName);
     dmDXCluster.InvalidateBands
   finally
-    LeaveCriticalsection(csPreviousQSO);
-    LeaveCriticalsection(csRbnMon);
-    dmDXCluster.UnlockDatabase
+    UnlockThreadConnections
   end;
   fSqliteFile := FileName;
   //TInternalConnection opens the same file
@@ -1270,14 +1286,20 @@ begin
   Q.ExecSQL;
   trQ.Commit;
 
-  if dmDXCluster.trQ.Active then
-    dmDXCluster.trQ.Rollback;
-  dmDXCluster.Q.Close;
-  dmDXCluster.Q.SQL.Text := dmSqlSchema.SqlUseDb(fDBName);
-  if fDebugLevel>=1 then Writeln(dmDXCluster.Q.SQL.Text);
-  dmDXCluster.trQ.StartTransaction;
-  dmDXCluster.Q.ExecSQL;
-  dmDXCluster.trQ.Commit;
+  //cluster threads may be inside a fetch on this connection right now
+  dmDXCluster.LockDatabase;
+  try
+    if dmDXCluster.trQ.Active then
+      dmDXCluster.trQ.Rollback;
+    dmDXCluster.Q.Close;
+    dmDXCluster.Q.SQL.Text := dmSqlSchema.SqlUseDb(fDBName);
+    if fDebugLevel>=1 then Writeln(dmDXCluster.Q.SQL.Text);
+    dmDXCluster.trQ.StartTransaction;
+    dmDXCluster.Q.ExecSQL;
+    dmDXCluster.trQ.Commit
+  finally
+    dmDXCluster.UnlockDatabase
+  end;
 
   if dmLogUpload.trQ.Active then dmLogUpload.trQ.Rollback;
   dmLogUpload.Q.Close;
@@ -1381,22 +1403,20 @@ begin
     Q.Close;
     trQ.Rollback;
 
+    //SQLite logs have no lasting number; the log name keeps their local
+    //settings apart from each other and from MySQL log 1's
     if Assigned(cqrini) then
-    begin
-      DeleteFile(cqrini.IniFileName);
-      FreeAndNil(cqrini)
-    end;
-    l.SaveToFile(fHomeDir+IniPrefix+'cqrlog.cfg')
+      cqrini.SwitchTo(fHomeDir+IniPrefix+'cqrlog.cfg',fHomeDir+IniPrefix+'local.cfg',l)
+    else begin
+      l.SaveToFile(fHomeDir+IniPrefix+'cqrlog.cfg');
+      cqrini := TMyIni.Create(fHomeDir+IniPrefix+'cqrlog.cfg',fHomeDir+IniPrefix+'local.cfg');
+      cqrini.LoadLocalSectionsList
+    end
   finally
     Q.Close;
     if trQ.Active then trQ.Rollback;
     l.Free
   end;
-
-  //SQLite logs have no lasting number; the log name keeps their local
-  //settings apart from each other and from MySQL log 1's
-  cqrini := TMyIni.Create(fHomeDir+IniPrefix+'cqrlog.cfg',fHomeDir+IniPrefix+'local.cfg');
-  cqrini.LoadLocalSectionsList;
 
   dmSqlRef.RebuildDxccId(fDBName);
 
@@ -1528,6 +1548,8 @@ var
   i : Integer;
 begin
   SaveConfigFile;
+  LockThreadConnections;
+  try
   for i := 0 to ComponentCount-1 do
   begin
     if (Components[i] is TSQLQuery) then
@@ -1551,6 +1573,9 @@ begin
     begin
       (dmDXCluster.Components[i] as TSQLTransaction).Rollback
     end
+  end
+  finally
+    UnlockThreadConnections
   end
 end;
 
@@ -1867,6 +1892,7 @@ begin
   InitCriticalSection(csRbnMon);
   SqliteUpperText := @Utf8Upper;
   InitCriticalSection(csEQSLUsers);
+  InitCriticalSection(csLotwUsers);
   cqrini       := nil;
   IsSFilter    := False;
   fDLLSSLName  := '';
@@ -2024,6 +2050,7 @@ begin
   DoneCriticalsection(csRbnMon);
   FreeAndNil(fEQSLUsers);
   DoneCriticalsection(csEQSLUsers);
+  DoneCriticalsection(csLotwUsers);
   FreeAndNil(RbnLogCache);
   FreeAndNil(fScpIndex);
   KillMySQL(False)
@@ -2814,11 +2841,13 @@ begin
 end;
 
 procedure TdmData.LoadLoTWCalls;
+var
+  Calls : TLotwCalls = nil;
 
   procedure GrowArray(NextIndex: integer);
   begin
-    if NextIndex >= Length(CallArray) then
-      SetLength(CallArray, Length(CallArray) * 2);
+    if NextIndex >= Length(Calls) then
+      SetLength(Calls, Length(Calls) * 2);
   end;
 
 var
@@ -2826,7 +2855,7 @@ var
   f : TextFile;
   a : String;
 begin
-  SetLength(CallArray, 1);
+  SetLength(Calls, 1);
   i := 0;
   if FileExists(fHomeDir+'lotw1.txt') then
   begin
@@ -2836,13 +2865,20 @@ begin
     begin
       GrowArray(i);
       Readln(f,a);
-      CallArray[i] := a;
+      Calls[i] := a;
       inc(i)
     end;
     if fDebugLevel>=1 then Writeln('Loaded ',i,' LoTW users');
     CloseFile(f)
   end;
-  SetLength(CallArray, i); //Shrink the array
+  SetLength(Calls, i); //Shrink the array
+  //threads look calls up while the list is reloaded
+  EnterCriticalsection(csLotwUsers);
+  try
+    CallArray := Calls
+  finally
+    LeaveCriticalsection(csLotwUsers)
+  end
 end;
 
 procedure TdmData.LoadMasterSCP;
@@ -2876,6 +2912,7 @@ end;
 
 function TdmData.UsesLotw(call : String) : Boolean;
 var
+  Calls : TLotwCalls;
   i : Integer;
   h : Integer;
 begin
@@ -2883,16 +2920,24 @@ begin
   if call = '' then
     exit;
   call := dmUtils.GetIDCall(UpperCase(call));
-  for i:=0 to High(CallArray) do
+  if call = '' then
+    exit;
+  EnterCriticalsection(csLotwUsers);
+  try
+    Calls := CallArray //a reload makes a new array, this one stays
+  finally
+    LeaveCriticalsection(csLotwUsers)
+  end;
+  for i:=0 to High(Calls) do
   begin
-    if CallArray[i] = '' then
+    if Calls[i] = '' then
       Break;
-    h := Ord(CallArray[i][1]);
+    h := Ord(Calls[i][1]);
     if h = Ord(Call[1]) then
     begin
-      if CallArray[i] = call then
+      if Calls[i] = call then
       begin
-        if fDebugLevel>=1 then Writeln('Found - ' + CallArray[i]);
+        if fDebugLevel>=1 then Writeln('Found - ' + Calls[i]);
         Result := True;
         Break
       end
@@ -2900,7 +2945,7 @@ begin
     else begin
       if h > Ord(Call[1]) then
       begin
-        if fDebugLevel>=1 then Writeln('NOT found - ' + CallArray[i]);
+        if fDebugLevel>=1 then Writeln('NOT found - ' + Calls[i]);
         Break
       end
     end
