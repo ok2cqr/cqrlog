@@ -83,7 +83,7 @@ type
     // the indexes of cqrlog_main PrepareImport drops and DoAfterImport rebuilds
     function SqlDropIndex(const IdxName : String) : String;
     function SqlCreateIndex(const IdxName, Columns : String) : String;
-    // names of the indexes cqrlog_main has (MySQL only, EnsureForkSafeSchema)
+    // names of the indexes cqrlog_main has
     function SqlMainIndexNames : String;
 
     // information_schema and repair
@@ -403,8 +403,11 @@ end;
 
 function TdmSqlSchema.SqlMainIndexNames : String;
 begin
-  Result := 'select distinct index_name from information_schema.statistics '+
-            'where table_schema = database() and table_name = ''cqrlog_main'''
+  if DbBackend = dbSQLite then
+    Result := 'select name from sqlite_master where type = ''index'' and tbl_name = ''cqrlog_main'''
+  else
+    Result := 'select distinct index_name from information_schema.statistics '+
+              'where table_schema = database() and table_name = ''cqrlog_main'''
 end;
 
 { information_schema and repair }

@@ -386,6 +386,7 @@ type
     procedure DeleteLogDatabase(nr : Word);
     procedure OpenDatabase(nr : Word);
     procedure OpenDatabaseUse;
+    procedure EnsureSqliteIndexes;
     procedure SetUpgradeSqlMode(const Sql : String);
     procedure UseOpenLogAgain;
     procedure CheckSqliteLogVersion;
@@ -1401,7 +1402,10 @@ begin
 
   fUtf8mb4Announced := False;
   if DbBackend = dbSQLite then
-    CheckSqliteLogVersion
+    begin
+    CheckSqliteLogVersion;
+    EnsureSqliteIndexes
+    end
   else begin
     //old logs have zero dates; MySQL 5.7 and newer refused to rebuild their
     //tables because of them (MariaDB does not)
@@ -3693,6 +3697,48 @@ begin
       if trQ1.Active then trQ1.Rollback;
       DbgLogException('DB', 'sql_mode of the upgrade', E)
     end
+  end
+end;
+
+//PrepareImport drops the indexes of cqrlog_main; a program that ended before
+//DoAfterImport left the log without them for good. Writes only when one is
+//missing. EnsureForkSafeSchema does the same for MySQL
+procedure TdmData.EnsureSqliteIndexes;
+var
+  Existing : TStringList;
+  i        : Integer;
+begin
+  if trQ1.Active then trQ1.Rollback;
+  Existing := TStringList.Create;
+  try try
+    Existing.CaseSensitive := False;
+    trQ1.StartTransaction;
+    Q1.SQL.Text := dmSqlSchema.SqlMainIndexNames;
+    Q1.Open;
+    while not Q1.EOF do
+    begin
+      Existing.Add(Q1.Fields[0].AsString);
+      Q1.Next
+    end;
+    Q1.Close;
+    for i := Low(C_MAIN_INDEXES) to High(C_MAIN_INDEXES) do
+      if Existing.IndexOf(IndexName('cqrlog_main', C_MAIN_INDEXES[i][0])) < 0 then
+      begin
+        Q1.SQL.Text := dmSqlSchema.SqlCreateIndex(C_MAIN_INDEXES[i][0], C_MAIN_INDEXES[i][1]);
+        if fDebugLevel>=1 then Writeln(Q1.SQL.Text);
+        Q1.ExecSQL
+      end;
+    trQ1.Commit
+  except
+    //the log works without them, only slower; the next start tries again
+    on E : Exception do
+      DbgLogException('DB', 'indexes of the SQLite log', E)
+  end
+  finally
+    Q1.Close;
+    if trQ1.Active then
+      trQ1.Rollback;
+    Existing.Free
   end
 end;
 
