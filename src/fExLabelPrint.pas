@@ -86,74 +86,44 @@ begin
   gchkExport.Checked[2] := True;
   gchkExport.Checked[4] := True;
   edtQSOsToLabel.Text   := cqrini.ReadString('QslExport','QSOs','6');
-  edtRemarks.Text       := cqrini.ReadString('QslExport','Remarks','');
+  edtRemarks.Text       := cqrini.ReadString('QslExport','OwnRemarks','');
+  if edtRemarks.Text = '' then
+  begin
+    //the text used to share the key with the switch of the Remarks column
+    edtRemarks.Text := cqrini.ReadString('QslExport','Remarks','');
+    if (edtRemarks.Text = '0') or (edtRemarks.Text = '1') then
+      edtRemarks.Text := ''
+    else if edtRemarks.Text <> '' then
+      cqrini.WriteBool('QslExport','Remarks',True)
+  end;
   chkRemoveSep.Checked  := cqrini.ReadBool('QslExport','RemoveSep',True);
   chkKeepCsvStructure.Checked := cqrini.ReadBool('QSLExport', 'KeepCsvStructure', False);
 
   if edtRemarks.Text <> '' then
-    rbOwnRemarks.Checked
+    rbOwnRemarks.Checked := True
 end;
 
 
+//columns WriteDataToFile writes for one QSO; unused labels of a row are padded
+//with as many
 function TfrmExLabelPrint.GetExpFieldCount : Word;
+const
+  C_FIELDS : array[0..28] of String = ('Date','time_on','time_off','CallSign','Mode','Freq',
+    'RST_S','RST_R','Name','QTH','band','Propagation','Satellite','ContestName','QSL_S','QSL_R',
+    'QSL_VIA','locator','MyLoc','Distance','IOTA','award','power','Remarks','QSLMsg',
+    'ContestNrS','ContestMsgS','ContestNrR','ContestMsgR');
+var
+  i : Integer;
 begin
   Result := 0;
-  if cqrini.ReadBool('QSLExport', 'Date', True) then
-    inc(Result);
-  if cqrini.ReadBool('QSLExport', 'time_on', True) then
-    inc(Result);
-  if cqrini.ReadBool('QSLExport', 'time_off', True) then
-    inc(Result);
-  if cqrini.ReadBool('QSLExport', 'CallSign', True) then
-    inc(Result);
-  if cqrini.ReadBool('QSLExport', 'Mode', True) then
-    inc(Result);
-  if cqrini.ReadBool('QSLExport', 'Freq', True) then
-    inc(Result);
-  if cqrini.ReadBool('QSLExport', 'RST_S', True) then
-    inc(Result);
-  if cqrini.ReadBool('QSLExport', 'RST_R', True) then
-    inc(Result);
-  if cqrini.ReadBool('QSLExport', 'Name', True) then
-    inc(Result);
-  if cqrini.ReadBool('QSLExport', 'QTH', True) then
-    inc(Result);
-  if cqrini.ReadBool('QSLExport', 'band', True) then
-    inc(Result);
-  if cqrini.ReadBool('QSLExport', 'Propagation', True) then
-    inc(Result);
-  if cqrini.ReadBool('QSLExport', 'Satellite',  True) then
-    inc(Result);
-  if cqrini.ReadBool('QSLExport', 'ContestName',  True) then
-    inc(Result);
-  if cqrini.ReadBool('QSLExport', 'QSL_S', True) then
-    inc(Result);
-  if cqrini.ReadBool('QSLExport', 'QSL_R', True) then
-    inc(Result);
-  if cqrini.ReadBool('QSLExport', 'QSL_VIA', True) then
-    inc(Result);
-  if cqrini.ReadBool('QSLExport', 'locator', True) then
-    inc(Result);
-  if cqrini.ReadBool('QSLExport', 'MyLoc', True) then
-    inc(Result);
-  if cqrini.ReadBool('QSLExport', 'IOTA', True) then
-    inc(Result);
-  if cqrini.ReadBool('QSLExport', 'award', True) then
-    inc(Result);
-  if cqrini.ReadBool('QSLExport', 'power', True) then
-    inc(Result);
-  if cqrini.ReadBool('QSLExport', 'Remarks', True) then
-    inc(Result);
-  if cqrini.ReadBool('QSLExport', 'QSLMsg', True) then
-    inc(Result);
-  if cqrini.ReadBool('QSLExport', 'ContestNrS', True) then
-    inc(Result);
-  if cqrini.ReadBool('QSLExport', 'ContestMsgS', True) then
-    inc(Result);
-  if cqrini.ReadBool('QSLExport', 'ContestNrR',  True) then
-    inc(Result);
-  if cqrini.ReadBool('QSLExport', 'ContestMsgR',  True) then
-    inc(Result);
+  for i := 0 to High(C_FIELDS) do
+    if chkKeepCsvStructure.Checked or cqrini.ReadBool('QSLExport', C_FIELDS[i], True) then
+    begin
+      inc(Result);
+      if ((C_FIELDS[i] = 'RST_S') or (C_FIELDS[i] = 'RST_R')) and
+         cqrini.ReadBool('QSLExport', 'Split' + C_FIELDS[i], False) then
+        inc(Result, 2)
+    end
 end;
 
 function TfrmExLabelPrint.Rep(what : String) : String;
@@ -302,6 +272,7 @@ var
   sep     : Char;
   rst_tmp : String;
   rows    : TDataSet;
+  FileOpen : Boolean = False;
 
   procedure WriteDataToFile;
   begin
@@ -387,7 +358,7 @@ var
     else begin
         if chkKeepCsvStructure.Checked then
 	begin
-           if not cqrini.ReadBool('QSLExport','SplitRST_R',False) then
+           if not cqrini.ReadBool('QSLExport','SplitRST_S',False) then
 	      Write(f,C_SEP)
            else
 	      Write(f,C_SEP,C_SEP,C_SEP);
@@ -572,6 +543,7 @@ begin
   Paused := dmLogUpload.PauseOnlineLog('IgnoreQSL');
   try  try
     Rewrite(f);
+    FileOpen := True;
     rows := dmSqlQsl.OpenQslExportRows;
 
     while not rows.Eof do
@@ -636,7 +608,8 @@ begin
     dmSqlQsl.CommitBatch;
     dmSqlQsl.DropQslExportTable;
     lblProgress.Caption := 'Complete!';
-    CloseFile(f);
+    if FileOpen then //closing a file that could not be created raises too
+      CloseFile(f);
     dmData.RefreshMainDatabase();
     dmLogUpload.ResumeOnlineLog(Paused)
   end
@@ -666,7 +639,7 @@ procedure TfrmExLabelPrint.FormClose(Sender: TObject;
 begin
   cqrini.WriteString('QslExport', dmUtils.PlatformKey('Path'), edtFile.Text);
   cqrini.WriteString('QslExport','QSOs',edtQSOsToLabel.Text);
-  cqrini.WriteString('QslExport','Remarks',edtRemarks.Text);
+  cqrini.WriteString('QslExport','OwnRemarks',edtRemarks.Text);
   cqrini.WriteBool('QSLExport', 'KeepCsvStructure', chkKeepCsvStructure.Checked);
   cqrini.WriteBool('QslExport','RemoveSep',chkRemoveSep.Checked)
 end;
