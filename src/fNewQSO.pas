@@ -4937,6 +4937,7 @@ begin
   edtRXFreq.Clear;
   old_sat:='';
   old_prop:='';
+  old_rxfreq:='';
   cmbSatelliteChange(nil)
 end;
 
@@ -5115,7 +5116,10 @@ begin
     tabSatellite.Font.Color := clRed
   else
     tabSatellite.Font.Color := clDefault;
-  old_prop   := dmSatellite.GetPropShortName(cmbPropagation.Text); //keep prop mode even when no qsos saved yet
+  //keep prop mode even when no qsos saved yet, but only the user's choice for
+  //the next QSO: the code clears the fields and shows old QSOs in them too
+  if (Sender <> nil) and (not (fEditQSO or fViewQSO)) then
+    old_prop := dmSatellite.GetPropShortName(cmbPropagation.Text)
 end;
 
 procedure TfrmNewQSO.cmbQSL_REnter(Sender: TObject);
@@ -5143,8 +5147,9 @@ begin
   if ((cmbSatellite.Text <> '') and (cmbPropagation.Text = '')) then
     cmbPropagation.Text := 'SAT|Satellite';
 
-  old_sat := dmSatellite.GetSatShortName(cmbSatellite.Text);  //old_sat is now selected value
-  cmbPropagationChange(nil);
+  if not (fEditQSO or fViewQSO) then
+    old_sat := dmSatellite.GetSatShortName(cmbSatellite.Text);  //old_sat is now selected value
+  cmbPropagationChange(Sender);
 end;
 
 procedure TfrmNewQSO.dbgrdQSOBeforeColumnSized(Sender: TObject);
