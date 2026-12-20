@@ -10,7 +10,7 @@
   <summary>Advanced logging program for hamradio operators</summary>
   <description>
     <p>
-    CQRLOG is an advanced ham radio logger based on MySQL embedded database. Provides radio control based on hamlib libraries
+    CQRLOG is an advanced ham radio logger. Each log is an SQLite file or a MySQL/MariaDB database. Provides radio control based on hamlib libraries
     (currently support of 140+ radio types and models), DX cluster connection, HamQTH/QRZ callbook (XML access), a grayliner,
     internal QSL manager database support and a most accurate country resolution algorithm based on country tables developed
     by OK1RR. CQRLOG is intended for daily general logging of HF, CW &amp; SSB contacts and strongly focused on easy operation

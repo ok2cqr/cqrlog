@@ -10,6 +10,8 @@ Tested on macOS (Apple Silicon / arm64). Intel Macs should work the same way.
 brew install openssl@3 mariadb hamlib sqlite
 ```
 
+The MariaDB client library is used only for logs on a MariaDB/MySQL server. Logs kept in SQLite files need no server.
+
 ### 2. Install Lazarus and Free Pascal via fpcupdeluxe
 
 Download [fpcupdeluxe](https://github.com/LongDirtyAnimAlf/fpcupdeluxe/releases) and install:
@@ -44,9 +46,9 @@ You can override the install path: `make DESTDIR=/path/to/dir install_macos`
 
 ## Running
 
-### Start MariaDB
+### Start MariaDB (only for logs in MariaDB)
 
-MariaDB must be running before you launch CQRLOG:
+Skip this when you keep your logs in SQLite files. Otherwise MariaDB must be running before you launch CQRLOG:
 
 ```bash
 brew services start mariadb
@@ -66,7 +68,7 @@ Or double-click `CQRLOG.app` in Finder (`~/cqrlog/`).
 
 Make sure `openssl@3` is installed via Homebrew (`brew install openssl@3`). CQRLOG automatically detects OpenSSL in Homebrew paths (`/opt/homebrew/opt/openssl@3/lib/` on Apple Silicon, `/usr/local/opt/openssl@3/lib/` on Intel).
 
-### CQRLOG cannot connect to the database
+### CQRLOG cannot connect to the MariaDB database
 
 Make sure MariaDB is running:
 

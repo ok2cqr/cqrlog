@@ -1,12 +1,12 @@
 # What is CQRLOG?
 
-CQRLOG is an advanced ham radio logger based on MySQL database. Provides radio control based on hamlib libraries (currently support of 140+ radio types and models), DX cluster connection, online callbook, a grayliner, internal QSL manager database support and a most accurate country resolution algorithm based on country tables developed by OK1RR. CQRLOG is intended for daily general logging of HF, CW & SSB contacts and strongly focused on easy operation and maintenance. More at https://cqrlog.ok2cqr.com/
+CQRLOG is an advanced ham radio logger for Linux, Windows and macOS. Each log is an SQLite file, or a MySQL/MariaDB database for those who keep their logs on a server. Provides radio control based on hamlib libraries (currently support of 140+ radio types and models), DX cluster connection, online callbook, a grayliner, internal QSL manager database support and a most accurate country resolution algorithm based on country tables developed by OK1RR. CQRLOG is intended for daily general logging of HF, CW & SSB contacts and strongly focused on easy operation and maintenance. More at https://cqrlog.ok2cqr.com/
 
 ![Image of CQRLOG](https://cqrlog.ok2cqr.com/assets/cqrlog-darkmode.png)
 
 ## How to contribute?
 
-You have to have at least Lazarus 4.6, fpc 3.2.2 compiler, MySQL (MariaDB) server and client installed. CQRLOG is developed on Ubuntu 24.04, Lazarus and FreePascal are available in my personal repo  https://launchpad.net/~ok2cqr/+archive/lazarus; but packages on most modern Linux distros should work fine. 
+You have to have at least Lazarus 4.6, fpc 3.2.2 compiler and SQLite 3.44 or newer installed; MariaDB (MySQL) server and client only if you want to work with logs on a server. CQRLOG is developed on Ubuntu 24.04, Lazarus and FreePascal are available in my personal repo  https://launchpad.net/~ok2cqr/+archive/lazarus; but packages on most modern Linux distros should work fine. 
 
 Compile with `make` and install with `make DESTDIR=/home/yourusername/where_you_want_to_have_it install`. If you are going to change the source code, fork the repo, do the changes, commit them and use Pull request.
 
@@ -14,7 +14,7 @@ Compile with `make` and install with `make DESTDIR=/home/yourusername/where_you_
 
 Build-Depends: lazarus, lcl, fp-utils, fp-units-misc, fp-units-gfx, fp-units-gtk2, fp-units-db, fp-units-math, fp-units-net
 
-Run depends: libssl-dev, mariadb-server, mariadb-client, libmariadbclient-dev | libmariadb-dev, libmariadbclient-dev-compat | libmariadb-dev-compat, libhamlib2 (>= 1.2.10) | libhamlib4 (>= 4.3.1), libhamlib-utils (>= 1.2.10)
+Run depends: libssl-dev, libsqlite3-0 (>= 3.44), libhamlib4, libhamlib-utils, libqt6pas6, libmariadb-dev, libmariadb-dev-compat; mariadb-server and mariadb-client are needed only for logs in MariaDB/MySQL
 
 ## Running build with Docker
 
