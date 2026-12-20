@@ -1155,6 +1155,31 @@ Begin
      end;
 end;
 
+//True when the list offers the model, so an empty field was emptied by the user
+function ModelInList(const Model : String; ModelList : TComboBox) : Boolean;
+var
+  i : Integer;
+begin
+  Result := False;
+  for i:=0 to ModelList.Items.Count-1 do
+    if dmUtils.GetRigIdFromComboBoxItem(ModelList.Items[i]) = Model then
+      exit(True)
+end;
+
+//keeps the stored rotator model when the list could not show it (rotctld not found)
+function RotModelToSave(const Section : String; ModelList : TComboBox) : String;
+var
+  Stored : String;
+begin
+  Result := dmUtils.GetRigIdFromComboBoxItem(ModelList.Text);
+  if ModelList.Text = '' then
+  begin
+    Stored := cqrini.ReadString(Section, dmUtils.PlatformKey('model'), '');
+    if not ModelInList(Stored, ModelList) then
+      Result := Stored
+  end
+end;
+
 procedure TfrmPreferences.btnOKClick(Sender: TObject);
 var
   freq : Currency;
@@ -1341,7 +1366,7 @@ begin
   cqrini.WriteString('ROT', dmUtils.PlatformKey('RotCtldPath'), edtRotCtldPath.Text);
 
   cqrini.WriteString('ROT1', dmUtils.PlatformKey('device'), edtRot1Device.Text);
-  cqrini.WriteString('ROT1', dmUtils.PlatformKey('model'),  dmUtils.GetRigIdFromComboBoxItem(cmbModelRot1.Text));
+  cqrini.WriteString('ROT1', dmUtils.PlatformKey('model'), RotModelToSave('ROT1', cmbModelRot1));
   cqrini.WriteString('ROT1', dmUtils.PlatformKey('poll'), edtRot1Poll.Text);
   cqrini.WriteString('ROT1', dmUtils.PlatformKey('Desc'), edtRotor1.Text);
   cqrini.WriteString('ROT1', dmUtils.PlatformKey('RotCtldPort'), edtRot1RotCtldPort.Text);
@@ -1358,7 +1383,7 @@ begin
   cqrini.WriteInteger('ROT1', dmUtils.PlatformKey('RTS'), cmbRTSRot1.ItemIndex);
 
   cqrini.WriteString('ROT2', dmUtils.PlatformKey('device'), edtRot2Device.Text);
-  cqrini.WriteString('ROT2', dmUtils.PlatformKey('model'), dmUtils.GetRigIdFromComboBoxItem(cmbModelRot2.Text));
+  cqrini.WriteString('ROT2', dmUtils.PlatformKey('model'), RotModelToSave('ROT2', cmbModelRot2));
   cqrini.WriteString('ROT2', dmUtils.PlatformKey('poll'), edtRot2Poll.Text);
   cqrini.WriteString('ROT2', dmUtils.PlatformKey('Desc'), edtRotor2.Text);
   cqrini.WriteString('ROT2', dmUtils.PlatformKey('RotCtldPort'), edtRot2RotCtldPort.Text);
@@ -3655,10 +3680,16 @@ end;
 Procedure TfrmPreferences.SaveTRX(RigNr:integer);
 var
    nr :string;
+   model : String;
 Begin
 
   nr:=IntToStr(RigNr);
-  if cmbModelRig.Text='' then //empty model will erase whole TRX and corresponding bandwidth section
+  model := cqrini.ReadString('TRX'+nr, dmUtils.PlatformKey('model'), '');
+  if cmbModelRig.Text<>'' then
+    model := dmUtils.GetRigIdFromComboBoxItem(cmbModelRig.Text)
+  else if model='' then
+    exit  //no rig on this platform; the section can hold the one of another
+  else if ModelInList(model, cmbModelRig) then //emptied model will erase whole TRX and corresponding bandwidth section
      Begin
       cqrini.SectionErase('TRX'+nr);
       cqrini.SectionErase('Band'+nr);
@@ -3667,7 +3698,7 @@ Begin
      end;
 
   cqrini.WriteString('TRX'+nr, dmUtils.PlatformKey('device'), edtRDevice.Text);
-  cqrini.WriteString('TRX'+nr, dmUtils.PlatformKey('model'), dmUtils.GetRigIdFromComboBoxItem(cmbModelRig.Text));
+  cqrini.WriteString('TRX'+nr, dmUtils.PlatformKey('model'), model);
   cqrini.WriteString('TRX'+nr, dmUtils.PlatformKey('poll'), edtPoll.Text);
   cqrini.WriteString('TRX'+nr, dmUtils.PlatformKey('Desc'), edtRadioName.Text);
   cqrini.WriteBool('TRX'+nr, dmUtils.PlatformKey('CWR'), chkRSendCWR.Checked);
