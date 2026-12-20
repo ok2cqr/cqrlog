@@ -184,6 +184,19 @@ implementation
 { TfrmFilter }
 uses dData, dUtils,fSelectDXCC, dMembership, uMyini,dSatellite, dSqlRef;
 
+//An empty TDateEdit still has the separators of its mask in Text, and its Date
+//is NullDate, no longer 0 (Lazarus 3.0). NullDate was written to the filter
+//files as 9999-12-31
+function HasDate(Edit : TDateEdit) : Boolean;
+var
+  c : Char;
+begin
+  Result := False;
+  for c in Edit.Text do
+    if c in ['0'..'9'] then
+      exit((Edit.Date <> 0) and (Edit.Date < EncodeDate(9999, 12, 31)))
+end;
+
 procedure TfrmFilter.btnOKClick(Sender: TObject);
 var
   OrderBy   : String = '';
@@ -215,8 +228,8 @@ var
 
 begin
   if chkRemember.Checked then saveFilter(dmData.HomeDir + C_FILTER_LAST_SETTINGS_FILE_NAME);
-  //if empty date-to make it as today. NOTE that empty calendar.Text is not empty string, but Date is =0!
-  if edtDateTo.Date = 0 then edtDateTo.Date := now;
+  //an empty date-to means today
+  if HasDate(edtDateFrom) and not HasDate(edtDateTo) then edtDateTo.Date := now;
 
   tmp := '';
   if (edtCallSign.Text <> '') then
@@ -255,8 +268,7 @@ begin
 
   if (edtSRXstr.Text <> '') then  tmp := tmp + ' (UPPER(srx_string) = ' + QuotedStr(upcase(edtSRXstr.Text))+') AND';
 
-  //NOTE that empty calendar.Text is not empty string, but Date is =0!
-  if edtDateFrom.Date <> 0 then tmp := tmp + ' (qsodate >= ' + QuotedStr(dmUtils.MyDateToStr(edtDateFrom.Date)) +
+  if HasDate(edtDateFrom) then tmp := tmp + ' (qsodate >= ' + QuotedStr(dmUtils.MyDateToStr(edtDateFrom.Date)) +
                                              ') AND (qsodate <= ' + QuotedStr(dmUtils.MyDateToStr(edtDateTo.Date)) +
                                              ') AND';
 
@@ -742,10 +754,8 @@ begin
       edtFreqFrom.Text         := '';
       edtFreqTo.Text           := '';
       cmbMode.Text             := '';
-      edtDateFrom.Text         := '';    //
-      edtDateFrom.Date         := 0;     //I think one (date or Text) is enough, but for sure ...
-      edtDateTo.Text           := '';    //
-      edtDateTo.Date           := 0;     //
+      edtDateFrom.Text         := '';
+      edtDateTo.Text           := '';
       edtLocator.Text          := '';
       edtQTH.Text              := '';
       cmbQSL_S.Text            := '';
@@ -822,10 +832,9 @@ begin
       filini.WriteString('freq','freq_from',edtFreqFrom.Text);
       filini.WriteString('freq','freq_to',edtFreqTo.Text);
       filini.WriteString('mode','mode',cmbMode.Text);
-      //NOTE that empty calendar is not empty string, but date is 0!
-      if edtDateFrom.Date = 0 then filini.WriteString('date','date_from','')
+      if not HasDate(edtDateFrom) then filini.WriteString('date','date_from','')
        else filini.WriteString('date','date_from',dmUtils.MyDateToStr(edtDateFrom.Date));
-      if edtDateTo.Date = 0 then  filini.WriteString('date','date_to','')
+      if not HasDate(edtDateTo) then  filini.WriteString('date','date_to','')
        else filini.WriteString('date','date_to',dmUtils.MyDateToStr(edtDateTo.Date));
       filini.WriteString('locator','locator',edtLocator.Text);
       filini.WriteBool('locator','exactly',rbExactlyLoc.Checked);
