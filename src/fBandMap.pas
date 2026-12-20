@@ -46,8 +46,10 @@ type
     DelArray : Array of TBandMapItem;
     AddArray : Array of TBandMapItem;
     NewAdded : Boolean;
+    FLogRetryAt : QWord; //GetTickCount64
 
     procedure DeleteFromArray(index : Integer);
+    function IsInLog(const Spot : TBandMapItem; const LastDate, LastTime : String) : Boolean;
 
     function ItemExists(call,band,mode: String) : Integer;
     function FindFirstEmptyPos : Word;
@@ -174,7 +176,11 @@ var
 implementation
 {$R *.lfm}
 
-uses dUtils, uMyIni, dData, fNewQSO, fBandMapFilter, fBandMapGfx;
+uses dUtils, uMyIni, dData, fNewQSO, fBandMapFilter, fBandMapGfx, sqldb, uDebugLog;
+
+const
+  //after a lost connection the log is not asked for this long
+  cLogRetryMs = 10000;
 
 { TfrmBandMap }
 
@@ -449,6 +455,35 @@ begin
 end;
 
 
+//The filter's question to the log. A spot the log can not be asked about is
+//shown: a lost connection must not empty the band map
+function TBandMapThread.IsInLog(const Spot : TBandMapItem; const LastDate, LastTime : String) : Boolean;
+begin
+  Result := False;
+  if FLogRetryAt > 0 then
+  begin
+    if GetTickCount64 < FLogRetryAt then
+      exit;
+    //first of all: a query would open the closed connection without the log
+    if not dmData.ReconnectBandMap then
+    begin
+      FLogRetryAt := GetTickCount64 + cLogRetryMs;
+      exit
+    end;
+    FLogRetryAt := 0
+  end;
+  try
+    Result := dmData.CallExistsInLog(Spot.Call, Spot.Band, Spot.Mode, LastDate, LastTime)
+  except
+    on E : Exception do
+    begin
+      DbgLogException('BandMap', 'log query for ' + Spot.Call, E);
+      if (not (E is ESQLDatabaseError)) or (not dmData.ReconnectBandMap) then
+        FLogRetryAt := GetTickCount64 + cLogRetryMs
+    end
+  end
+end;
+
 procedure TBandMapThread.Execute;
 var
   i : Integer;
@@ -462,12 +497,14 @@ var
   LastDate : String;
   LastTime : String;
 begin
-  try
     SetLength(DelArray,0);
     SetLength(AddArray,0);
     iter := 1;
     while not Terminated do
     begin
+      //inside the loop: the first exception used to end the thread and the
+      //band map stood still until CQRLOG was restarted
+      try
       try
         When := now;
         EnterCriticalSection(frmBandMap.BandMapCrit);
@@ -515,7 +552,7 @@ begin
         skip := False;
 
         if not (frmBandMap.FDateFilterType = dftShowAll) then
-          skip := dmData.CallExistsInLog(AddArray[y].Call,AddArray[y].Band,AddArray[y].Mode,LastDate,LastTime);
+          skip := IsInLog(AddArray[y],LastDate,LastTime);
 
         if frmBandMap.FOnlyLoTW and frmBandMap.FOnlyEQSL then
         begin
@@ -612,12 +649,13 @@ begin
         Changed := False;
         iter    := 1
       end;
-      inc(iter);
+      inc(iter)
+      except
+        on E : Exception do
+          DbgLogException('BandMap', 'band map thread', E)
+      end;
       Sleep(500)
     end
-  except
-     on E : Exception do Writeln(E.Message)
-  end
 end;
 
 

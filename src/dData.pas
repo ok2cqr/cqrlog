@@ -209,6 +209,7 @@ type
     function  FieldExists(TableName, FieldName : String) : Boolean;
     function ConstraintExists(TableName, ConstraintName : String) : Boolean;
 
+    procedure EndThreadQuery(Query : TSQLQuery; Transaction : TSQLTransaction);
     procedure CreateDBConnections;
     procedure CreateViews;
     procedure PrepareBandDatabase;
@@ -342,6 +343,7 @@ type
     function  PingConnection(con : TSQLConnection; const What : String; out Reopened : Boolean) : Boolean;
     function  PingConnection(con : TSQLConnection; const What : String) : Boolean;
     function  ReconnectRbnMon : Boolean;
+    function  ReconnectBandMap : Boolean;
     function  PingRbnMon : Boolean;
     function  GetNewLogNumber : Integer;
     function  NewDbConnection : TSQLConnection;
@@ -1013,10 +1015,12 @@ begin
     exit;
   dmDXCluster.LockDatabase;
   EnterCriticalsection(csRbnMon);
+  EnterCriticalsection(csPreviousQSO);
   try
     if not OpenSqliteConnections(FileName) then
       raise Exception.Create('Can not open the log file ' + FileName)
   finally
+    LeaveCriticalsection(csPreviousQSO);
     LeaveCriticalsection(csRbnMon);
     dmDXCluster.UnlockDatabase
   end;
@@ -1261,12 +1265,18 @@ begin
   dmLogUpload.Q.ExecSQL;
   dmLogUpload.trQ.Commit;
 
-  if trBandMapFil.Active then trBandMapFil.Rollback;
-  qBandMapFil.Close;
-  qBandMapFil.SQL.Text := dmSqlSchema.SqlUseDb(fDBName);
-  if fDebugLevel>=1 then Writeln(qBandMapFil.SQL.Text);
-  qBandMapFil.ExecSQL;
-  trBandMapFil.Commit;
+  //the band map thread may be inside a fetch on this query right now
+  EnterCriticalsection(csPreviousQSO);
+  try
+    if trBandMapFil.Active then trBandMapFil.Rollback;
+    qBandMapFil.Close;
+    qBandMapFil.SQL.Text := dmSqlSchema.SqlUseDb(fDBName);
+    if fDebugLevel>=1 then Writeln(qBandMapFil.SQL.Text);
+    qBandMapFil.ExecSQL;
+    trBandMapFil.Commit
+  finally
+    LeaveCriticalsection(csPreviousQSO)
+  end;
 
   //the RBN worker may be inside a fetch on this query right now
   EnterCriticalsection(csRbnMon);
@@ -4204,11 +4214,26 @@ begin
   end
 end;
 
+//Closes a query of a worker thread. ROLLBACK raises when the server is gone;
+//in a finally block that skipped the LeaveCriticalsection after it and the
+//main thread hung on the lock. The next query reports the dead connection
+procedure TdmData.EndThreadQuery(Query : TSQLQuery; Transaction : TSQLTransaction);
+begin
+  try
+    Query.Close;
+    if Transaction.Active then
+      Transaction.Rollback
+  except
+    on E : Exception do
+      DbgLogException('DB', 'end of ' + Query.Name, E)
+  end
+end;
+
 function TdmData.CallExistsInLog(callsign,band,mode,LastDate,LastTime : String) : Boolean;
 begin
+  Result := False;
   EnterCriticalsection(csPreviousQSO);
-  try
-    Result := False;
+  try try
     qBandMapFil.Close;
 
     //this ugly query is because I made a stupid mistake when stored qsodate and time_on as Varchar(), now it's probably
@@ -4218,8 +4243,9 @@ begin
     qBandMapFil.Open;
     Result := qBandMapFil.RecordCount > 0
   finally
-    qBandMapFil.Close;
-    trBandMapFil.RollBack;
+    EndThreadQuery(qBandMapFil, trBandMapFil)
+  end
+  finally
     LeaveCriticalsection(csPreviousQSO)
   end
 end;
@@ -4320,7 +4346,7 @@ function TdmData.RbnLastQso(const callsign,band,mode : String) : String;
 begin
   Result := '';
   EnterCriticalsection(csRbnMon);
-  try
+  try try
     qRbnMon.Close;
     qRbnMon.SQL.Text := dmSqlQso.SqlLastQsoParams;
     qRbnMon.Prepare;
@@ -4332,8 +4358,9 @@ begin
     if not qRbnMon.EOF then
       Result := qRbnMon.Fields[0].AsString + ' ' + qRbnMon.Fields[1].AsString
   finally
-    qRbnMon.Close;
-    trRbnMon.RollBack;
+    EndThreadQuery(qRbnMon, trRbnMon)
+  end
+  finally
     LeaveCriticalsection(csRbnMon)
   end
 end;
@@ -4396,9 +4423,9 @@ function TdmData.ReopenConnection(con : TSQLConnection; const What : String) : B
 begin
   Result := False;
   try
-    if Assigned(con.Transaction) and con.Transaction.Active then
-      con.Transaction.Rollback;
-    con.Connected := False;
+    //forced: a transaction left open can not be rolled back on a dead
+    //connection, the error kept the connection open for good
+    con.Close(True);
     con.Connected := True;
     //SQLite: the connection reopens the file itself, PRAGMAs included
     if DbBackend = dbMySQL then
@@ -4419,8 +4446,7 @@ begin
     begin
       DbgLog('DB',What + ': reconnect failed: ' + E.Message);
       try
-        if con.Connected then
-          con.Connected := False
+        con.Close(True)
       except
       end
     end
@@ -4474,11 +4500,20 @@ function TdmData.ReconnectRbnMon : Boolean;
 begin
   EnterCriticalsection(csRbnMon);
   try
-    if trRbnMon.Active then trRbnMon.Rollback;
-    qRbnMon.Close;
     Result := ReopenConnection(RbnMonCon,'RbnMonCon')
   finally
     LeaveCriticalsection(csRbnMon)
+  end
+end;
+
+//the same for the band map thread after CallExistsInLog failed
+function TdmData.ReconnectBandMap : Boolean;
+begin
+  EnterCriticalsection(csPreviousQSO);
+  try
+    Result := ReopenConnection(BandMapCon,'BandMapCon')
+  finally
+    LeaveCriticalsection(csPreviousQSO)
   end
 end;
 
