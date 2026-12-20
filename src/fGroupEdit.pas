@@ -240,6 +240,9 @@ var
 
 
 begin
+  //MySQL ignores spaces at the end when it compares texts, SQLite does not
+  if cmbValue.Text <> Trim(cmbValue.Text) then
+    cmbValue.Text := Trim(cmbValue.Text);
   case cmbField.ItemIndex of
      0 : begin
            if not dmUtils.IsDateOK(cmbValue.Text) then
@@ -463,7 +466,7 @@ begin
                sql:=sql+',qsls_date='+ QuotedStr(dmUtils.MyDateToStr(now));
            end
           else
-           sql := 'qsl_s="",qsls_date=null'
+           sql := 'qsl_s='+QuotedStr('')+',qsls_date=null'
         end;
    23 : begin
           if (cmbValue.Text<>'') and (not dmUtils.IsDateOK(cmbValue.Text))then
@@ -494,7 +497,7 @@ begin
                sql:=sql+',qslr_date='+ QuotedStr(dmUtils.MyDateToStr(now));
            end
           else
-           sql := 'qsl_r="",qslr_date=null'
+           sql := 'qsl_r='+QuotedStr('')+',qslr_date=null'
         end;
    25 : begin
           if (cmbValue.Text<>'') and (not dmUtils.IsDateOK(cmbValue.Text))then
@@ -514,7 +517,7 @@ begin
             sql := 'lotw_qsls='+QuotedStr(cmbValue.Text)+',lotw_qslsdate='+
                    QuotedStr(dmUtils.MyDateToStr(now))
           else
-            sql := 'lotw_qsls="",lotw_qslsdate=null'
+            sql := 'lotw_qsls='+QuotedStr('')+',lotw_qslsdate=null'
         end;
    27 : begin
           if (not dmUtils.IsDateOK(cmbValue.Text))then
@@ -532,7 +535,7 @@ begin
             sql := 'lotw_qslr='+QuotedStr(cmbValue.Text)+',lotw_qslrdate='+
                    QuotedStr(dmUtils.MyDateToStr(now))
           else
-            sql := 'lotw_qslr="",lotw_qslrdate=null'
+            sql := 'lotw_qslr='+QuotedStr('')+',lotw_qslrdate=null'
         end;
 
    29 : begin
@@ -551,7 +554,7 @@ begin
             sql := 'eqsl_qsl_sent='+QuotedStr(cmbValue.Text)+',eqsl_qslsdate='+
                    QuotedStr(dmUtils.MyDateToStr(now))
           else
-            sql := 'eqsl_qsl_sent="",eqsl_qslsdate=null'
+            sql := 'eqsl_qsl_sent='+QuotedStr('')+',eqsl_qslsdate=null'
         end;
    31 : begin
           if (not dmUtils.IsDateOK(cmbValue.Text))then
@@ -569,7 +572,7 @@ begin
             sql := 'eqsl_qsl_rcvd='+QuotedStr(cmbValue.Text)+',eqsl_qslrdate='+
                    QuotedStr(dmUtils.MyDateToStr(now))
           else
-            sql := 'eqsl_qsl_rcvd="",eqsl_qslrdate=null'
+            sql := 'eqsl_qsl_rcvd='+QuotedStr('')+',eqsl_qslrdate=null'
         end;
    33 : begin
           if (not dmUtils.IsDateOK(cmbValue.Text))then
