@@ -103,7 +103,8 @@ type
     property SpotsTotal : Int64 read FTotal;
   end;
 
-//the main RBN source, created on the first call and owned by Application
+//the main RBN source, created on the first call and owned by Application.
+//cqrlog.lpr calls it before the forms are created, so it is freed after them
 function RbnMainConnection : TRbnConnection;
 
 implementation

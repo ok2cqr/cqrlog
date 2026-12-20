@@ -28,7 +28,7 @@ uses
   fWorkedGrids, fPropDK0WCY, fRemind, fContest, fMonWsjtx, fXfldigi,
   dMembership, dSatellite, dSqlUserData, dSqlUpload, dSqlQsl, dSqlRef, dSqlImpExp, dSqlStat, dSqlQso, dSqlSchema, uRigControl, uRotControl, azidis3, aziloc, fDOKStat,
   fCabrilloExport, uDbUtils, dQTHProfile, uConnectionInfo, gline2, uDebugLog,
-  fDbSqlSel, fProgress, fDbError, fCountyStat, uBandMapStore, fBandMapGfx,
+  fDbSqlSel, fProgress, fDbError, fCountyStat, uBandMapStore, uRbnConnection, fBandMapGfx,
   uVersionCheck, fNewVersion;
 var
   Splash : TfrmSplash;
@@ -119,6 +119,9 @@ begin
   Application.CreateForm(TdmUtils, dmUtils);
   Application.CreateForm(TdmDXCC, dmDXCC);
   Application.CreateForm(TdmDXCluster, dmDXCluster);
+  //before the forms that listen to it: Application frees the newest component
+  //first, so the connection outlives them and they can unsubscribe
+  RbnMainConnection;
   Application.CreateForm(TfrmGrayline, frmGrayline);
   Application.CreateForm(TfrmCallbook, frmCallbook);
   Application.CreateForm(TfrmTRXControl, frmTRXControl);
