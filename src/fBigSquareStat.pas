@@ -116,7 +116,7 @@ begin
       try
         TableName:='statistic_filter';
         dmSqlStat.DropStatView(TableName);
-        dmSqlStat.CreateStatView(TableName, dmData.IsFilterSQL)
+        dmSqlStat.CreateStatView(TableName, dmData.qCQRLOG.SQL.Text) //Filter, Search or Contest filter
       except
         on E : EDatabaseError do
         begin
