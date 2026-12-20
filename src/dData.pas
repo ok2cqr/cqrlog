@@ -540,47 +540,54 @@ begin
   mQ.ExecSQL;
   trmQ.Commit;
 
-  mQ.SQL.Text := dmSqlSchema.SqlUseDb(db);
-  if fDebugLevel>=1 then Writeln(mQ.SQL.Text);
-  trmQ.StartTransaction;
-  mQ.ExecSQL;
-  trmQ.Commit;
+  //a step can fail, e.g. on tables left there by an earlier failed creation;
+  //MainCon must go back to the open log in any case
+  try
+    mQ.SQL.Text := dmSqlSchema.SqlUseDb(db);
+    if fDebugLevel>=1 then Writeln(mQ.SQL.Text);
+    trmQ.StartTransaction;
+    mQ.ExecSQL;
+    trmQ.Commit;
 
-  trmQ.StartTransaction;
-  mQ.SQL.Text := '';
-  for i:=0 to scLog.Script.Count-1 do
-  begin
-    if Pos(';',scLog.Script.Strings[i]) = 0 then
-      mQ.SQL.Add(scLog.Script.Strings[i])
-    else begin
-      mQ.SQL.Add(scLog.Script.Strings[i]);
-      if fDebugLevel>=1 then Writeln(mQ.SQL.Text);
-      mQ.ExecSQL;
-      mQ.SQL.Text := ''
-    end
-  end;
-  trmQ.Commit;
+    trmQ.StartTransaction;
+    mQ.SQL.Text := '';
+    for i:=0 to scLog.Script.Count-1 do
+    begin
+      if Pos(';',scLog.Script.Strings[i]) = 0 then
+        mQ.SQL.Add(scLog.Script.Strings[i])
+      else begin
+        mQ.SQL.Add(scLog.Script.Strings[i]);
+        if fDebugLevel>=1 then Writeln(mQ.SQL.Text);
+        mQ.ExecSQL;
+        mQ.SQL.Text := ''
+      end
+    end;
+    trmQ.Commit;
 
 //^^ because of bug in  TSQLSript. For the firt time cretreates the database,
 //second database - no effect. My workaround works. Semicolon is a delimitter.
 
-  CreateViews;
+    CreateViews;
 
-  trmQ.StartTransaction;
-  mQ.SQL.Text := dmSqlSchema.SqlInsertVersion(cDB_MAIN_VER);
-  if fDebugLevel>=1 then Writeln(mQ.SQL.Text);
-  mQ.ExecSQL;
-  trmQ.Commit;
+    trmQ.StartTransaction;
+    mQ.SQL.Text := dmSqlSchema.SqlInsertVersion(cDB_MAIN_VER);
+    if fDebugLevel>=1 then Writeln(mQ.SQL.Text);
+    mQ.ExecSQL;
+    trmQ.Commit;
 
-  mQ.SQL.Text := dmSqlSchema.SqlInsertLog(nr, log_name);
-  trmQ.StartTransaction;
-  if fDebugLevel>=1 then Writeln(mQ.SQL.Text);
-  mQ.ExecSQL;
-  trmQ.Commit;
+    mQ.SQL.Text := dmSqlSchema.SqlInsertLog(nr, log_name);
+    trmQ.StartTransaction;
+    if fDebugLevel>=1 then Writeln(mQ.SQL.Text);
+    mQ.ExecSQL;
+    trmQ.Commit;
 
-  PrepareEmptyLogUploadStatusTables(mQ,trmQ);
-
-  UseOpenLogAgain;
+    PrepareEmptyLogUploadStatusTables(mQ,trmQ);
+  finally
+    mQ.Close;
+    if trmQ.Active then
+      trmQ.Rollback;
+    UseOpenLogAgain
+  end;
   RefreshLogList(nr)
 end;
 

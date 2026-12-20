@@ -407,7 +407,15 @@ begin
     end
     else if frmNewLog.ModalResult = mrOK then
     begin
-      dmData.CreateDatabase(StrToInt(frmNewLog.edtLogNR.Text),frmNewLog.edtLogName.Text);
+      try
+        dmData.CreateDatabase(StrToInt(frmNewLog.edtLogNR.Text),frmNewLog.edtLogName.Text)
+      except
+        on E : Exception do
+        begin
+          Application.MessageBox(PChar('The log could not be created: '+E.Message),'Error',mb_ok + mb_IconError);
+          exit
+        end
+      end;
       UpdateGridFields;
       if frmNewLog.edtLogCpyNR.Text<>'' then
        Begin
