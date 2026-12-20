@@ -3422,6 +3422,11 @@ begin
   edtFldigiPort.Text := cqrini.ReadString('fldigi','port','7362');
   edtFldigiIp.Text :=  cqrini.ReadString('fldigi','ip','127.0.0.1');
   chkFldXmlRpc.Checked := cqrini.ReadBool('fldigi', 'xmlrpc', False);
+  {$IFDEF WINDOWS}
+  //the only way to fldigi there, see TfrmNewQSO.GoToRemoteMode
+  chkFldXmlRpc.Checked := True;
+  chkFldXmlRpc.Enabled := False;
+  {$ENDIF}
   edtDropSyncErr.Value:= cqrini.ReadInteger('fldigi', 'dropSyErr', 3);
 
 

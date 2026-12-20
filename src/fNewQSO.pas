@@ -7821,7 +7821,7 @@ begin
                   tmrFldigi.Interval    := cqrini.ReadInteger('fldigi','interval',2)*1000;
                   run                   := cqrini.ReadBool('fldigi','run',False);
                   path                  := cqrini.ReadString('fldigi', dmUtils.PlatformKey('path'), '');
-                  FldigiXmlRpc          := cqrini.ReadBool('fldigi','xmlrpc',False);
+                  FldigiXmlRpc          := {$IFDEF WINDOWS}True{$ELSE}cqrini.ReadBool('fldigi','xmlrpc',False){$ENDIF};
                   tmrFldigi.Enabled     := true;
                   if FldigiXmlRpc then
                      frmxfldigi.Visible := true;
