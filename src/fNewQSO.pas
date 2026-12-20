@@ -753,6 +753,10 @@ type
     old_call              : String;    //Moved from private
     was_call              : String;    //holds recent edtCallsign.text before it was cleared
     FldigiXmlRpc          : Boolean;
+    //WAZ or ITU corrected by the user: neither the DXCC tables nor a late
+    //callbook answer may change them for this callsign
+    ZonesByHand           : Boolean;
+    ZoneOnEnter           : String;
     AnyRemoteOn           : Boolean;     //true if any of remotes fldigi,wsjt,or ADIF is active);
 
     ClearAfterFreqChange  : Boolean;
@@ -1259,8 +1263,11 @@ begin
   begin
     lblWAZ.Caption  := WAZ;
     lblITU.Caption  := itu;
-    edtWAZ.Text     := WAZ;
-    edtITU.Text     := ITU;
+    if not ZonesByHand then
+    begin
+      edtWAZ.Text := WAZ;
+      edtITU.Text := ITU
+    end
   end;
   lblDXCC.Caption := pfx;
   lblCont.Caption := cont;
@@ -1480,6 +1487,7 @@ begin
   sbtnAttach.Visible := False;
   sbtnQSL.Visible    := False;
   ChangeDXCC := False;
+  ZonesByHand := False;
   adif := 0;
   FreqBefChange := frmTRXControl.GetFreqMHz;
 end;
@@ -3792,7 +3800,10 @@ begin
     SetDateTime();
     //DXCC chosen by hand belongs to the callsign it was chosen for
     if edtCall.Text <> old_call then
-      ChangeDXCC := False;
+    begin
+      ChangeDXCC  := False;
+      ZonesByHand := False
+    end;
     if not ChangeDXCC then
       ShowDXCCInfo
   end
@@ -4065,7 +4076,9 @@ end;
 
 procedure TfrmNewQSO.edtITUExit(Sender: TObject);
 begin
-  frmQSODetails.itu := edtITU.Text
+  frmQSODetails.itu := edtITU.Text;
+  if edtITU.Text <> ZoneOnEnter then
+    ZonesByHand := edtITU.Text <> ''
 end;
 
 procedure TfrmNewQSO.edtITUKeyDown(Sender: TObject; var Key: Word;
@@ -4470,6 +4483,7 @@ begin
       dmUtils.ModifyWAZITU(waz,itu);
       edtWAZ.Text        := waz;
       edtITU.Text        := itu;
+      ZonesByHand        := False;
 
       lblHisTime.Caption := dmUtils.HisDateTime(edtDXCCRef.Text);
       ShowCountryInfo;
@@ -5199,7 +5213,8 @@ end;
 
 procedure TfrmNewQSO.edtITUEnter(Sender: TObject);
 begin
-  edtITU.SelectAll
+  edtITU.SelectAll;
+  ZoneOnEnter := edtITU.Text
 end;
 
 procedure TfrmNewQSO.edtMyRSTExit(Sender: TObject);
@@ -5311,7 +5326,8 @@ end;
 
 procedure TfrmNewQSO.edtWAZEnter(Sender: TObject);
 begin
-  edtWAZ.SelectAll
+  edtWAZ.SelectAll;
+  ZoneOnEnter := edtWAZ.Text
 end;
 
 procedure TfrmNewQSO.FormWindowStateChange(Sender: TObject);
@@ -6324,7 +6340,9 @@ end;
 
 procedure TfrmNewQSO.edtWAZExit(Sender: TObject);
 begin
-  frmQSODetails.waz := edtWAZ.Text
+  frmQSODetails.waz := edtWAZ.Text;
+  if edtWAZ.Text <> ZoneOnEnter then
+    ZonesByHand := edtWAZ.Text <> ''
 end;
 
 procedure TfrmNewQSO.mCommentKeyDown(Sender: TObject; var Key: Word;
@@ -7017,13 +7035,13 @@ begin
         edtCounty.Text := c_county
     end;  //county
 
-    if (c_itu<>'') and ReplaceZonesEtc and (c_itu<>'0')then
+    if (c_itu<>'') and ReplaceZonesEtc and (c_itu<>'0') and (not ZonesByHand) then
     begin
       edtITU.Text    := c_itu;
       lblITU.Caption := c_itu
     end;
 
-    if (c_waz<>'') and ReplaceZonesEtc and (c_waz<>'0') then
+    if (c_waz<>'') and ReplaceZonesEtc and (c_waz<>'0') and (not ZonesByHand) then
     begin
       edtWAZ.Text    := c_waz;
       lblWAZ.Caption := c_waz
