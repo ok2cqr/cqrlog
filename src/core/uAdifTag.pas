@@ -228,6 +228,26 @@ begin
       exit(i)
 end;
 
+//where the <EOR> that ends S[From..] starts (white space may follow), 0 if none
+function EorAtEnd(const S : String; From : Integer) : Integer;
+var
+  e : Integer;
+begin
+  Result := 0;
+  e := Length(S);
+  while (e >= From) and (S[e] in [' ', #9, #10, #13]) do
+    dec(e);
+  if (e - 4 >= From) and (UpperCase(Copy(S, e - 4, 5)) = '<EOR>') then
+    Result := e - 4
+end;
+
+function OnlySpaceFollows(const S : String; P : Integer) : Boolean;
+begin
+  while (P <= Length(S)) and (S[P] in [' ', #9, #10, #13]) do
+    inc(P);
+  Result := P > Length(S)
+end;
+
 //The next specifier in S from Pos; Pos moves past its value. Tags, values
 //and text between them are left as they are; S is not copied.
 function ScanTag(const S : String; var Pos : Integer; out Tag, Data : String) : Boolean;
@@ -236,6 +256,7 @@ var
   ValStart, ByteEnd, CharEnd, ValEnd, Cut : Integer;
   Intl, ByteOk, CharOk : Boolean;
   LenText : String;
+  PastEnd : Boolean;
 begin
   Result := False;
   Tag := '';
@@ -285,9 +306,11 @@ begin
   end;
   Len := StrToIntDef(LenText, 0);
 
-  ByteEnd := ValStart + Len;
-  if ByteEnd > Length(S) + 1 then
-    ByteEnd := Length(S) + 1;
+  PastEnd := Len > Length(S) + 1 - ValStart;
+  if PastEnd then
+    ByteEnd := Length(S) + 1
+  else
+    ByteEnd := ValStart + Len;
   CharEnd := SkipChars(S, ValStart, Len);
   if ByteEnd = CharEnd then
     ValEnd := ByteEnd
@@ -305,13 +328,15 @@ begin
       ValEnd := ByteEnd
   end;
 
-  //a length too long for the data must not swallow the next tag
-  if not TagOrEndFollows(S, ValEnd) then
-  begin
-    Cut := TagInside(S, ValStart, ValEnd);
-    if Cut > 0 then
-      ValEnd := Cut
-  end;
+  //a length too long for the data must not swallow the next tag, least of all
+  //the <EOR> the callers wait for
+  Cut := 0;
+  if PastEnd or not TagOrEndFollows(S, ValEnd) then
+    Cut := TagInside(S, ValStart, ValEnd)
+  else if OnlySpaceFollows(S, ValEnd) then
+    Cut := EorAtEnd(S, ValStart);
+  if Cut > 0 then
+    ValEnd := Cut;
 
   Data := Trim(Copy(S, ValStart, ValEnd - ValStart));
   Pos := ValEnd;

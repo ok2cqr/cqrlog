@@ -2277,7 +2277,8 @@ begin
               edtDate.Text := FormatDateTime('YYYY-MM-DD',now());
               repeat
                 begin
-                  if frmAdifImport.getNextAdifTag(Buf,prik,data) then
+                  if not frmAdifImport.getNextAdifTag(Buf,prik,data) then
+                    Break; //no tag left: waiting for <EOR> would never end
                     if dmData.DebugLevel>=1 then
                                                 Begin
                                                  write(prik,'->');

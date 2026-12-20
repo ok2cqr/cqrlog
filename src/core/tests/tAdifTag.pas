@@ -38,6 +38,9 @@ type
     procedure EohFollowedByRecord;
     procedure TextBetweenTagsIgnored;
     procedure LengthLongerThanData;
+    procedure LengthPastTheEndKeepsEor;
+    procedure LengthUpToTheEndKeepsEor;
+    procedure LengthPastTheEndKeepsNextTags;
     procedure ZeroLength;
     procedure UnterminatedTag;
     procedure NoTag;
@@ -206,6 +209,27 @@ begin
   AssertEquals('Němec', Utf8Truncate('Němec', 10));
   AssertEquals('', Utf8Truncate('Němec', 0));
   AssertEquals(5, Utf8CharCount('Němec'))
+end;
+
+//LoTW import and remote ADIF read a record until <EOR> comes: a value that
+//swallowed it left them in an endless loop
+procedure TAdifTagTest.LengthPastTheEndKeepsEor;
+begin
+  AssertEquals('CALL=OK1RR' + LineEnding + 'QSLMSG=tnx' + LineEnding + 'eor=' + LineEnding,
+               Tags('<CALL:5>OK1RR<QSLMSG:12>tnx<eor>'));
+  AssertEquals('QSLRDATE=202' + LineEnding + 'EOR=' + LineEnding, Tags('<QSLRDATE:8>202<EOR>'))
+end;
+
+procedure TAdifTagTest.LengthUpToTheEndKeepsEor;
+begin
+  AssertEquals('QSLMSG=tnx' + LineEnding + 'EOR=' + LineEnding, Tags('<QSLMSG:8>tnx<EOR>'));
+  AssertEquals('QSLMSG=tnx' + LineEnding + 'EOR=' + LineEnding, Tags('<QSLMSG:9>tnx<EOR>'#10))
+end;
+
+procedure TAdifTagTest.LengthPastTheEndKeepsNextTags;
+begin
+  AssertEquals('COMMENT=hello' + LineEnding + 'CALL=OK1RR' + LineEnding + 'EOR=' + LineEnding,
+               Tags('<COMMENT:400>hello<CALL:5>OK1RR<EOR>'))
 end;
 
 procedure TAdifTagTest.ZeroLength;

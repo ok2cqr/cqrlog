@@ -751,8 +751,9 @@ Begin
 mode := ''; //be sure there is no mode at this point
   repeat
    begin
-     if frmAdifImport.getNextAdifTag(Buf,prik,data) then
-       if LocalDbg then
+     if not frmAdifImport.getNextAdifTag(Buf,prik,data) then
+       Break; //no tag left: waiting for <EOR> would never end
+     if LocalDbg then
          Begin
           write(prik,'->');
           writeln(data);
