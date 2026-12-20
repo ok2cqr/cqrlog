@@ -1357,10 +1357,8 @@ begin
   idcall := ''; //OH1KH: this line fixes issue #201 but does it something wrong elsewhere? (I did not notice)
   showDOK(false);
   if frmQSODetails.Showing then
-  begin
     frmQSODetails.ClearAll;
-    frmQSODetails.ClearStat
-  end;
+  frmQSODetails.ClearStat; //the club numbers are saved with the window closed too
 
   if cbOffline.Checked then
   begin

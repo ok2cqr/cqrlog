@@ -405,6 +405,14 @@ var
   ClubCall : String = '';
   Member   : TClubMember;
 begin
+  //saved with the QSO: the number of the previous station must not stay
+  case num of
+    1 : fClubNR1 := '';
+    2 : fClubNR2 := '';
+    3 : fClubNR3 := '';
+    4 : fClubNR4 := '';
+    5 : fClubNR5 := ''
+  end;
   if data = '' then
     exit;
   case num of
