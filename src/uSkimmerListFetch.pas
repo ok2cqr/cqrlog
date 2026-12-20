@@ -106,6 +106,9 @@ begin
       exit;
     Tmp := FFileName + '.tmp';
     Data.SaveToFile(Tmp);
+    {$IFDEF WINDOWS}
+    DeleteFile(FFileName); //RenameFile does not replace a file there
+    {$ENDIF}
     FLoaded := RenameFile(Tmp, FFileName)
   finally
     Check.Free;
