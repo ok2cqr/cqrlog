@@ -3193,7 +3193,7 @@ begin
   cb134GHz.Checked := cqrini.ReadBool('Bands', '134GHz', False);
   cb241GHz.Checked := cqrini.ReadBool('Bands', '241GHz', False);
 
-  edtRigCtldPath.Text := cqrini.ReadString('TRX', dmUtils.PlatformKey('RigCtldPath'), dmUtils.DefaultToolPath('rigctld', '/usr/bin/rigctld'));
+  edtRigCtldPath.Text := dmUtils.RigCtldPath;
   chkTrxControlDebug.Checked := cqrini.ReadBool('TRX', dmUtils.PlatformKey('Debug'), False);
   chkModeRelatedOnly.Checked := cqrini.ReadBool('TRX', dmUtils.PlatformKey('MemModeRelated'), False);
   edtRigCount.Value:=cqrini.ReadInteger('TRX', dmUtils.PlatformKey('RigCount'), 2);
@@ -3202,7 +3202,7 @@ begin
   LoadBandW(cmbRadioNr.ItemIndex);
   LoadCWif(cmbRadioNr.ItemIndex);
 
-  edtRotCtldPath.Text := cqrini.ReadString('ROT', dmUtils.PlatformKey('RotCtldPath'), dmUtils.DefaultRotCtldPath);
+  edtRotCtldPath.Text := dmUtils.RotCtldPath;
   if (FileExistsUTF8(edtRotCtldPath.Text)) then
   begin
     dmUtils.LoadRigsToComboBox(cqrini.ReadString('ROT1', dmUtils.PlatformKey('model'), ''),edtRotCtldPath.Text,cmbModelRot1);
@@ -3642,7 +3642,7 @@ var
    rp  :string;
 Begin
   nr:=IntToStr(RigNr);
-  rp:= cqrini.ReadString('TRX', dmUtils.PlatformKey('RigCtldPath'), dmUtils.DefaultToolPath('rigctld', '/usr/bin/rigctld'));
+  rp:= dmUtils.RigCtldPath;
   if FileExistsUTF8(rp) then
     dmUtils.LoadRigsToComboBox(cqrini.ReadString('TRX'+nr, dmUtils.PlatformKey('model'), ''),rp,cmbModelRig)
   else begin

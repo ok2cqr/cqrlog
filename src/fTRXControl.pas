@@ -1033,7 +1033,7 @@ begin
     poll:=cqrini.ReadInteger('TRX' + RigInUse, dmUtils.PlatformKey('poll'), 500);
     if ((poll>60000) or (poll<10)) then  poll := 500;  //limit values
 
-  radio.RigCtldPath := cqrini.ReadString('TRX', dmUtils.PlatformKey('RigCtldPath'), dmUtils.DefaultToolPath('rigctld', '/usr/bin/rigctld'));
+  radio.RigCtldPath := dmUtils.RigCtldPath;
   radio.RigCtldArgs := dmUtils.GetRadioRigCtldCommandLine(StrToInt(RigInUse));
   radio.RunRigCtld := cqrini.ReadBool('TRX' + RigInUse, dmUtils.PlatformKey('RunRigCtld'), False);
   radio.RigDevice := cqrini.ReadString('TRX' + RigInUse, dmUtils.PlatformKey('device'), '');

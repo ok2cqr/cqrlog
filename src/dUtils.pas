@@ -367,6 +367,8 @@ type
     function  FindExecutable(const ExeName : String) : String;
     function  DefaultToolPath(const ToolName, LinuxDefault : String) : String;
     function  DefaultRotCtldPath : String;
+    function  RigCtldPath : String;
+    function  RotCtldPath : String;
     //class: the first-run dialog asks before dmUtils exists
     class function InFlatpak : Boolean;
     class function isSnap : Boolean;
@@ -3243,14 +3245,41 @@ end;
 
 function TdmUtils.DefaultRotCtldPath: string;
 var
-  rigCtldPath: String;
+  RigPath: String;
 begin
   //rotctld lives in the same directory as rigctld. Derive the rotctld default
   //from the effective rigctld path (saved value or its own default) and just
   //swap the binary name, so rotctld follows rigctld (app bundle / system / homebrew).
-  rigCtldPath := cqrini.ReadString('TRX', PlatformKey('RigCtldPath'), DefaultToolPath('rigctld', '/usr/bin/rigctld'));
+  RigPath := RigCtldPath;
   //rotctld.exe next to rigctld.exe on Windows
-  Result := ExtractFilePath(rigCtldPath) + 'rotctld' + ExtractFileExt(rigCtldPath);
+  Result := ExtractFilePath(RigPath) + 'rotctld' + ExtractFileExt(RigPath);
+end;
+
+//Preferences save the path they show. The Windows installer of Hamlib puts
+//every version to a folder of its own and a macOS application can be moved, so
+//a saved path that is gone gives way to the one found now
+function ExistingToolPath(const Saved, Found : String) : String;
+begin
+  if (ExtractFilePath(Saved) <> '') and (not FileExists(Saved)) and FileExists(Found) then
+    Result := Found
+  else
+    Result := Saved
+end;
+
+function TdmUtils.RigCtldPath : String;
+var
+  Found : String;
+begin
+  Found  := DefaultToolPath('rigctld', '/usr/bin/rigctld');
+  Result := ExistingToolPath(cqrini.ReadString('TRX', PlatformKey('RigCtldPath'), Found), Found)
+end;
+
+function TdmUtils.RotCtldPath : String;
+var
+  Found : String;
+begin
+  Found  := DefaultRotCtldPath;
+  Result := ExistingToolPath(cqrini.ReadString('ROT', PlatformKey('RotCtldPath'), Found), Found)
 end;
 
 class function TdmUtils.InFlatpak : Boolean;
