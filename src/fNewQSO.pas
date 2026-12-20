@@ -1505,9 +1505,6 @@ begin
 
   dmData.LoadQSODateColorSettings;
 
-  if cqrini.ReadBool('CW', dmUtils.PlatformKey('NoReset'), false) then     //is set: user does not want reset CW keyer at rig switch/init
-                                        InitializeCW; //so we have to do it at least once: Here.
-
   Op := cqrini.ReadString('NewQSO', 'Op', '');
   if OP<>'' then
    begin
@@ -7547,7 +7544,7 @@ begin
     FreeAndNil(CWint)
    end;
   UseSpeed:=0; //show zero when pot speed  or no keyer
-  n:=intToStr(frmTRXControl.cmbRig.ItemIndex);
+  n:=frmTRXControl.RigInUse;
   if ((dmData.DebugLevel>=1 ) or ((abs(dmData.DebugLevel) and 8) = 8 )) then Writeln('Radio'+n+' CW settings:');
   KeyerType :=  cqrini.ReadInteger('CW'+n,dmUtils.PlatformKey('Type'),0);
   if ((dmData.DebugLevel>=1 ) or ((abs(dmData.DebugLevel) and 8) = 8 )) then Writeln('CW init keyer type:',KeyerType);

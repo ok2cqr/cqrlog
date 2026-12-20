@@ -173,6 +173,7 @@ type
     function GetBandWidth(mode : String) : Integer;
     function GetModeBand(var mode, band : String) : Boolean;
     function InitializeRig : Boolean;
+    procedure RestartCWKeyer(RigConnected : Boolean);
     procedure InitializeRigLater;
     procedure InitializeRigAtStart;
     function GetFreqHz : Double;
@@ -212,7 +213,7 @@ implementation
 
 { TfrmTRXControl }
 uses dUtils, dData, fNewQSO, fBandMap, uMyIni, fGrayline, fRadioMemories, fBandMapGfx,
-     uHamQTHRigReport;
+     uHamQTHRigReport, uCWKeying, uDebugLog;
 
 procedure TfrmTRXControl.HLTune(start : Boolean);
 begin
@@ -976,7 +977,6 @@ var
   id : Integer = 0;
   port : Integer;
   poll : Integer;
-  KeyerType : Integer;
 begin
   Result := False;
   RigConnectError := '';
@@ -993,6 +993,7 @@ begin
     lblFreq.Caption:='0.0000';
     ClearBandButtonsColor;
     ClearModeButtonsColor;
+    RestartCWKeyer(False);
     exit;
    end
   else
@@ -1047,26 +1048,13 @@ begin
         if (radio.LastError <> '') and (radio.LastError <> 'Could not connect to rigctld') then
           RigConnectError := RigConnectError + LineEnding + radio.LastError;
         FreeAndNil(radio);
-        Result := False
+        Result := False;
+        RestartCWKeyer(False)
       end
   else  //radio changed, restart CW interface
     begin
       IsNewHamlib:=radio.IsNewHamlib;
-      //we check this again although preferences prevent false setting
-      if ( cqrini.ReadBool('CW', 'NoReset', False) //is set: user does not want reset
-        and (cqrini.ReadInteger('CW'+RigInUse, dmUtils.PlatformKey('Type'), 0) <> 4)  //type is not HamLib
-        ) then //no restart keyer it is same device for both radios.
-            begin
-              if ((dmData.DebugLevel >= 1) or ((abs(dmData.DebugLevel) and 8) = 8)) then
-                Writeln('User want: No reset and keyer not Hamlib: No restart by TRControl radio'
-                  + RigInUse + ' change');
-            end
-      else
-        Begin
-          frmNewQSO.InitializeCW;
-          if ((dmData.DebugLevel >= 1) or ((abs(dmData.DebugLevel) and 8) = 8)) then
-            Writeln('CW keyer reloaded by TRControl radio' + RigInUse + ' change');
-        end;
+      RestartCWKeyer(True);
 
       if cqrini.ReadBool('TRX'+RigInUse, dmUtils.PlatformKey('UTC2Rig'), False) then
              Begin
@@ -1076,6 +1064,40 @@ begin
                  Writeln('Set UTC to radio' + RigInUse + ' on next full minute');
              end;
     end;
+end;
+
+//The keyer belongs to the rig number, not to the CAT connection: WinKeyer,
+//K3NG and cwdaemon work without any rig set. Only CW by hamlib needs rigctld
+procedure TfrmTRXControl.RestartCWKeyer(RigConnected : Boolean);
+const
+  cHamlibKeyer = 4;
+var
+  DebugCW : Boolean;
+begin
+  DebugCW := (dmData.DebugLevel >= 1) or ((abs(dmData.DebugLevel) and 8) = 8);
+  if cqrini.ReadInteger('CW'+RigInUse, dmUtils.PlatformKey('Type'), 0) = cHamlibKeyer then
+  begin
+    if not RigConnected then
+      exit
+  end
+  //"No keyer reset": the same device serves both radios, so it stays open
+  else if cqrini.ReadBool('CW'+RigInUse, dmUtils.PlatformKey('NoReset'), False) and
+          Assigned(frmNewQSO.CWint) and (not (frmNewQSO.CWint is TCWHamLib)) then
+  begin
+    if DebugCW then
+      Writeln('User want: No reset and keyer not Hamlib: No restart by TRControl radio' + RigInUse + ' change');
+    exit
+  end;
+
+  try
+    frmNewQSO.InitializeCW;
+    if DebugCW then
+      Writeln('CW keyer reloaded by TRControl radio' + RigInUse + ' change')
+  except
+    //a keyer with incomplete settings must not stop opening of the log
+    on E : Exception do
+      DbgLogException('CW', 'keyer of radio ' + RigInUse, E)
+  end
 end;
 
 procedure TfrmTRXControl.SetMode(mode : String; bandwidth : Integer);
