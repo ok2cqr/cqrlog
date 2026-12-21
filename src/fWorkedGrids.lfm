@@ -73,7 +73,6 @@ object frmWorkedGrids: TfrmWorkedGrids
     BorderSpacing.Right = 3
     Caption = 'Save image'
     OnClick = SaveMapClick
-    OnEnter = SaveMapClick
     TabOrder = 1
   end
   object Nrstatus: TLabel
