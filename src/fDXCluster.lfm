@@ -119,6 +119,7 @@ object frmDXCluster: TfrmDXCluster
   OnClose = FormClose
   OnCreate = FormCreate
   OnDestroy = FormDestroy
+  OnKeyDown = FormKeyDown
   OnKeyUp = FormKeyUp
   OnShow = FormShow
   LCLVersion = '2.2.6.0'

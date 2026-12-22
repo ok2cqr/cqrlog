@@ -29,6 +29,7 @@ type
     BandLabel: TLabel;
     ZooMap: TImage;
     procedure BandSelectorChange(Sender: TObject);
+    procedure FormKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
     procedure FormKeyUp(Sender: TObject; var Key: Word; Shift: TShiftState);
     procedure FormShow(Sender: TObject);
     procedure LocMapChangeBounds(Sender: TObject);
@@ -759,6 +760,13 @@ end;
 procedure TfrmWorkedGrids.BandSelectorChange(Sender: TObject);
 Begin
     UpdateGridData;
+end;
+
+procedure TfrmWorkedGrids.FormKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+begin
+  //ESC is handled in FormKeyUp; on macOS a key down nobody took beeps
+  if (Key = VK_ESCAPE) then
+    Key := 0
 end;
 
 procedure TfrmWorkedGrids.FormKeyUp(Sender: TObject; var Key: Word;

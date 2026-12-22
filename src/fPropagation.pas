@@ -70,6 +70,7 @@ type
     tmrProp: TTimer;
     procedure FormClose(Sender: TObject; var CloseAction: TCloseAction);
     procedure FormDblClick(Sender: TObject);
+    procedure FormKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
     procedure FormKeyUp(Sender: TObject; var Key: Word; Shift: TShiftState);
     procedure FormShow(Sender: TObject);
     procedure mnuRefreshClick(Sender: TObject);
@@ -302,6 +303,13 @@ end;
 procedure TfrmPropagation.FormDblClick(Sender: TObject);
 begin
   tmrPropTimer(nil)
+end;
+
+procedure TfrmPropagation.FormKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+begin
+  //ESC is handled in FormKeyUp; on macOS a key down nobody took beeps
+  if (Key = VK_ESCAPE) then
+    Key := 0
 end;
 
 procedure TfrmPropagation.FormKeyUp(Sender: TObject; var Key: Word;

@@ -12,6 +12,7 @@ object frmLogUploadStatus: TfrmLogUploadStatus
   OnClose = FormClose
   OnCloseQuery = FormCloseQuery
   OnCreate = FormCreate
+  OnKeyDown = FormKeyDown
   OnKeyUp = FormKeyUp
   OnShow = FormShow
   LCLVersion = '1.2.4.0'

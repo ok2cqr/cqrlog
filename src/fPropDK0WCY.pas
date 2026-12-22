@@ -44,6 +44,7 @@ type
     procedure FormClose(Sender: TObject; var CloseAction: TCloseAction);
     procedure FormCreate(Sender: TObject);
     procedure FormDblClick(Sender: TObject);
+    procedure FormKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
     procedure FormKeyUp(Sender: TObject; var Key: word; Shift: TShiftState);
     procedure FormShow(Sender: TObject);
     procedure lblInfoFromMouseDown(Sender: TObject; Button: TMouseButton;
@@ -245,6 +246,13 @@ end;
 procedure TfrmPropDK0WCY.FormDblClick(Sender: TObject);
 begin
   tmrPropTimer(nil);
+end;
+
+procedure TfrmPropDK0WCY.FormKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+begin
+  //ESC is handled in FormKeyUp; on macOS a key down nobody took beeps
+  if (Key = VK_ESCAPE) then
+    Key := 0
 end;
 
 procedure TfrmPropDK0WCY.FormKeyUp(Sender: TObject; var Key: word; Shift: TShiftState);

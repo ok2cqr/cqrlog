@@ -15,6 +15,7 @@ object frmRbnMonitor: TfrmRbnMonitor
   OnCreate = FormCreate
   OnDeactivate = FormDeactivate
   OnDestroy = FormDestroy
+  OnKeyDown = FormKeyDown
   OnKeyUp = FormKeyUp
   OnShow = FormShow
   object ToolBar1: TToolBar

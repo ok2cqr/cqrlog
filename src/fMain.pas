@@ -817,6 +817,9 @@ end;
 
 procedure TfrmMain.FormKeyDown(Sender: TObject; var Key: word; Shift: TShiftState);
 begin
+  //ESC is handled in FormKeyUp; on macOS a key down nobody took beeps
+  if (Key = VK_ESCAPE) then
+    Key := 0;
   if key = VK_F2 then  //why hotkeys doesn't work?
     acNewQSO.Execute;
   if key = VK_F6 then

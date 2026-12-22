@@ -91,6 +91,7 @@ type
     procedure FormCreate(Sender: TObject);
     procedure FormDeactivate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
+    procedure FormKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
     procedure FormKeyUp(Sender: TObject; var Key: Word; Shift: TShiftState);
     procedure FormShow(Sender: TObject);
   private
@@ -819,6 +820,13 @@ begin
     FreeAndNil(BandMapThread)
   end;
   DoneCriticalsection(BandMapCrit)
+end;
+
+procedure TfrmBandMap.FormKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+begin
+  //ESC is handled in FormKeyUp; on macOS a key down nobody took beeps
+  if (Key = VK_ESCAPE) then
+    Key := 0
 end;
 
 procedure TfrmBandMap.FormKeyUp(Sender: TObject; var Key: Word;

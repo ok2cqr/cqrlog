@@ -961,6 +961,9 @@ end;
 procedure TfrmTRXControl.FormKeyDown(Sender : TObject; var Key : Word;
   Shift : TShiftState);
 begin
+  //ESC is handled in FormKeyUp; on macOS a key down nobody took beeps
+  if (Key = VK_ESCAPE) then
+    Key := 0;
   if (Shift = [ssAlt]) and (key = VK_F) then
   begin
     dmUtils.EnterFreq;

@@ -28,6 +28,7 @@ type
     procedure FormClose(Sender: TObject; var CloseAction: TCloseAction);
     procedure FormCloseQuery(Sender: TObject; var CanClose: boolean);
     procedure FormCreate(Sender: TObject);
+    procedure FormKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
     procedure FormKeyUp(Sender: TObject; var Key: Word; Shift: TShiftState);
     procedure FormShow(Sender: TObject);
   private
@@ -426,6 +427,13 @@ destructor TfrmLogUploadStatus.Destroy;
 begin
   inherited Destroy;
   FreeAndNil(mFont)
+end;
+
+procedure TfrmLogUploadStatus.FormKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+begin
+  //ESC is handled in FormKeyUp; on macOS a key down nobody took beeps
+  if (Key = VK_ESCAPE) then
+    Key := 0
 end;
 
 procedure TfrmLogUploadStatus.FormKeyUp(Sender: TObject; var Key: Word;

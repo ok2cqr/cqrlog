@@ -8,6 +8,7 @@ object frmSCP: TfrmSCP
   ClientWidth = 462
   KeyPreview = True
   OnClose = FormClose
+  OnKeyDown = FormKeyDown
   OnKeyUp = FormKeyUp
   OnShow = FormShow
   LCLVersion = '0.9.30.2'

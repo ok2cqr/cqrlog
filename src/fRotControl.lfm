@@ -12,6 +12,7 @@ object frmRotControl: TfrmRotControl
   Menu = MainMenu1
   OnClose = FormClose
   OnDestroy = FormDestroy
+  OnKeyDown = FormKeyDown
   OnKeyUp = FormKeyUp
   OnShow = FormShow
   LCLVersion = '2.2.6.0'

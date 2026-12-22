@@ -23,6 +23,7 @@ type
     RemindTimeSet: TMaskEdit;
     RemiMemo: TMemo;
     tmrRemi: TTimer;
+    procedure FormKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
     procedure FormKeyUp(Sender: TObject; var Key: Word; Shift: TShiftState);
     procedure FormShow(Sender: TObject);
     procedure RemiMemoLimit(Sender: TObject; var Key: Char);
@@ -85,6 +86,13 @@ end;
 procedure TfrmReminder.FormShow(Sender: TObject);
 begin
   //dmUtils.LoadWindowPos(frmReminder);    // this breaks big fonts and positions used in this form !!!!
+end;
+
+procedure TfrmReminder.FormKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+begin
+  //ESC is handled in FormKeyUp; on macOS a key down nobody took beeps
+  if (Key = VK_ESCAPE) then
+    Key := 0
 end;
 
 procedure TfrmReminder.FormKeyUp(Sender : TObject; var Key : Word;

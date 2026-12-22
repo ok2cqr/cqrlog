@@ -51,6 +51,7 @@ type
       WheelDelta: Integer; MousePos: TPoint; var Handled: Boolean);
     procedure FormClose(Sender: TObject; var CloseAction: TCloseAction);
     procedure FormDestroy(Sender: TObject);
+    procedure FormKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
     procedure FormKeyUp(Sender: TObject; var Key: Word; Shift: TShiftState);
     procedure FormShow(Sender: TObject);
     procedure gbAzimuthClick(Sender: TObject);
@@ -173,6 +174,13 @@ procedure TfrmRotControl.FormDestroy(Sender: TObject);
 begin
   if Assigned(rotor) then
        FreeAndNil(rotor)
+end;
+
+procedure TfrmRotControl.FormKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+begin
+  //ESC is handled in FormKeyUp; on macOS a key down nobody took beeps
+  if (Key = VK_ESCAPE) then
+    Key := 0
 end;
 
 procedure TfrmRotControl.FormKeyUp(Sender: TObject; var Key: Word;

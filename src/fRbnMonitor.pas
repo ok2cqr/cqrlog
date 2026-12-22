@@ -151,6 +151,7 @@ type
     procedure FormCreate(Sender: TObject);
     procedure FormDeactivate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
+    procedure FormKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
     procedure FormKeyUp(Sender : TObject; var Key : Word; Shift : TShiftState);
     procedure FormShow(Sender: TObject);
     procedure sgRbnDblClick(Sender: TObject);
@@ -736,6 +737,13 @@ begin
   //the worker uses SpotQueue, it has to be gone before the queue is
   StopRbnThread;
   FreeAndNil(SpotQueue)
+end;
+
+procedure TfrmRbnMonitor.FormKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+begin
+  //ESC is handled in FormKeyUp; on macOS a key down nobody took beeps
+  if (Key = VK_ESCAPE) then
+    Key := 0
 end;
 
 procedure TfrmRbnMonitor.FormKeyUp(Sender : TObject; var Key : Word;

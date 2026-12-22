@@ -8,6 +8,7 @@ object frmReminder: TfrmReminder
   ClientHeight = 128
   ClientWidth = 599
   OnClose = FormClose
+  OnKeyDown = FormKeyDown
   OnKeyUp = FormKeyUp
   OnShow = FormShow
   Position = poScreenCenter
@@ -25,6 +26,7 @@ object frmReminder: TfrmReminder
     BorderSpacing.Bottom = 4
     MaxLength = 255
     OnKeyPress = RemiMemoLimit
+    OnKeyDown = FormKeyDown
     OnKeyUp = FormKeyUp
     TabOrder = 0
   end

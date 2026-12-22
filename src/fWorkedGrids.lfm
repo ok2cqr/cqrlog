@@ -10,6 +10,7 @@ object frmWorkedGrids: TfrmWorkedGrids
   ClientWidth = 721
   OnClose = FormClose
   OnCreate = FormCreate
+  OnKeyDown = FormKeyDown
   OnKeyUp = FormKeyUp
   OnShow = FormShow
   Position = poDefault
@@ -44,6 +45,7 @@ object frmWorkedGrids: TfrmWorkedGrids
       '2M'
     )
     OnChange = BandSelectorChange
+    OnKeyDown = FormKeyDown
     OnKeyUp = FormKeyUp
     Style = csDropDownList
     TabOrder = 0

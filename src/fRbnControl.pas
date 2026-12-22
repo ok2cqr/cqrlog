@@ -50,6 +50,7 @@ type
     procedure FormClose(Sender: TObject; var CloseAction: TCloseAction);
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
+    procedure FormKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
     procedure FormKeyUp(Sender: TObject; var Key: Word; Shift: TShiftState);
     procedure FormShow(Sender: TObject);
   private
@@ -132,6 +133,13 @@ begin
   //hide only; the connection is not the window's
   dmUtils.SaveWindowPos(self);
   CloseAction := caHide
+end;
+
+procedure TfrmRbnControl.FormKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+begin
+  //ESC is handled in FormKeyUp; on macOS a key down nobody took beeps
+  if (Key = VK_ESCAPE) then
+    Key := 0
 end;
 
 procedure TfrmRbnControl.FormKeyUp(Sender: TObject; var Key: Word; Shift: TShiftState);

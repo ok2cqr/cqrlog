@@ -49,7 +49,10 @@ begin
    VK_F1 .. VK_F10,
    33,
    34              : frmNewQSO.FormKeyDown(Sender,Key,Shift);
-   VK_ESCAPE       : if Assigned(frmNewQSO.CWint) then frmNewQSO.CWint.StopSending;
+   VK_ESCAPE       : begin
+                       if Assigned(frmNewQSO.CWint) then frmNewQSO.CWint.StopSending;
+                       Key := 0 //FormKeyUp returns to New QSO; on macOS a key down nobody took beeps
+                     end;
    13              : if (cqrini.ReadInteger('CW','EnterFunction',1)=2) then frmNewQSO.FormKeyPress(Sender,mykey);
    end;
 end;

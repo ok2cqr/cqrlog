@@ -116,6 +116,7 @@ object frmQSODetails: TfrmQSODetails
   OnClose = FormClose
   OnCloseQuery = FormCloseQuery
   OnDestroy = FormDestroy
+  OnKeyDown = FormKeyDown
   OnKeyUp = FormKeyUp
   OnShow = FormShow
   LCLVersion = '1.6.4.0'

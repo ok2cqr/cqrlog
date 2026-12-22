@@ -10,6 +10,7 @@ object frmPropDK0WCY: TfrmPropDK0WCY
   OnClose = FormClose
   OnCreate = FormCreate
   OnDblClick = FormDblClick
+  OnKeyDown = FormKeyDown
   OnKeyUp = FormKeyUp
   OnShow = FormShow
   LCLVersion = '1.6.4.0'

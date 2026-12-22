@@ -9,6 +9,7 @@ object frmPropagation: TfrmPropagation
   KeyPreview = True
   OnClose = FormClose
   OnDblClick = FormDblClick
+  OnKeyDown = FormKeyDown
   OnKeyUp = FormKeyUp
   OnShow = FormShow
   PopupMenu = popPropagation
