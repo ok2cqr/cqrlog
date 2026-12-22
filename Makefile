@@ -283,6 +283,9 @@ install_macos:
 SIGN_IDENTITY  ?= Developer ID Application: CalmBit s.r.o. (Z6YWGVCB3Q)
 NOTARY_PROFILE ?= cqrlog
 ENTITLEMENTS    = $(tmpdir)/cqrlog-entitlements.plist
+# The hardened runtime needs every library signed by the same team; with an ad hoc
+# signature (SIGN_IDENTITY=-) it would stop rigctld and rotctld loading theirs
+HARDENED_RUNTIME = $(if $(filter -,$(SIGN_IDENTITY)),,--options runtime)
 
 sign_macos:
 	@echo "Signing bundle with '$(SIGN_IDENTITY)'..."
@@ -297,14 +300,14 @@ sign_macos:
 	@# Strip Finder metadata (resource forks etc.) that codesign refuses
 	xattr -cr $(APPBUNDLE)
 	find $(APPBUNDLE) -name .DS_Store -delete
-	codesign --force --timestamp --options runtime --sign "$(SIGN_IDENTITY)" \
+	codesign --force --timestamp $(HARDENED_RUNTIME) --sign "$(SIGN_IDENTITY)" \
 	  $(APPFWDIR)/*.dylib
-	codesign --force --timestamp --options runtime --sign "$(SIGN_IDENTITY)" \
+	codesign --force --timestamp $(HARDENED_RUNTIME) --sign "$(SIGN_IDENTITY)" \
 	  $(APPMACOSDIR)/rigctld $(APPMACOSDIR)/rotctld
-	codesign --force --timestamp --options runtime \
+	codesign --force --timestamp $(HARDENED_RUNTIME) \
 	  --entitlements $(ENTITLEMENTS) --sign "$(SIGN_IDENTITY)" \
 	  $(APPMACOSDIR)/cqrlog
-	codesign --force --timestamp --options runtime \
+	codesign --force --timestamp $(HARDENED_RUNTIME) \
 	  --entitlements $(ENTITLEMENTS) --sign "$(SIGN_IDENTITY)" \
 	  $(APPBUNDLE)
 	codesign --verify --strict --deep $(APPBUNDLE)
