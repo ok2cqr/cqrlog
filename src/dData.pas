@@ -451,8 +451,18 @@ begin
   begin
     RefreshSqliteLogList(fSqliteFile);
     //a new installation: the first log, as CreateDatabase(1,'Log 001') below
+    //the caller is an event: an exception left here was only the generic
+    //"risk data corruption" dialog, without a word of where it came from
     if Length(fSqliteLogs) = 0 then
-      CreateSqliteLog('Log 001', 0);
+    try
+      CreateSqliteLog('Log 001', 0)
+    except
+      on E : Exception do
+      begin
+        DbgLogException('DB', 'creating the first SQLite log', E);
+        Application.MessageBox(PChar('The log could not be created: '+E.Message),'Error',mb_ok + mb_IconError)
+      end
+    end;
     exit
   end;
   mQ.SQL.Clear;
