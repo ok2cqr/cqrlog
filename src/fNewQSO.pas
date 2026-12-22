@@ -490,6 +490,7 @@ type
     procedure mnuHamQthClick(Sender : TObject);
     procedure MenuItem9Click(Sender: TObject);
     procedure mnuCheckNewVersionClick(Sender: TObject);
+    procedure mnuOpenDataFolderClick(Sender: TObject);
     procedure acRemoteModeExecute(Sender: TObject);
     procedure acWASCfmExecute(Sender: TObject);
     procedure acDOKCfmExecute(Sender: TObject);
@@ -4605,6 +4606,13 @@ begin
   finally
     Free
   end
+end;
+
+procedure TfrmNewQSO.mnuOpenDataFolderClick(Sender: TObject);
+begin
+  //logs, settings and cqrlog-debug.log; hidden on Windows and macOS, so users
+  //cannot easily find it themselves
+  dmUtils.OpenWithDesktop(dmData.HomeDir)
 end;
 
 procedure TfrmNewQSO.mnuCheckNewVersionClick(Sender: TObject);

@@ -1669,6 +1669,13 @@ object frmMain: TfrmMain
       object MenuItem37: TMenuItem
         Caption = '-'
       end
+      object mnuOpenDataFolder: TMenuItem
+        Caption = 'Open data folder'
+        OnClick = mnuOpenDataFolderClick
+      end
+      object mnuOpenDataFolderSep: TMenuItem
+        Caption = '-'
+      end
       object mnuAbout: TMenuItem
         Action = acAbout
         OnClick = acAboutExecute

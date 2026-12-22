@@ -5577,6 +5577,13 @@ object frmNewQSO: TfrmNewQSO
       object Separator1: TMenuItem
         Caption = '-'
       end
+      object mnuOpenDataFolder: TMenuItem
+        Caption = 'Open data folder'
+        OnClick = mnuOpenDataFolderClick
+      end
+      object mnuOpenDataFolderSep: TMenuItem
+        Caption = '-'
+      end
       object MenuItem9: TMenuItem
         Caption = 'About'
         OnClick = MenuItem9Click

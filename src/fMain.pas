@@ -402,6 +402,7 @@ type
     procedure mnueQSLViewClick(Sender: TObject);
     procedure mnuIK3AQRClick(Sender: TObject);
     procedure mnuHelpIndexClick(Sender: TObject);
+    procedure mnuOpenDataFolderClick(Sender: TObject);
     procedure mnuIOTAStatClick(Sender: TObject);
     procedure acButtonsExecute(Sender: TObject);
     procedure acQSLMgrExecute(Sender: TObject);
@@ -1424,6 +1425,13 @@ end;
 procedure TfrmMain.mnuHelpIndexClick(Sender: TObject);
 begin
   ShowHelp
+end;
+
+procedure TfrmMain.mnuOpenDataFolderClick(Sender: TObject);
+begin
+  //logs, settings and cqrlog-debug.log; hidden on Windows and macOS, so users
+  //cannot easily find it themselves
+  dmUtils.OpenWithDesktop(dmData.HomeDir)
 end;
 
 procedure TfrmMain.mnuIOTAStatClick(Sender: TObject);
