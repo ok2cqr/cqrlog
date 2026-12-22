@@ -197,6 +197,10 @@ procedure LoadSqliteExtras;
 begin
   if SqliteExtraLoaded or (SQLiteLibraryHandle = NilHandle) then
     Exit;
+  //sqlite3conn unloads the library when its last connection closes, and
+  //loaded again it may get another address: these pointers would then call
+  //into nothing. One more reference, never released, keeps it loaded
+  InitializeSqlite;
   Pointer(SqliteTxnState) := GetProcedureAddress(SQLiteLibraryHandle, 'sqlite3_txn_state');
   Pointer(SqliteStmtBusy) := GetProcedureAddress(SQLiteLibraryHandle, 'sqlite3_stmt_busy');
   Pointer(SqliteNextStmt) := GetProcedureAddress(SQLiteLibraryHandle, 'sqlite3_next_stmt');

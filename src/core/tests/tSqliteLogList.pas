@@ -69,6 +69,7 @@ type
     procedure FilesWithOneNumberRenumbered;
     procedure FileWithoutNumberGetsNext;
     procedure OpenLogKeepsSharedNumber;
+    procedure LibraryStaysLoadedAfterLastConnection;
   end;
 
 implementation
@@ -682,6 +683,18 @@ begin
   AssertEquals(1, l[0].Nr);
   AssertEquals('dalsi log', SqliteLogNameOf(l[1].FileName));
   AssertEquals(2, l[1].Nr)
+end;
+
+//sqlite3conn unloads the library when its last connection closes; loaded
+//again, it may get another address, and the functions uSqliteConnection
+//looked up in it (sqlite3_next_stmt for every prepared statement) then
+//jumped into nothing: a new log made with no log open crashed
+procedure TSqliteLogListTest.LibraryStaysLoadedAfterLastConnection;
+begin
+  CreateSqliteLogFile(F('pin.cqrlog'));
+  Exec(F('pin.cqrlog'), ['INSERT INTO log_list (log_nr, log_name) VALUES (1, ''pin'')']);
+  CheckTrue(SQLiteLibraryHandle <> NilHandle, 'library unloaded with the last connection');
+  CheckEquals('1', Query(F('pin.cqrlog'), 'SELECT count(*) FROM log_list'))
 end;
 
 initialization
