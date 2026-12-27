@@ -55,7 +55,7 @@ connection dialog (do *not* tick "save to local"). The `network` plug means
 On Linux with snapcraft + LXD:
 
 ```bash
-snapcraft            # produces cqrlog_3.4.0_<arch>.snap
+snapcraft            # produces cqrlog_4.0.0_<arch>.snap
 ```
 
 The installable bundle is also produced by CI

@@ -4,7 +4,7 @@ unit uVersion;
 interface
 
 const
-  cVersionBase     = '3.4.0_';
+  cVersionBase     = '4.0.0_';
 
   {$IFDEF LCLGtk2}
   cVERSION    = cVersionBase+'Gtk2';
@@ -25,12 +25,12 @@ const
   cVERSION    = cVersionBase+'Win';
   {$ENDIF}
 
-  cMAJOR      = 3;
-  cMINOR      = 4;
+  cMAJOR      = 4;
+  cMINOR      = 0;
   cRELEAS     = 0;
   cBUILD      = 1;
 
-  cBUILD_DATE = '2026-11-21';
+  cBUILD_DATE = '2026-12-27';
 
 implementation
 

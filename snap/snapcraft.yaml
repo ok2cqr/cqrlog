@@ -17,7 +17,7 @@
 #  * tqsl (LoTW) is NOT bundled - that integration is a known v1 limitation.
 name: cqrlog
 title: CQRLOG
-version: '3.4.0'
+version: '4.0.0'
 summary: Advanced ham radio logger
 description: |
   CQRLOG is an advanced ham radio logger. It offers QSO logging, DXCC
