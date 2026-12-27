@@ -18,7 +18,7 @@ interface
 uses
   Classes, SysUtils, LResources, Forms, Controls, Graphics, Dialogs, StdCtrls,
   Buttons, lcltype, ComCtrls, ExtCtrls, EditBtn, Menus, iniFiles, sqldb,
-  dateutils, strutils, LazUTF8, RegExpr, contnrs, db, uBatchInsert;
+  dateutils, strutils, LazUTF8, RegExpr, contnrs, db, uBatchInsert, uAdifProfile;
 
 {$include uADIFhash.pas}
 
@@ -77,6 +77,11 @@ type TnewQSOEntry=record
       APP_CQRLOG_QSLS:String;
       APP_CQRLOG_QSLR:String;
       APP_CQRLOG_PROFILE:String;
+      APP_CQRLOG_PROFILE_NR:String;
+      APP_CQRLOG_PROFILE_GRID:String;
+      APP_CQRLOG_PROFILE_QTH:String;
+      APP_CQRLOG_PROFILE_RIG:String;
+      APP_CQRLOG_PROFILE_REMARKS:String;
       APP_CQRLOG_COUNTY:String;
       APP_CQRLOG_DXCC:String;
       CQZ:String;
@@ -172,7 +177,7 @@ type
     FNotes        : array of TImportNote;
     FNoteCount    : Integer;
     FQsoKeys      : TFPHashList; //qsodate|time_on|callsign|band|mode of the log and the import
-    FProfiles     : TStringList; //APP_CQRLOG_PROFILE text=profile nr in this log
+    FProfiles     : TQthProfiles; //of this log, with those the import added
     FQso          : TParams;      //values of the QSO, in the order of ImportedQsoColumns
     FQsoBatch     : TBatchInsert;
     procedure RunImport;
@@ -180,7 +185,7 @@ type
     function LoadAdifText(const FileName : String; out Note : String) : String;
     function QsoKey(const QsoDate, TimeOn, Call, Band, Mode : String) : String;
     procedure LoadQsoKeys;
-    function ImportProfile(const ProfileText : String) : String;
+    function ImportProfile(const d : TnewQSOEntry) : Integer;
     function QsoInLog(const QsoDate, TimeOn, Call, Band, Mode : String) : Boolean;
     function ImportFreqFromBand(const Band, Mode : String) : String;
     procedure LoadNotes;
@@ -255,72 +260,49 @@ begin
   Result := FQsoKeys.Find(QsoKey(QsoDate, TimeOn, Call, Band, Mode)) <> nil
 end;
 
-// The profile an exported QSO carried ("nr|locator|qth|rig|", see
-// dSqlUserData.GetExportProfileText) as a profile number of this log: the one
-// with the same fields, else a new one. The QSO used to keep the number from
-// the other log, which here can be a different profile or none.
-function TfrmAdifImport.ImportProfile(const ProfileText : String) : String;
+// The profile an exported QSO carried (see uAdifProfile) as a profile number of
+// this log: the one with the same fields, else a new one; 0 for a QSO without a
+// profile. The number from the other log can be a different profile here.
+function TfrmAdifImport.ImportProfile(const d : TnewQSOEntry) : Integer;
 var
-  pAr : TExplodeArray;
-  pProf, pLoc, pQTH, pEq, pNote : String;
-  i : Integer;
+  P : TQthProfile;
+  IgnoreRemarks : Boolean;
 begin
-  i := FProfiles.IndexOfName(ProfileText);
-  if i >= 0 then
-    exit(FProfiles.ValueFromIndex[i]);
-
-  Result := '0';
-  pAr := dmUtils.Explode('|', ProfileText);
-  if (Length(pAr) = 0) or (StrToIntDef(pAr[0], 0) <= 0) then
+  if (d.APP_CQRLOG_PROFILE_NR <> '') or (d.APP_CQRLOG_PROFILE_GRID <> '') or
+     (d.APP_CQRLOG_PROFILE_QTH <> '') or (d.APP_CQRLOG_PROFILE_RIG <> '') or
+     (d.APP_CQRLOG_PROFILE_REMARKS <> '') then
   begin
-    FProfiles.Add(ProfileText + '=' + Result);
-    exit
-  end;
-  pProf := pAr[0];
-  pLoc := ''; pQTH := ''; pEq := ''; pNote := '';
-  if Length(pAr) > 1 then pLoc  := pAr[1];
-  if Length(pAr) > 2 then pQTH  := pAr[2];
-  if Length(pAr) > 3 then pEq   := pAr[3];
-  if Length(pAr) > 4 then pNote := pAr[4];
-
-  Q4.Close;
-  Q4.SQL.Text := dmSqlUserData.SqlProfileByFields(pLoc, pQTH, pEq, pNote);
-  if LocalDbg then Writeln(Q4.SQL.Text);
-  Q4.Open;
-  if not Q4.EOF and (Q4.Fields[0].AsInteger > 0) then
-  begin
-    Result := Q4.Fields[0].AsString;
-    Q4.Close
+    P := QthProfile(StrToIntDef(d.APP_CQRLOG_PROFILE_NR, 0), d.APP_CQRLOG_PROFILE_GRID,
+                    d.APP_CQRLOG_PROFILE_QTH, d.APP_CQRLOG_PROFILE_RIG, d.APP_CQRLOG_PROFILE_REMARKS);
+    IgnoreRemarks := False
   end
   else begin
-    Q4.Close;
-    //the number is taken here by another profile: the next free one
-    Q4.SQL.Text := dmSqlUserData.SqlProfileNumberExists(pProf);
-    if LocalDbg then Writeln(Q4.SQL.Text);
-    Q4.Open;
-    if not Q4.EOF then
-    begin
-      Q4.Close;
-      Q4.SQL.Text := dmSqlUserData.SqlMaxProfileNumber;
-      if LocalDbg then Writeln(Q4.SQL.Text);
-      Q4.Open;
-      pProf := IntToStr(Q4.Fields[0].AsInteger+1)
-    end;
-    Q4.Close;
-    Q4.SQL.Text := dmSqlUserData.SqlInsertImportedProfile;
-    Q4.Prepare;
-    Q4.Params[0].AsString  := pProf;
-    Q4.Params[1].AsString  := pLoc;
-    Q4.Params[2].AsString  := pQTH;
-    Q4.Params[3].AsString  := pEq;
-    Q4.Params[4].AsString  := pNote;
-    Q4.Params[5].AsInteger := 1;
-    if LocalDbg then Writeln(Q4.SQL.Text);
-    Q4.ExecSQL;
-    Q4.Close;
-    Result := pProf
+    if not TextToProfile(d.APP_CQRLOG_PROFILE, P) then
+      exit(0);
+    //older versions did not export the remarks
+    IgnoreRemarks := P.Remarks = ''
   end;
-  FProfiles.Add(ProfileText + '=' + Result)
+
+  Result := FindProfile(FProfiles, P, IgnoreRemarks);
+  if Result > 0 then
+    exit;
+
+  P.Nr := NewProfileNumber(FProfiles, P.Nr);
+  Q4.Close;
+  Q4.SQL.Text := dmSqlUserData.SqlInsertImportedProfile;
+  Q4.Prepare;
+  Q4.Params[0].AsInteger := P.Nr;
+  Q4.Params[1].AsString  := P.Locator;
+  Q4.Params[2].AsString  := P.Qth;
+  Q4.Params[3].AsString  := P.Rig;
+  Q4.Params[4].AsString  := P.Remarks;
+  Q4.Params[5].AsInteger := 1;
+  if LocalDbg then Writeln(Q4.SQL.Text);
+  Q4.ExecSQL;
+  Q4.Close;
+  SetLength(FProfiles, Length(FProfiles)+1);
+  FProfiles[High(FProfiles)] := P;
+  Result := P.Nr
 end;
 
 function TfrmAdifImport.ImportFreqFromBand(const Band, Mode : String) : String;
@@ -476,8 +458,8 @@ function TfrmAdifImport.fillTypeVariableWithTagData(h:longint;var data:string;va
     fillTypeVariableWithTagData:=true;
     data := trim(data);
     //a value may span lines now that the file is read whole; only the
-    //callsign note keeps its line breaks
-    if h <> h_NOTES then
+    //callsign note and the profile remarks keep their line breaks
+    if (h <> h_NOTES) and (h <> h_APP_CQRLOG_PROFILE_REMARKS) then
       data := StringReplace(StringReplace(StringReplace(data, #13#10, ' ', [rfReplaceAll]),
                                           #13, ' ', [rfReplaceAll]), #10, ' ', [rfReplaceAll]);
 
@@ -532,6 +514,11 @@ function TfrmAdifImport.fillTypeVariableWithTagData(h:longint;var data:string;va
     h_APP_CQRLOG_DXCC               :d.APP_CQRLOG_DXCC:=TrimDataLen(adifTag,data,l_APP_CQRLOG_DXCC);
     h_APP_CQRLOG_QSLS               :d.APP_CQRLOG_QSLS:=TrimDataLen(adifTag,data,l_APP_CQRLOG_QSLS);
     h_APP_CQRLOG_PROFILE            :d.APP_CQRLOG_PROFILE:=TrimDataLen(adifTag,data,l_APP_CQRLOG_PROFILE);
+    h_APP_CQRLOG_PROFILE_NR         :d.APP_CQRLOG_PROFILE_NR:=TrimDataLen(adifTag,data,l_APP_CQRLOG_PROFILE_NR);
+    h_APP_CQRLOG_PROFILE_GRID       :d.APP_CQRLOG_PROFILE_GRID:=TrimDataLen(adifTag,data,l_APP_CQRLOG_PROFILE_GRID);
+    h_APP_CQRLOG_PROFILE_QTH        :d.APP_CQRLOG_PROFILE_QTH:=TrimDataLen(adifTag,data,l_APP_CQRLOG_PROFILE_QTH);
+    h_APP_CQRLOG_PROFILE_RIG        :d.APP_CQRLOG_PROFILE_RIG:=TrimDataLen(adifTag,data,l_APP_CQRLOG_PROFILE_RIG);
+    h_APP_CQRLOG_PROFILE_REMARKS    :d.APP_CQRLOG_PROFILE_REMARKS:=TrimDataLen(adifTag,data,l_APP_CQRLOG_PROFILE_REMARKS);
     h_APP_CQRLOG_QSLR               :d.APP_CQRLOG_QSLR:=TrimDataLen(adifTag,data,l_APP_CQRLOG_QSLR);
     h_APP_CQRLOG_COUNTY             :d.APP_CQRLOG_COUNTY:=TrimDataLen(adifTag,data,l_APP_CQRLOG_COUNTY);
     h_CQZ                           :d.CQZ:=TrimDataLen(adifTag,data,l_CQZ);
@@ -680,10 +667,8 @@ begin
 
     if GlobalProfile > 0 then
       profile := IntToStr(GlobalProfile)
-    else if d.APP_CQRLOG_PROFILE <> '' then
-      profile := ImportProfile(d.APP_CQRLOG_PROFILE)
     else
-      profile := '0';
+      profile := IntToStr(ImportProfile(d));
 
     if Pos(',',d.FREQ) > 0 then
       d.FREQ[Pos(',',d.FREQ)] := '.';
@@ -1018,7 +1003,6 @@ begin
   end;
   FFreqCache := TStringList.Create;
   FQsoKeys := TFPHashList.Create;
-  FProfiles := TStringList.Create;
   FNoteCalls := TFPHashList.Create;
   FNoteCount := 0;
   FQso := TParams.Create(nil);
@@ -1045,6 +1029,7 @@ begin
       LoadQsoKeys
     end;
     LoadNotes;
+    FProfiles := dmSqlUserData.ReadProfiles(Q4);
     sb.Panels[0].Text := 'Importing data ...';
     if EncodingNote <> '' then
       sb.Panels[0].Text := 'Importing data ('+EncodingNote+') ...';
@@ -1105,7 +1090,7 @@ begin
     FNotes := nil;
     FreeAndNil(FFreqCache);
     FreeAndNil(FQsoKeys);
-    FreeAndNil(FProfiles);
+    FProfiles := nil;
     if not err then
       tr.Commit;
     dt := dt - now;

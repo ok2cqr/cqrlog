@@ -49,7 +49,7 @@ implementation
 {$R *.lfm}
 
 { TfrmExportProgress }
-uses dUtils, dData, dSqlUserData, dSqlImpExp, uMyIni, dDXCC, uVersion, dSatellite, uTarGz;
+uses dUtils, dData, dSqlUserData, dSqlImpExp, uMyIni, dDXCC, uVersion, dSatellite, uTarGz, uAdifProfile;
 
 procedure TfrmExportProgress.FormCreate(Sender: TObject);
 begin
@@ -196,6 +196,7 @@ var
      station_callsign  : String;
      OutMode,
      OutSubmode        :String;
+     QthProf           :TQthProfile;
 
   begin
     station_callsign := cqrini.ReadString('Station', 'Call', '');
@@ -352,11 +353,22 @@ var
       SaveTag(dmUtils.StringToADIF('<APP_CQRLOG_QSLR',QSLR),leng);
     if ExProfile and (profile<>'0') and (profile<>'-1') then
     begin
-      Writeln(f);
-      leng := 0;
-      tmp := dmSqlUserData.GetExportProfileText(StrToInt(profile));
-      tmp := Trim(tmp);
-      SaveTag(dmUtils.StringToADIF('<APP_CQRLOG_PROFILE',tmp),leng);
+      if dmSqlUserData.GetExportProfile(StrToInt(profile), QthProf) then
+      begin
+        Writeln(f);
+        leng := 0;
+        //for older versions of CQRLOG, which do not know the tags below
+        SaveTag(dmUtils.StringToADIF('<APP_CQRLOG_PROFILE',ProfileToText(QthProf)),leng);
+        SaveTag(dmUtils.StringToADIF('<APP_CQRLOG_PROFILE_NR',IntToStr(QthProf.Nr)),leng);
+        if QthProf.Locator <> '' then
+          SaveTag(dmUtils.StringToADIF('<APP_CQRLOG_PROFILE_GRID',QthProf.Locator),leng);
+        if QthProf.Qth <> '' then
+          SaveTag(dmUtils.StringToADIF('<APP_CQRLOG_PROFILE_QTH',QthProf.Qth),leng);
+        if QthProf.Rig <> '' then
+          SaveTag(dmUtils.StringToADIF('<APP_CQRLOG_PROFILE_RIG',QthProf.Rig),leng);
+        if QthProf.Remarks <> '' then
+          SaveTag(dmUtils.StringToADIF('<APP_CQRLOG_PROFILE_REMARKS',QthProf.Remarks),leng)
+      end
     end;
     if ExLQslS and (Length(LQslS) > 0) then
       SaveTag(dmUtils.StringToADIF('<LOTW_QSL_SENT',LQslS),leng);

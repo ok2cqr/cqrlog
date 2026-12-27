@@ -60,6 +60,10 @@
     However the user can choose to override a MY_GRIDSQUARE from ADIF file by selecting the checkbox.
     In this case MY_GRIDSQUARE from the ADIF file is overriden by the locator from the selected profile 
     or if no profile is selected the default locator from the config is used.<br><br>
+    The QTH profile of a QSO is exported in tags APP_CQRLOG_PROFILE_NR, APP_CQRLOG_PROFILE_GRID, APP_CQRLOG_PROFILE_QTH,
+    APP_CQRLOG_PROFILE_RIG and APP_CQRLOG_PROFILE_REMARKS. The tag APP_CQRLOG_PROFILE, with all of it separated by |,
+    is there for older versions of CQRLOG. If no profile is selected at import, the QSO gets the profile with the same data;
+    a profile that is not in the log yet is added.<br><br>
     <img src="img/h42.png" border="0"> <img src="img/h42b.png" border="0"><p>
     The  window now shows the import completion, the number of imported records and
     the number of errors. If the ADIF file contains incorrect entries, they will be stored

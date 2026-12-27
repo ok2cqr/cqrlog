@@ -25,7 +25,7 @@ unit dSqlUserData;
 interface
 
 uses
-  Classes, SysUtils, LResources, sqldb, contnrs;
+  Classes, SysUtils, LResources, sqldb, contnrs, uAdifProfile;
 
 type
   TdmSqlUserData = class(TDataModule)
@@ -33,8 +33,8 @@ type
   private
     FQ : TSQLQuery;
     FT : TSQLTransaction;
-    // Filled by PrepareProfileExport, indexed by profile number.
-    FExportProfiles : array of String;
+    // Filled by PrepareProfileExport.
+    FExportProfiles : TQthProfiles;
     function ProfileLabel(const WithLocator, WithQth, WithRig : Boolean) : String;
   public
     // Wired from TdmData once MainCon exists -- this module is not one of
@@ -63,8 +63,11 @@ type
     procedure ListProfiles(Items : TStrings; const ShowAll, WithLocator, WithQth, WithRig : Boolean);
     function  GetProfileText(const Nr : Integer; const WithLocator, WithQth, WithRig : Boolean) : String;
     procedure PrepareProfileExport;
+    function  GetExportProfile(const Nr : Integer; out P : TQthProfile) : Boolean;
     function  GetExportProfileText(const Nr : Integer) : String;
     procedure CloseProfileExport;
+    // every profile, read through Q in the transaction it has
+    function  ReadProfiles(Q : TSQLQuery) : TQthProfiles;
 
     // profiles
     function SqlAllProfiles : String;
@@ -80,9 +83,6 @@ type
     function SqlProfileInUse : String;
     function SqlDeleteProfile : String;
     function SqlUpdateProfileVisibility : String;
-    function SqlProfileByFields(const Locator, Qth, Equipment, Remarks : String) : String;
-    function SqlProfileNumberExists(const ProfileNumber : String) : String;
-    function SqlMaxProfileNumber : String;
     function SqlInsertImportedProfile : String;
 
     // notes
@@ -465,45 +465,64 @@ begin
   end
 end;
 
-// Reads every profile once so the ADIF export does not query per QSO;
-// GetExportProfileText then serves from memory until CloseProfileExport.
-procedure TdmSqlUserData.PrepareProfileExport;
-var
-  Nr : Integer;
+function TdmSqlUserData.ReadProfiles(Q : TSQLQuery) : TQthProfiles;
 begin
-  SetLength(FExportProfiles, 0);
+  Result := nil;
+  Q.Close;
+  Q.SQL.Text := SqlProfilesForExport;
+  if dmData.DebugLevel >= 1 then Writeln(Q.SQL.Text);
+  Q.Open;
+  while not Q.Eof do
+  begin
+    SetLength(Result, Length(Result)+1);
+    Result[High(Result)] := QthProfile(Q.FieldByName('nr').AsInteger,
+                                       Q.FieldByName('locator').AsString,
+                                       Q.FieldByName('qth').AsString,
+                                       Q.FieldByName('rig').AsString,
+                                       Q.FieldByName('remarks').AsString);
+    Q.Next
+  end;
+  Q.Close
+end;
+
+// Reads every profile once so the ADIF export does not query per QSO;
+// GetExportProfile then serves from memory until CloseProfileExport.
+procedure TdmSqlUserData.PrepareProfileExport;
+begin
+  FExportProfiles := nil;
   FQ.Close;
   if FT.Active then FT.Rollback;
-  FQ.SQL.Text := SqlProfilesForExport;
-  if dmData.DebugLevel >= 1 then Writeln(FQ.SQL.Text);
   FT.StartTransaction;
   try
-    FQ.Open;
-    if FQ.RecordCount = 0 then exit;
-    FQ.Last;
-    SetLength(FExportProfiles, FQ.Fields[1].AsInteger+1);
-    FQ.First;
-    while not FQ.Eof do
-    begin
-      Nr := FQ.Fields[1].AsInteger;
-      FExportProfiles[Nr] := IntToStr(Nr)+'|' +
-                             trim(FQ.Fields[2].AsString)+'|' +
-                             trim(FQ.Fields[3].AsString)+'|' +
-                             trim(FQ.Fields[4].AsString)+'|';
-      FQ.Next
-    end
+    FExportProfiles := ReadProfiles(FQ)
   finally
     FQ.Close;
     FT.Rollback
   end
 end;
 
-function TdmSqlUserData.GetExportProfileText(const Nr : Integer) : String;
+function TdmSqlUserData.GetExportProfile(const Nr : Integer; out P : TQthProfile) : Boolean;
+var
+  i : Integer;
 begin
-  if (Nr < 0) or (Nr >= Length(FExportProfiles)) then
-    Result := ''
+  for i := 0 to High(FExportProfiles) do
+    if FExportProfiles[i].Nr = Nr then
+    begin
+      P := FExportProfiles[i];
+      exit(True)
+    end;
+  P := Default(TQthProfile);
+  Result := False
+end;
+
+function TdmSqlUserData.GetExportProfileText(const Nr : Integer) : String;
+var
+  P : TQthProfile;
+begin
+  if GetExportProfile(Nr, P) then
+    Result := ProfileToText(P)
   else
-    Result := FExportProfiles[Nr]
+    Result := ''
 end;
 
 procedure TdmSqlUserData.CloseProfileExport;
@@ -576,23 +595,6 @@ end;
 function TdmSqlUserData.SqlUpdateProfileVisibility : String;
 begin
   Result := 'update profiles set visible = :visible where nr = :profile_number'+WriteLimitOne
-end;
-
-function TdmSqlUserData.SqlProfileByFields(const Locator, Qth, Equipment, Remarks : String) : String;
-begin
-  Result := 'SELECT nr FROM profiles WHERE locator='+QuotedStr(Locator) +
-            ' and qth='+QuotedStr(Qth)+' and rig='+QuotedStr(Equipment) +
-            ' and remarks='+QuotedStr(Remarks)
-end;
-
-function TdmSqlUserData.SqlProfileNumberExists(const ProfileNumber : String) : String;
-begin
-  Result := 'select nr from profiles where nr = '+ProfileNumber
-end;
-
-function TdmSqlUserData.SqlMaxProfileNumber : String;
-begin
-  Result := 'select coalesce(max(nr),0) from profiles'
 end;
 
 function TdmSqlUserData.SqlInsertImportedProfile : String;

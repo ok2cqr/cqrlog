@@ -46,6 +46,11 @@ const h_EOR = 5130;
 const h_APP_CQRLOG_QSLS = 24064;
 const h_APP_CQRLOG_QSLR = 24065;
 const h_APP_CQRLOG_PROFILE = 28498;
+const h_APP_CQRLOG_PROFILE_NR = 48572;
+const h_APP_CQRLOG_PROFILE_GRID = 24483;
+const h_APP_CQRLOG_PROFILE_QTH = 61277;
+const h_APP_CQRLOG_PROFILE_RIG = 61178;
+const h_APP_CQRLOG_PROFILE_REMARKS = 41729;
 const h_APP_CQRLOG_COUNTY = 54340;
 const h_APP_CQRLOG_DXCC = 17864;
 const h_CQZ = 5026;
@@ -104,7 +109,12 @@ const l_EOH = 250;
 const l_EOR = 250;
 const l_APP_CQRLOG_QSLS = 4;
 const l_APP_CQRLOG_QSLR = 4;
-const l_APP_CQRLOG_PROFILE = 250;
+const l_APP_CQRLOG_PROFILE = 800;           // all the fields below and the separators
+const l_APP_CQRLOG_PROFILE_NR = 10;    // profiles.nr       int(11)
+const l_APP_CQRLOG_PROFILE_GRID = 6;   // profiles.locator  varchar(6)
+const l_APP_CQRLOG_PROFILE_QTH = 250;  // profiles.qth      varchar(250)
+const l_APP_CQRLOG_PROFILE_RIG = 250;  // profiles.rig      varchar(250)
+const l_APP_CQRLOG_PROFILE_REMARKS = 250; // profiles.remarks varchar(250)
 const l_APP_CQRLOG_COUNTY = 250;
 const l_APP_CQRLOG_DXCC = 16;
 const l_CQZ = 3;                      // waz              int(11)
@@ -128,8 +138,10 @@ const l_OP = 20;//30;                      // operator         varchar(20)
 //the tag names behind the h_ constants (h_OP is OPERATOR), sorted for a binary
 //search: the hash has 16 bits, so a tag we do not import (APP_*, a newer ADIF
 //field) can share the hash of one we do and would overwrite its value
-const cAdifTagNames : array[0..56] of String = (
+const cAdifTagNames : array[0..61] of String = (
   'APP_CQRLOG_COUNTY', 'APP_CQRLOG_DXCC', 'APP_CQRLOG_PROFILE',
+  'APP_CQRLOG_PROFILE_GRID', 'APP_CQRLOG_PROFILE_NR', 'APP_CQRLOG_PROFILE_QTH',
+  'APP_CQRLOG_PROFILE_REMARKS', 'APP_CQRLOG_PROFILE_RIG',
   'APP_CQRLOG_QSLR', 'APP_CQRLOG_QSLS', 'AWARD', 'BAND', 'CALL', 'CNTY',
   'COMMENT', 'CONT', 'CONTEST_ID', 'CQZ', 'DARC_DOK', 'DXCC', 'EOH', 'EOR',
   'EQSL_QSLRDATE', 'EQSL_QSLSDATE', 'EQSL_QSL_RCVD', 'EQSL_QSL_SENT', 'FREQ',
