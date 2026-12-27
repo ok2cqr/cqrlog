@@ -5163,6 +5163,9 @@ begin
 
   frmNewQSO.Caption := dmUtils.GetNewQSOCaption('New QSO');
   LoadSettings;
+  //saved with every QSO, it stayed the one of the old log
+  CurrentMyLoc := cqrini.ReadString('Station','LOC','');
+  sbNewQSO.Panels[0].Text := cMyLoc + CurrentMyLoc;
   //as after the start: CloseDatabases closed the recent QSO grid, and
   //ClearAll reopens it (Preferences -> New QSO -> Show recent QSOs)
   //for the new log
