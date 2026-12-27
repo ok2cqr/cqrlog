@@ -206,6 +206,7 @@ type
     ConTelnet : Boolean;
     csTelnet  : TRTLCriticalSection;
 
+    procedure SaveServer; //the chosen server and tab
     procedure SendCommand(cmd : String);
     procedure StopAllConnections;
     procedure DisconnectAndClear;
@@ -306,18 +307,23 @@ begin
   end
 end;
 
+procedure TfrmDXCluster.SaveServer;
+begin
+  cqrini.WriteInteger('DXCluster','Tab',pgDXCluster.ActivePageIndex);
+  cqrini.WriteString('DXCluster','Desc',telDesc);
+  cqrini.WriteString('DXCluster','Addr',telAddr);
+  cqrini.WriteString('DXCluster','Port',telPort);
+  cqrini.WriteString('DXCluster','User',telUser);
+  cqrini.WriteString('DXCluster','Pass',telPass)
+end;
+
 procedure TfrmDXCluster.FormClose(Sender: TObject; var CloseAction: TCloseAction
   );
 begin
   if not Assigned(cqrini) then
     exit;
   dmUtils.SaveWindowPos(frmDXCluster);
-  cqrini.WriteInteger('DXCluster','Tab',pgDXCluster.ActivePageIndex);
-  cqrini.WriteString('DXCluster','Desc',telDesc);
-  cqrini.WriteString('DXCluster','Addr',telAddr);
-  cqrini.WriteString('DXCluster','Port',telPort);
-  cqrini.WriteString('DXCluster','User',telUser);
-  cqrini.WriteString('DXCluster','Pass',telPass);
+  SaveServer;
   cqrini.SaveToDisk;
   if ConWeb then
     btnWebConnect.Click;

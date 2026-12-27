@@ -791,6 +791,7 @@ type
     procedure ClearAll;
     procedure ClearGrayLineMapLine;
     procedure SavePosition;
+    procedure SaveWindows;
     procedure NewQSOFromSpot(call,freq,mode : String;FromRbn : Boolean = False);
     procedure SetEditLabel;
     procedure UnsetEditLabel;
@@ -1731,6 +1732,53 @@ begin
   end
 end;
 
+//Which windows are open and where they are, as CloseAllWindows and FormClose of
+//the windows save it, but nothing is closed: for a backup of the open log
+procedure TfrmNewQSO.SaveWindows;
+
+  procedure SaveOne(Frm : TForm; const Key : String);
+  begin
+    cqrini.WriteBool('Window', Key, Frm.Showing);
+    if Frm.Showing then
+      dmUtils.SaveWindowPos(Frm)
+  end;
+
+var
+  WasCached : Boolean;
+begin
+  //every write rewrites the whole file without the cache
+  WasCached := cqrini.CacheEnabled;
+  cqrini.SetCache(True);
+  try
+    SaveOne(frmGrayline, 'Grayline');
+    SaveOne(frmTRXControl, dmUtils.PlatformKey('TRX'));
+    SaveOne(frmRotControl, dmUtils.PlatformKey('ROT'));
+    SaveOne(frmDXCluster, 'Dxcluster');
+    if frmDXCluster.Showing then
+      frmDXCluster.SaveServer;
+    SaveOne(frmQSODetails, 'Details');
+    SaveOne(frmBandMap, 'BandMap');
+    SaveOne(frmPropagation, 'Prop');
+    SaveOne(frmPropDK0WCY, 'pDK0WCY');
+    SaveOne(frmWorkedGrids, 'WorkedGrids');
+    SaveOne(frmCWKeys, 'CWKeys');
+    SaveOne(frmSCP, 'SCP');
+    SaveOne(frmMain, 'QSOList');
+    SaveOne(frmLogUploadStatus, 'LogUploadStatus');
+    SaveOne(frmCWType, 'CWType');
+    SaveOne(frmRBNMonitor, 'RBNMonitor');
+    SaveOne(frmRbnControl, 'RbnControl');
+    BandMapWindows.SaveAll;
+    if frmMain.Showing then
+      dmUtils.SaveForm(frmMain);
+    SavePosition
+  finally
+    cqrini.SetCache(WasCached);
+    cqrini.SaveToDisk
+  end
+end;
+
+//a window added here belongs to SaveWindows too
 procedure TfrmNewQSO.CloseAllWindows;
 begin
   SaveSpotSnapshot;
@@ -7775,6 +7823,7 @@ begin
   Settings := dmData.FullBackupSettings;
   try
     //the settings are part of the backup
+    SaveWindows;
     dmData.SaveConfigFile;
 
     FileName := StringReplace(cqrini.ReadString('Station', 'Call', ''), '/', '_', [rfReplaceAll]) + '_' +

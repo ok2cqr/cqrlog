@@ -98,7 +98,7 @@ var
 implementation
 {$R *.lfm}
 
-uses dData, dUtils, fNewLog, fDbSqlSel, dSqlSchema, uSqlDialect, fCopyToSqlite, fBackupProgress, fRestoreLog, uSqliteLogFile;
+uses dData, dUtils, fNewQSO, fNewLog, fDbSqlSel, dSqlSchema, uSqlDialect, fCopyToSqlite, fBackupProgress, fRestoreLog, uSqliteLogFile;
 
 { TfrmDBConnect }
 
@@ -663,7 +663,10 @@ begin
     end;
     //the settings are part of the backup; those of the open log are in memory
     if (dmData.DBName <> '') and (nr = dmData.OpenLogNr) then
-      dmData.SaveConfigFile;
+    begin
+      frmNewQSO.SaveWindows;
+      dmData.SaveConfigFile
+    end;
     if BackupLogWithProgress(nr, n, '', LowerCase(ExtractFileExt(n)) = '.gz') then
       ShowMessage('Log saved to ' + n + LineEnding + LineEnding +
                   'Warning !' + LineEnding + 'The file contains your passwords in plain text')

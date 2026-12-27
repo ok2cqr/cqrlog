@@ -194,6 +194,8 @@ type
       procedure BringAllToFront;
       //[BandMapGfx] Open from what is open right now
       procedure SaveOpenList;
+      //the list, places and settings of the windows, which stay open
+      procedure SaveAll;
       //after the log is open: migrate the single old window, reopen the list
       procedure Restore;
       //application exit or log switch: the list first, then every window
@@ -1780,6 +1782,18 @@ begin
   end;
   //Open wrote the list before the stand-ins were known
   SaveOpenList
+end;
+
+procedure TBandMapWindows.SaveAll;
+var
+  i : Integer;
+begin
+  SaveOpenList;
+  for i := 0 to FList.Count-1 do
+  begin
+    dmUtils.SaveWindowPosAs(Item(i), InstanceSection(Item(i).Choice));
+    Item(i).SaveInstanceSettings
+  end
 end;
 
 procedure TBandMapWindows.CloseAll;
