@@ -353,6 +353,10 @@ begin
   {$IFNDEF LCLCocoa}
   DoubleBuffered := True;
   {$ENDIF}
+  {$IFDEF WINDOWS}
+  //the title of a narrow window was all buttons, nothing was left to drag it by
+  BorderStyle := bsSizeToolWin;
+  {$ENDIF}
 
   FSpanIndex := cDefaultSpanIndex;
   FSpanKHz   := cSpans[FSpanIndex];
@@ -490,6 +494,11 @@ end;
 procedure TfrmBandMapGfx.FormShow(Sender: TObject);
 begin
   dmUtils.LoadWindowPosAs(Self, InstanceSection(FInst.Choice), True);
+  {$IFDEF WINDOWS}
+  //saved when it had the button; there is none to restore it with now
+  if WindowState = wsMaximized then
+    WindowState := wsNormal;
+  {$ENDIF}
   LoadSettings;
   FManualPan := False; //reopening always starts following the radio again
   if FVfoKHz <= 0 then
