@@ -17,7 +17,7 @@ interface
 
 uses
   Classes, SysUtils, LResources, Forms, Controls, Graphics, Dialogs, inifiles,
-  ExtCtrls, Grids, Buttons, StdCtrls, FileUtil, LazFileUtils, db;
+  ExtCtrls, Grids, Buttons, StdCtrls, FileUtil, LazFileUtils, db, fSelectProfiles;
 
 type
   TStatType = (tsDOK);
@@ -50,14 +50,13 @@ type
     btnClose: TButton;
     btnHTMLExport: TButton;
     btnRefresh : TButton;
-    btnSelectProfile : TButton;
     btnShowStationList: TButton;
     cbHideEmpty: TCheckBox;
     cmbCfmType : TComboBox;
     cmbMode : TComboBox;
+    cmbProfiles : TComboBox;
     cbChoosingDokType: TComboBox;
     dlgSave: TSaveDialog;
-    edtProfiles : TEdit;
     grdStat: TStringGrid;
     grdSumStat: TStringGrid;
     Label1 : TLabel;
@@ -65,7 +64,6 @@ type
     Label3 : TLabel;
     Panel1: TPanel;
     Panel2 : TPanel;
-    procedure btnSelectProfileClick(Sender: TObject);
     procedure cbChoosingDokTypeChange(Sender: TObject);
     procedure cbHideEmptyChange(Sender: TObject);
     procedure FormClose(Sender : TObject; var CloseAction : TCloseAction);
@@ -76,6 +74,7 @@ type
     procedure btnRefreshClick(Sender: TObject);
     procedure btnShowStationListClick(Sender: TObject);
   private
+    FProfiles : TProfileFilter;
     gmode : String;
     DOKsArray : Array of TDok;
 
@@ -99,7 +98,7 @@ implementation
 {$R *.lfm}
 
 { TfrmDOKStat }
-uses dUtils, dData, fQTHProfiles, fShowStations, uMyIni, dSqlStat;
+uses dUtils, dData, fShowStations, uMyIni, dSqlStat;
 
 procedure TfrmDOKStat.ShowCharInGrid(QSL_R,LoTW,eQSL : String;BandPos,y : Integer);
 begin
@@ -172,31 +171,9 @@ begin
   dmUtils.SaveForm(self);
   cqrini.WriteBool('DOKStat','hideEmpty',cbHideEmpty.Checked);
   cqrini.WriteInteger('DOKStat','whichDOKs',cbChoosingDokType.ItemIndex);
-  cqrini.WriteString('DOKStat','profiles'+IntToStr(ord(StatType)),edtProfiles.Text);
+  cqrini.WriteString('DOKStat','profiles'+IntToStr(ord(StatType)),FProfiles.Text);
   cqrini.WriteInteger('DOKStat','mode'+IntToStr(ord(StatType)),cmbMode.ItemIndex);
   cqrini.WriteInteger('DOKStat','width'+IntToStr(ord(StatType)),grdStat.ColWidths[0])
-end;
-
-procedure TfrmDOKStat.btnSelectProfileClick(Sender: TObject);
-begin
-  with TfrmQTHProfiles.Create(self) do
-  try
-    SelectingProfiles;
-    ShowModal;
-    if ModalResult = mrOK then
-    begin
-      if edtProfiles.Text = '' then
-        edtProfiles.Text := dmData.qProfiles.Fields[1].AsString
-      else begin
-        if edtProfiles.Text[Length(edtProfiles.Text)] <> ';' then
-          edtProfiles.Text := edtProfiles.Text + ';'+dmData.qProfiles.Fields[1].AsString
-        else
-          edtProfiles.Text := edtProfiles.Text + dmData.qProfiles.Fields[1].AsString
-      end
-    end
-  finally
-    Free
-  end
 end;
 
 procedure TfrmDOKStat.cbChoosingDokTypeChange(Sender: TObject);
@@ -218,7 +195,8 @@ end;
 procedure TfrmDOKStat.FormCreate(Sender: TObject);
 begin
   dmUtils.LoadWindowPos(self);
-  dmUtils.LoadFontSettings(self)
+  dmUtils.LoadFontSettings(self);
+  FProfiles := TProfileFilter.Create(self, cmbProfiles, @btnRefreshClick)
 end;
 
 procedure TfrmDOKStat.FormShow(Sender: TObject);
@@ -232,7 +210,7 @@ begin
   cmbMode.Items.Insert(1,'SSB+CW');
   cbChoosingDokType.ItemIndex := cqrini.ReadInteger('DOKStat','whichDOKs',0);
   cbHideEmpty.Checked := cqrini.ReadBool('DOKStat','hideEmpty',false);
-  edtProfiles.Text  := cqrini.ReadString('DOKStat','profiles'+IntToStr(ord(StatType)),'');
+  FProfiles.Load(cqrini.ReadString('DOKStat','profiles'+IntToStr(ord(StatType)),''));
   cmbMode.ItemIndex := cqrini.ReadInteger('DOKStat','mode'+IntToStr(ord(StatType)),0);
   w                 := cqrini.ReadInteger('DOKStat','width'+IntToStr(ord(StatType)),0);
   cmbCfmType.ItemIndex := cqrini.ReadInteger('DOKStat','LastStat',6);
@@ -295,9 +273,7 @@ end;
 
 procedure TfrmDOKStat.btnRefreshClick(Sender: TObject);
 var
-  tmp : String = '';
-  a   : TExplodeArray;
-  i   : Integer = 0;
+  tmp : String;
 begin
   CfmType := TStat(cmbCfmType.ItemIndex);
   case cmbMode.ItemIndex of
@@ -306,24 +282,11 @@ begin
    else
      gmode := ' (mode = '+QuotedStr(cmbMode.Text)+') '
   end;
-  if edtProfiles.Text <> '' then
-  begin
-    tmp := '';
-    SetLength(a,0);
-    if Pos(';',edtProfiles.Text) > 0 then
-    begin
-      a := dmUtils.Explode(';',edtProfiles.Text);
-      for i:=0 to Length(a)-1 do
-        tmp := tmp + ' (profile = '+a[i]+') OR';
-      tmp := '('+copy(tmp,1,Length(tmp)-2)+')'
-    end
-    else
-      tmp := ' (profile = '+edtProfiles.Text+') ';
-    if gmode = '' then
-      gmode := tmp
-    else
-      gmode := gmode + ' AND ' + tmp
-  end;
+  tmp := FProfiles.Condition;
+  if (gmode <> '') and (tmp <> '') then
+    gmode := gmode + ' AND ' + tmp
+  else
+    gmode := gmode + tmp;
   cqrini.WriteInteger('DOKStat','LastStat',cmbCfmType.ItemIndex);
   cqrini.WriteInteger('DOKStat','whichDOKs',cbChoosingDokType.ItemIndex);
   CfmType := TStat(cmbCfmType.ItemIndex);

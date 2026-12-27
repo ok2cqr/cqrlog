@@ -17,7 +17,7 @@ interface
 
 uses
   Classes, SysUtils, LResources, Forms, Controls, Graphics, Dialogs, inifiles,
-  ExtCtrls, Grids, Buttons, StdCtrls, db;
+  ExtCtrls, Grids, Buttons, StdCtrls, db, fSelectProfiles;
 
 type
   TStatType = (tsWAZ,tsITU,tsWAC,tsWAS);
@@ -43,12 +43,11 @@ type
     btnClose: TButton;
     btnHTMLExport: TButton;
     btnRefresh : TButton;
-    btnSelectProfile : TButton;
     btnShowSationList: TButton;
     cmbCfmType : TComboBox;
     cmbMode : TComboBox;
+    cmbProfiles : TComboBox;
     dlgSave: TSaveDialog;
-    edtProfiles : TEdit;
     grdStat: TStringGrid;
     grdSumStat: TStringGrid;
     Label1 : TLabel;
@@ -56,7 +55,6 @@ type
     Label3 : TLabel;
     Panel1: TPanel;
     Panel2 : TPanel;
-    procedure btnSelectProfileClick(Sender: TObject);
     procedure FormClose(Sender : TObject; var CloseAction : TCloseAction);
     procedure FormCloseQuery(Sender: TObject; var CanClose: boolean);
     procedure FormCreate(Sender: TObject);
@@ -65,6 +63,7 @@ type
     procedure btnRefreshClick(Sender: TObject);
     procedure btnShowSationListClick(Sender: TObject);
   private
+    FProfiles : TProfileFilter;
     gmode : String;
     aStates : Array [1..50] of String;
     procedure CreateWAZStat;
@@ -90,7 +89,7 @@ implementation
 {$R *.lfm}
 
 { TfrmWAZITUStat }
-uses dUtils,dData, fQTHProfiles, fShowStations, uMyIni, dSqlStat;
+uses dUtils,dData, fShowStations, uMyIni, dSqlStat;
 
 procedure TfrmWAZITUStat.ShowBandChar(band : String;y : Integer;bchar : Char);
 var
@@ -285,31 +284,9 @@ end;
 procedure TfrmWAZITUStat.FormCloseQuery(Sender: TObject; var CanClose: boolean);
 begin
   dmUtils.SaveForm(self);
-  cqrini.WriteString('WAZITUStat','profiles'+IntToStr(ord(StatType)),edtProfiles.Text);
+  cqrini.WriteString('WAZITUStat','profiles'+IntToStr(ord(StatType)),FProfiles.Text);
   cqrini.WriteInteger('WAZITUStat','mode'+IntToStr(ord(StatType)),cmbMode.ItemIndex);
   cqrini.WriteInteger('WAZITUStat','width'+IntToStr(ord(StatType)),grdStat.ColWidths[0])
-end;
-
-procedure TfrmWAZITUStat.btnSelectProfileClick(Sender: TObject);
-begin
-  with TfrmQTHProfiles.Create(self) do
-  try
-    SelectingProfiles;
-    ShowModal;
-    if ModalResult = mrOK then
-    begin
-      if edtProfiles.Text = '' then
-        edtProfiles.Text := dmData.qProfiles.Fields[1].AsString
-      else begin
-        if edtProfiles.Text[Length(edtProfiles.Text)] <> ';' then
-          edtProfiles.Text := edtProfiles.Text + ';'+dmData.qProfiles.Fields[1].AsString
-        else
-          edtProfiles.Text := edtProfiles.Text + dmData.qProfiles.Fields[1].AsString
-      end
-    end
-  finally
-    Free
-  end
 end;
 
 procedure TfrmWAZITUStat.FormClose(Sender : TObject;
@@ -321,7 +298,8 @@ end;
 procedure TfrmWAZITUStat.FormCreate(Sender: TObject);
 begin
   dmUtils.LoadWindowPos(self);
-  dmUtils.LoadFontSettings(self)
+  dmUtils.LoadFontSettings(self);
+  FProfiles := TProfileFilter.Create(self, cmbProfiles, @btnRefreshClick)
 end;
 
 procedure TfrmWAZITUStat.FormShow(Sender: TObject);
@@ -333,7 +311,7 @@ begin
   dmUtils.InsertModes(cmbMode);
   cmbMode.Items.Insert(0,'ALL');
   cmbMode.Items.Insert(1,'SSB+CW');
-  edtProfiles.Text  := cqrini.ReadString('WAZITUStat','profiles'+IntToStr(ord(StatType)),'');
+  FProfiles.Load(cqrini.ReadString('WAZITUStat','profiles'+IntToStr(ord(StatType)),''));
   cmbMode.ItemIndex := cqrini.ReadInteger('WAZITUStat','mode'+IntToStr(ord(StatType)),0);
   w                 := cqrini.ReadInteger('WAZITUStat','width'+IntToStr(ord(StatType)),0);
   cmbCfmType.ItemIndex := cqrini.ReadInteger('WAZITU','LastStat',6);
@@ -398,9 +376,7 @@ end;
 
 procedure TfrmWAZITUStat.btnRefreshClick(Sender: TObject);
 var
-  tmp : String = '';
-  a   : TExplodeArray;
-  i   : Integer = 0;
+  tmp : String;
 begin
   CfmType := TStat(cmbCfmType.ItemIndex);
   case cmbMode.ItemIndex of
@@ -409,24 +385,11 @@ begin
    else
      gmode := ' (mode = '+QuotedStr(cmbMode.Text)+') '
   end;
-  if edtProfiles.Text <> '' then
-  begin
-    tmp := '';
-    SetLength(a,0);
-    if Pos(';',edtProfiles.Text) > 0 then
-    begin
-      a := dmUtils.Explode(';',edtProfiles.Text);
-      for i:=0 to Length(a)-1 do
-        tmp := tmp + ' (profile = '+a[i]+') OR';
-      tmp := '('+copy(tmp,1,Length(tmp)-2)+')'
-    end
-    else
-      tmp := ' (profile = '+edtProfiles.Text+') ';
-    if gmode = '' then
-      gmode := tmp
-    else
-      gmode := gmode + ' AND ' + tmp
-  end;
+  tmp := FProfiles.Condition;
+  if (gmode <> '') and (tmp <> '') then
+    gmode := gmode + ' AND ' + tmp
+  else
+    gmode := gmode + tmp;
   cqrini.WriteInteger('WAZITU','LastStat',cmbCfmType.ItemIndex); ;
   CfmType := TStat(cmbCfmType.ItemIndex);
   case StatType of

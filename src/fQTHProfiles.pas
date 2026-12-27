@@ -27,7 +27,6 @@ type
     btnEdit: TButton;
     btnDelete: TButton;
     btnClose: TButton;
-    btnApply: TButton;
     btnHideShowProfile: TButton;
     dbgrdProfiles: TDBGrid;
     Panel1: TPanel;
@@ -46,7 +45,6 @@ type
     procedure LocateProfile(profile : String);
     { private declarations }
   public
-    procedure SelectingProfiles;
   end; 
 
 var
@@ -239,15 +237,6 @@ begin
     Free;
     RefreshGrid(ProfileName);
   end;
-end;
-
-procedure TfrmQTHProfiles.SelectingProfiles;
-begin
-  btnNew.Visible    := False;
-  btnEdit.Visible   := False;
-  btnDelete.Visible := False;
-  btnApply.Visible  := True;
-  btnClose.Caption  := 'Cancel'
 end;
 
 end.

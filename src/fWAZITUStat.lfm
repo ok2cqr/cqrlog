@@ -213,21 +213,15 @@ object frmWAZITUStat: TfrmWAZITUStat
       Caption = 'Profile:'
       ParentColor = False
     end
-    object edtProfiles: TEdit
+    object cmbProfiles: TComboBox
       Left = 264
       Height = 27
-      Top = 8
-      Width = 136
+      Top = 5
+      Width = 280
+      Constraints.MinWidth = 280
+      ItemHeight = 0
+      Style = csDropDownList
       TabOrder = 0
-    end
-    object btnSelectProfile: TButton
-      Left = 424
-      Height = 25
-      Top = 7
-      Width = 120
-      Caption = 'Select profile'
-      OnClick = btnSelectProfileClick
-      TabOrder = 1
     end
     object Label1: TLabel
       Left = 8

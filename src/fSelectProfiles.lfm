@@ -1,0 +1,102 @@
+object frmSelectProfiles: TfrmSelectProfiles
+  Left = 400
+  Height = 420
+  Top = 200
+  Width = 520
+  BorderIcons = [biSystemMenu]
+  Caption = 'Select QTH profiles'
+  ClientHeight = 420
+  ClientWidth = 520
+  Constraints.MinHeight = 250
+  Constraints.MinWidth = 400
+  OnClose = FormClose
+  OnCreate = FormCreate
+  OnShow = FormShow
+  Position = poOwnerFormCenter
+  LCLVersion = '4.6.0.0'
+  object lblInfo: TLabel
+    AnchorSideLeft.Control = Owner
+    AnchorSideTop.Control = Owner
+    Left = 12
+    Height = 16
+    Top = 12
+    Width = 330
+    BorderSpacing.Left = 12
+    BorderSpacing.Top = 12
+    Caption = 'Count QSOs made with these profiles (none = all QSOs):'
+    ParentColor = False
+  end
+  object lstProfiles: TCheckListBox
+    AnchorSideLeft.Control = Owner
+    AnchorSideTop.Control = lblInfo
+    AnchorSideTop.Side = asrBottom
+    AnchorSideRight.Control = Owner
+    AnchorSideRight.Side = asrBottom
+    AnchorSideBottom.Control = btnOK
+    Left = 12
+    Height = 333
+    Top = 36
+    Width = 496
+    Anchors = [akTop, akLeft, akRight, akBottom]
+    BorderSpacing.Left = 12
+    BorderSpacing.Top = 8
+    BorderSpacing.Right = 12
+    BorderSpacing.Bottom = 12
+    ItemHeight = 0
+    TabOrder = 0
+  end
+  object btnNone: TButton
+    AnchorSideLeft.Control = Owner
+    AnchorSideBottom.Control = Owner
+    AnchorSideBottom.Side = asrBottom
+    Left = 12
+    Height = 27
+    Top = 381
+    Width = 100
+    Anchors = [akLeft, akBottom]
+    AutoSize = True
+    BorderSpacing.Left = 12
+    BorderSpacing.Bottom = 12
+    Caption = 'Uncheck all'
+    Constraints.MinWidth = 100
+    OnClick = btnNoneClick
+    TabOrder = 1
+  end
+  object btnOK: TButton
+    AnchorSideRight.Control = btnCancel
+    AnchorSideBottom.Control = Owner
+    AnchorSideBottom.Side = asrBottom
+    Left = 324
+    Height = 27
+    Top = 381
+    Width = 86
+    Anchors = [akRight, akBottom]
+    AutoSize = True
+    BorderSpacing.Right = 12
+    BorderSpacing.Bottom = 12
+    Caption = 'OK'
+    Constraints.MinWidth = 86
+    Default = True
+    ModalResult = 1
+    TabOrder = 2
+  end
+  object btnCancel: TButton
+    AnchorSideRight.Control = Owner
+    AnchorSideRight.Side = asrBottom
+    AnchorSideBottom.Control = Owner
+    AnchorSideBottom.Side = asrBottom
+    Left = 422
+    Height = 27
+    Top = 381
+    Width = 86
+    Anchors = [akRight, akBottom]
+    AutoSize = True
+    BorderSpacing.Right = 12
+    BorderSpacing.Bottom = 12
+    Cancel = True
+    Caption = 'Cancel'
+    Constraints.MinWidth = 86
+    ModalResult = 2
+    TabOrder = 3
+  end
+end
