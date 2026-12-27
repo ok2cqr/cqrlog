@@ -5,7 +5,7 @@ The country file set for CQRLOG is distributed in a tar.gz archive with an
 unique name, ie. cqrlog-cty120812.tar.gz. The number (here 120812) denotes
 version number which is the same as the release date.
 
-Contents of the country file set (15 files):
+Contents of the country file set (16 files):
 
 AreaOK1RR.tbl (a file containing call areas, provinces, districts etc.)
 CallResolution.tbl (a file containing call exceptions)
@@ -23,12 +23,15 @@ prop_mode.tab (list of supported propagation modes)
 ContestName.tab (ADIF contest id to human readable name)
 us_states.tab (US states list)
 README (this file)
+ver.dat (date of this set, YYYY-MM-DD; CQRLOG compares it with the date
+     published online to decide whether to offer an update)
 
 Since version 0.4.0 (2008-06-21) CQRLOG has an auto update option which provides
 date/version country file check at the program startup. We recommend to enable
 this option (Preferences -> Program). If your CQRLOG tends to perform repetitive
-update on every startup, please check timestamp of this files in /ctyfiles
-directory:
+update on every startup, please check that ctyfiles/ver.dat holds the date of
+the set you have. Current CQRLOG goes by that file; versions up to 3.4.0 go by
+the timestamps of these files in the ctyfiles directory:
 
 CallResolution.tbl
 Country.tab
@@ -62,7 +65,7 @@ refetched from their live sources every time the archive is built:
   MASTER.SCP   https://www.supercheckpartial.com/downloads/MASTER.SCP
                (verbatim)
 
-Fetched 2026-12-14.
+Fetched 2026-12-27.
 
 Two differences from the original set you should know about:
 
