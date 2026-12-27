@@ -361,6 +361,7 @@ type
     function  IsHeDx(call:String; CqDir:String = ''):boolean;
     function  ModeToCqr(InMode,InSubmode:String;dbg:boolean=False):String;
 
+    function NativePath(const Path: string): string;
     function  PlatformKey(const Key : String) : String;
     function  IsCmdCtrl(Shift : TShiftState) : Boolean;
     function  PlatformSearchPath : String;
@@ -3004,6 +3005,23 @@ end;
 function TdmUtils.GetHomeDirectory: string;
 begin
   Result := GetUserDir;
+end;
+
+//Older versions saved the default backup folder on Windows as ...\database/\
+function TdmUtils.NativePath(const Path: string): string;
+{$IFDEF WINDOWS}
+var
+  i: integer;
+{$ENDIF}
+begin
+  Result := Path;
+  {$IFDEF WINDOWS}
+  Result := StringReplace(Result, '/', PathDelim, [rfReplaceAll]);
+  //the first two may be a network path, \\server\folder
+  for i := Length(Result) downto 3 do
+    if (Result[i] = PathDelim) and (Result[i - 1] = PathDelim) then
+      Delete(Result, i, 1)
+  {$ENDIF}
 end;
 
 function TdmUtils.PlatformKey(const Key: string): string;

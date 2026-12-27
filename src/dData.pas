@@ -842,10 +842,10 @@ function TdmData.FullBackupSettings : TFullBackupSettings;
 begin
   Result.Enabled  := cqrini.ReadBool('Backup', 'FullEnable',
                        (DbBackend = dbSQLite) and cqrini.ReadBool('Backup', 'Enable', False));
-  Result.Path     := cqrini.ReadString('Backup', dmUtils.PlatformKey('FullPath'),
-                       cqrini.ReadString('Backup', dmUtils.PlatformKey('Path'), fDataDir));
-  Result.Path1    := cqrini.ReadString('Backup', dmUtils.PlatformKey('FullPath1'),
-                       cqrini.ReadString('Backup', dmUtils.PlatformKey('Path1'), ''));
+  Result.Path     := dmUtils.NativePath(cqrini.ReadString('Backup', dmUtils.PlatformKey('FullPath'),
+                       cqrini.ReadString('Backup', dmUtils.PlatformKey('Path'), fDataDir)));
+  Result.Path1    := dmUtils.NativePath(cqrini.ReadString('Backup', dmUtils.PlatformKey('FullPath1'),
+                       cqrini.ReadString('Backup', dmUtils.PlatformKey('Path1'), '')));
   Result.LastOnly := cqrini.ReadBool('Backup', 'FullLast', cqrini.ReadInteger('Backup', 'BackupType', 0) > 0);
   Result.Compress := cqrini.ReadBool('Backup', 'FullCompress', cqrini.ReadBool('Backup', 'Compress', True))
 end;
@@ -2109,7 +2109,7 @@ begin
   fOrderBy := 'qsodate,time_on';
 
   fHomeDir    := GetAppConfigDir(False);
-  fDataDir    := fHomeDir+'database/';
+  fDataDir    := fHomeDir + 'database' + PathDelim;
   fUsrHomeDir := GetUserDir;
 
   PrepareDirectories;

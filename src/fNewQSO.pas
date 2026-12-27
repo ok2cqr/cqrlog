@@ -7787,8 +7787,8 @@ procedure TfrmNewQSO.CreateAutoBackup();
 var
   call, path1, path2 : String;
 begin
-  path1 := cqrini.ReadString('Backup', dmUtils.PlatformKey('Path'), dmData.DataDir);
-  path2 := cqrini.ReadString('Backup', dmUtils.PlatformKey('Path1'), '');
+  path1 := dmUtils.NativePath(cqrini.ReadString('Backup', dmUtils.PlatformKey('Path'), dmData.DataDir));
+  path2 := dmUtils.NativePath(cqrini.ReadString('Backup', dmUtils.PlatformKey('Path1'), ''));
   call  := StringReplace(cqrini.ReadString('Station', 'Call', ''), '/', '_', [rfReplaceAll, rfIgnoreCase]);
   if not DirectoryExists(path1) then
     exit;

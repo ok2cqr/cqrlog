@@ -1575,6 +1575,10 @@ begin
   cqrini.WriteString('n1mm','port',edtADIFPort.Text);
   cqrini.WriteString('n1mm','ip',edtADIFIp.Text);
 
+  edtBackupPath.Text      := dmUtils.NativePath(edtBackupPath.Text);
+  edtBackupPath1.Text     := dmUtils.NativePath(edtBackupPath1.Text);
+  edtFullBackupPath.Text  := dmUtils.NativePath(edtFullBackupPath.Text);
+  edtFullBackupPath1.Text := dmUtils.NativePath(edtFullBackupPath1.Text);
   if edtBackupPath.Text <> '' then
     if edtBackupPath.Text[Length(edtBackupPath.Text)] <> PathDelim then
       edtBackupPath.Text := edtBackupPath.Text + PathDelim;
@@ -3450,8 +3454,8 @@ begin
 
   chkEnableBackup.Checked := cqrini.ReadBool('Backup', 'Enable', False);
   chkCompressBackup.Checked := cqrini.ReadBool('Backup', 'Compress', True);
-  edtBackupPath.Text := cqrini.ReadString('Backup', dmUtils.PlatformKey('Path'), dmData.DataDir);
-  edtBackupPath1.Text := cqrini.ReadString('Backup', dmUtils.PlatformKey('Path1'), '');
+  edtBackupPath.Text := dmUtils.NativePath(cqrini.ReadString('Backup', dmUtils.PlatformKey('Path'), dmData.DataDir));
+  edtBackupPath1.Text := dmUtils.NativePath(cqrini.ReadString('Backup', dmUtils.PlatformKey('Path1'), ''));
   rgBackupType.ItemIndex := cqrini.ReadInteger('Backup', 'BackupType', 0);
   chkAskBackup.Checked := cqrini.ReadBool('Backup','AskFirst',False);
   FullBackup := dmData.FullBackupSettings;
