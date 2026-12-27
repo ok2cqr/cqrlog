@@ -6675,8 +6675,8 @@ begin
         //lower case as the fields in the database: the title shows this name
         //until the query is opened, then the name of the field
         dbgrdQSOBefore.Columns.Add;
-        dbgrdQSOBefore.Columns[dbgrdQSOBefore.Columns.Count-1].FieldName   := aColumns[i].FieldName;
-        dbgrdQSOBefore.Columns[dbgrdQSOBefore.Columns.Count-1].DisplayName := aColumns[i].FieldName;
+        dbgrdQSOBefore.Columns[dbgrdQSOBefore.Columns.Count-1].FieldName   := LowerCase(aColumns[i].FieldName);
+        dbgrdQSOBefore.Columns[dbgrdQSOBefore.Columns.Count-1].DisplayName := LowerCase(aColumns[i].FieldName);
         dbgrdQSOBefore.Columns[dbgrdQSOBefore.Columns.Count-1].Width       := 60
       end
     end;

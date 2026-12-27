@@ -550,7 +550,8 @@ begin
           Grid.Columns.Clear;
           for y := 0 to l.Count - 1 do
           begin
-            Ident := l[y];
+            //New QSO used to save some names in upper case
+            Ident := LowerCase(l[y]);
             //every key names a field; an empty or damaged one is a column that
             //was saved by mistake (fNewQSO.ShowFields once read past its column
             //list) and would come back as a nameless column on every start.
