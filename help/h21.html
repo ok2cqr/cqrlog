@@ -10,10 +10,7 @@
         <td valign="top"><img src="img/exc.png"></td>
         <td bgcolor=ffffcc valign="top" align="justify"><strong>
             <font color="red">WARNING!</font></strong>
-            Backup your data often! BACKUP your log directory at the end of EVERY session!
-            All that you need to backup and store in a safe place is the log database directory
-            located in the ~/.config/cqrlog/database folder, or you can enable the autobackup function
-            in Preferences. This autobackup function creates an ADIF file with a backup of your log.
+            Back up your log regularly, see <a href="backup.html"><strong>Backup and restore</strong></a>.
         </td>
     </tr>
     </tbody>
@@ -26,7 +23,7 @@
     </tbody>
 </table>
 <br>
-<div style="text-align: left;"><strong>CQRLOG for LINUX by OK2CQR &amp; OK1RR</strong></div>
+<div style="text-align: left;"><strong>CQRLOG by OK2CQR &amp; OK1RR</strong></div>
 <p align=center><img src=img/line.png></p>
 <a name="ah19"><h2><strong>DX Cluster Operation</strong></h2></a>
 <img src="img/h4.png" border="0"><br><br>
@@ -206,28 +203,33 @@ So any time you like you can make it larger and chat lines are there to check.</
 		otherwise a new window opens. So you can have one map following the radio and others fixed to bands you
 		keep an eye on. The open entries are marked in the menu.
 		<ul>
-		    <li><b>Span</b> combo (or the mouse wheel over the map) sets how much of the band is visible;
-		    drag the map up and down to look elsewhere on the band, the view follows the radio again once the
-		    radio leaves the visible slice.</li>
-		    <li><b>Click</b> a spot to QSY and load the call into New QSO, as with the text band map.
-		    Hover for the frequency and mode in the status bar.</li>
+		    <li><b>Span</b> combo (or the mouse wheel over the map) sets how much of the band is visible, 2 to 600 kHz.
+		    Drag the map up and down to look elsewhere on the band; it follows the radio again once the
+		    radio leaves the visible slice or you change the band.</li>
+		    <li><b>Double click</b> a spot to QSY and load the call into New QSO, as with the text band map.
+		    Press the mouse button on a spot to see its details in the status bar.</li>
+		    <li>When there is no radio, the <b>Auto</b> window follows the frequency typed into New QSO.</li>
+		    <li>Spots almost on the same frequency are moved down so that they do not overlap, the line still
+		    points at the real frequency. The number of spots which do not fit is in the bottom right corner.</li>
+		    <li><b>My CQ frequency</b> is a dashed line, so you can find your run frequency again after chasing a spot.
+		    Double click on it tunes the radio back and does not touch the New QSO fields.</li>
 		    <li><b>M</b> menu: mark, return to and forget <b>my CQ frequency</b>; <b>Band</b> - switch this window
 		    to Auto or to another enabled band (the window keeps its own settings per band); <b>Open another band map</b>;
 		    <b>Filter settings...</b>; <b>Remove all spots</b>; Help.</li>
 		    <li><b>Filter settings</b> of a window: exactly one rule for worked stations - the global band map
 		    filter shared with the text band map, a rule of its own ("hide stations worked in the last N hours" or
 		    "worked after a moment"), or no hiding - plus LoTW/eQSL users only and the mode the radio is on. The
-		    rule in force is always readable in the status bar. It applies the same way to RBN, DX cluster and
+		    rule in force is always readable in the status bar and the button shows <b>M*</b> when a filter is on. It applies the same way to RBN, DX cluster and
 		    manual spots. The answers come from your log through a shared cache, so several windows do not
 		    multiply the queries.</li>
 		</ul>
 		All graphical band maps read the same spots, kept for the "Delete after" time of the Preferences/Bandmap page
 		whether or not any band map window is open. Opening a fixed band map, switching a window to another band or
 		changing its filter shows the spots still valid at once, without waiting for new ones. On exit the spots are
-		saved (~/.config/cqrlog/spots-&lt;log database&gt;.snapshot, one per log) and every window open at that moment is reopened at the next start,
+		saved (one file per log in the <a href="backup.html#where">data folder</a>) and every window open at that moment is reopened at the next start,
 		with its band, filter, size and position, and with the spots that are still valid - their age and colour
 		continue from the real time of arrival. A window you closed by hand is not reopened. The text band map keeps
-		its own bandmap.csv and is not affected.
+		its own bandmap.csv and is not affected. Only the text band map can send spots to xplanet.
 		<br><br>With <b>Show club membership after the callsign</b> in Preferences/Bandmap the clubs the heard station
 		belongs to are shown after its call, see <a href="h1.html#bh1">Bandmap</a>.
     </td>
@@ -260,7 +262,7 @@ So any time you like you can make it larger and chat lines are there to check.</
                 screen in the usual way (like logging). Then press <strong>Ctrl-A</strong> and the entry
                 will be added to the band map. Your own entries are marked with an asterisk (here MD0CCE).
                 You can return to the frequency anytime, the call will jump into its box in the same way
-                as if clicked from the DX Cluster window. Click on any entry, you are on, prepared for
+                as if clicked from the DX Cluster window. Double click on any entry, you are on, prepared for
                 QSO logging.<br><br>
                 If the entry becomes older than the set time, it is displayed in a lighter color. Very old
                 entries will disappear, also if you log the station, the corresponding entry disappears
@@ -270,61 +272,6 @@ So any time you like you can make it larger and chat lines are there to check.</
                 <br><br>When band map form is active new spots are not added. This helps to locate needed
                 line from all spot lines. Form name changes to <b>BM PAUSED!</b> to remind that nothing will be
                  added until focus is moved to any other form by a mouse click.
-                <br><br><b>Band map (graphical)</b> is a second, separate band map window, opened from the
-                <b>Window</b> menu. Instead of a list of lines it draws a vertical frequency ruler and puts
-                every spot at its real place on it, so the distance on the screen is the distance on the band
-                and you can see at a glance where there is a free spot to call CQ. A cursor marks where the
-                radio is tuned and the ruler follows it while you tune; it only jumps when the radio leaves
-                the middle of the visible range, so slow tuning does not make the window move.
-                <b>When there is no radio</b> (switched off, not connected, or no rig set up at all) the
-                window follows the frequency typed into the <b>frequency field of the New QSO window</b>
-                instead, so you can still change band by hand. This does not need the
-                'Use NewQSO freq/mode' option in Preferences - that one only affects the classic band map.
-                <ul>
-                    <li>The visible range (2 kHz up to 600 kHz) is set with the combo box or the
-                        <b>mouse wheel over the map</b>. The wide steps are meant for bands
-                        a 200 kHz view cannot cover - 20 m is 350 kHz wide and 2 m is 2 MHz.</li>
-                    <li><b>Drag the map up or down with the mouse</b> to look at another part of the band -
-                        useful when you are zoomed in. While you drag, the window stops following the radio,
-                        so tuning does not pull it back under your hands. It starts following again as soon
-                        as the radio tunes out of the visible slice, when you change band, or when you close
-                        and reopen the window. A short click never counts as a drag, so double clicking a
-                        spot still works as usual.</li>
-                    <li>The view never reaches more than 5 kHz past a band edge - there is nothing to show
-                        out there. Near the edge of a band the window slides instead of centering on the
-                        radio, and the part outside the band is shaded. If the whole band is narrower than
-                        the selected range (30 m, for example), the band is simply centered.</li>
-                    <li><b>M</b> opens a menu holding everything except zoom, so the toolbar stays out of the
-                        way: the <b>CQ frequency</b> items, <b>Filter settings</b>, <b>Remove all spots</b>
-                        and <b>Help</b>. Items that make no sense at the moment are greyed out.</li>
-                    <li>The <b>CQ frequency</b> items in that menu: 'Mark this as my CQ frequency' draws a
-                        dashed line at the frequency the radio is on, so you can find your run frequency
-                        again after chasing a spot; 'Go back to my CQ frequency' tunes the radio there
-                        without touching the New QSO fields (double clicking the dashed line does the same);
-                        'Forget my CQ frequency' removes the line. If the marker is outside the visible
-                        range, an arrow shows which way to tune back.</li>
-                    <li>Double click on a spot puts the call into the New QSO window and tunes the radio to it,
-                        the same as in the classic band map. Double click on the CQ line only tunes the radio
-                        back, it does not touch the New QSO fields.</li>
-                    <li>When more spots are almost on the same frequency, the calls are moved down so they do
-                        not overlap; the line still points at the real frequency. If some do not fit, the
-                        number of hidden spots is shown in the bottom right corner.</li>
-                    <li><b>Filter settings</b> in the M menu opens the same filter window as the classic band
-                        map, and both windows use the same settings - so 'not worked since', 'only LoTW',
-                        'only eQSL' and 'show active band' work in both the same way, as does 'show active
-                        mode' from <b>Preferences/Bandmap</b>. Changing the filter in one window therefore
-                        changes it in the other too. The M button caption shows a star (<b>M*</b>) whenever
-                        any filter is switched on, so spots missing from the map are never a surprise. The
-                        'reverse order' and the frequency/call column widths have no meaning here and are
-                        ignored.</li>
-                </ul>
-                Just like in the classic band map the filters are applied when a spot arrives, so switching a
-                filter on does not remove spots that are already displayed - they disappear when they age out.
-                <br><br>
-                Both band maps can be open at the same time and each of them collects spots on its own -
-                closing one does not affect the other. The graphical band map does <b>not</b> do xplanet
-                export or saving spots to disk; use the classic band map when you need those. Aging times and
-                the font are shared with the classic band map and are set in <b>Preferences/Bandmap</b>.
                 </div>
         </td>
     </tr>
@@ -361,8 +308,8 @@ So any time you like you can make it larger and chat lines are there to check.</
             </img>
             <td valign="top">
             <div align="justify"><br><br>
-                There is a simple window providing propagation indices as provided by the NOAA Space
-                Weather Center. CQRLOG does not include a propagation forecast module but keen users
+                There is a simple window providing propagation indices from the address set in
+                <a href="h1.html#ch9">Preferences -> Propagation</a>, by default hamqsl.com. CQRLOG does not include a propagation forecast module but keen users
                 can estimate many parameters just from the supplied data.
             </div>
         </td>
@@ -399,7 +346,7 @@ So any time you like you can make it larger and chat lines are there to check.</
             with antenna details etc). Assuming that external viewers for the text, PDF, image
             (jpg, png, gif) and HTML files are <a href="h1.html#ch4">set up properly</a>, all these
             files can be displayed.<br><br>
-            The main program tree contains the <strong>call_data</strong> subfolder where any callsign
+            The <a href="backup.html#where">data folder</a> contains the <strong>call_data</strong> subfolder where any callsign
             can have its own subfolder containing the files related to the call sign. The subfolder
             for a call sign must be created manually. If this subfolder exists, a special icon "Call
             has an attachment" appears at the bottom right corner of the <em>Comment to callsign</em>

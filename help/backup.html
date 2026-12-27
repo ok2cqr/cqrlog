@@ -1,0 +1,78 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd">
+<html lang="en-us">
+<head>
+    <meta http-equiv="Content-Type" content="text/html;charset=utf-8">
+    <title>CQRLOG - Backup and restore</title></head>
+<body>
+<table style="text-align: left; width: 100%;" border="0" cellpadding="2" cellspacing="2">
+    <tbody>
+    <tr>
+        <td align="center" width="33%">[<a href="index.html" target="_top">Menu</a>]</td>
+    </tr>
+    </tbody>
+</table>
+<br>
+<div style="text-align: left;"><strong>CQRLOG by OK2CQR &amp; OK1RR</strong></div>
+<p align="center"><img src="img/line.png"></p>
+<h2>Backup and restore</h2>
+<p>Keep a copy of your log on another disk, a USB stick or a server. A copy on the same disk does not help when
+the disk dies.</p>
+
+<h3><a name="where">Where CQRLOG keeps its data</a></h3>
+<p>Logs, settings and downloaded tables are in one folder, called the <strong>data folder</strong> in this help.
+The menu <em>Help -> Open data folder</em> opens it.</p>
+<table border="1" cellpadding="4" cellspacing="0">
+    <tr><td>Linux, macOS</td><td>~/.config/cqrlog</td></tr>
+    <tr><td>Windows</td><td>%LOCALAPPDATA%\cqrlog</td></tr>
+    <tr><td>Flatpak</td><td>~/.var/app/com.cqrlog.cqrlog/config/cqrlog</td></tr>
+    <tr><td>Snap</td><td>~/snap/cqrlog/current/.config/cqrlog</td></tr>
+</table>
+<p>Other pages of this help write ~/.config/cqrlog; use the folder of your system instead.</p>
+<ul>
+    <li><strong>SQLite logs</strong>: each log is one file, <em>logs/&lt;log name&gt;.cqrlog</em>.</li>
+    <li><strong>MySQL in your Linux user folder</strong>: the <em>database</em> folder.</li>
+    <li><strong>Logs on a MySQL/MariaDB server</strong> are on the server, not in the data folder.</li>
+</ul>
+
+<h3><a name="full">Complete log backup</a></h3>
+<p>One file with the whole log: QSOs, notes, QTH profiles, club lists, settings and everything else.
+It works for SQLite and MySQL logs.</p>
+<ul>
+    <li><strong>At exit</strong>: check <em>Save a complete copy of the log after program ends</em> in
+        <a href="h1.html#ch3">Preferences -> Exit &amp; Auto backup</a> and choose one or two folders.
+        <em>Keep only the last backup</em> writes one file again and again, otherwise every backup has the date and
+        time in its name.</li>
+    <li><strong>At any time</strong>: <em>File -> Open or create new log</em>, select the log, then <em>Utils -> Backup log</em>.</li>
+</ul>
+<p>The file is called <em>.cqrlog</em>, or <em>.cqrlog.gz</em> when it is compressed.
+<strong>It contains your settings including passwords in plain text</strong>, do not give it to anybody.</p>
+
+<h3><a name="restore">Restoring a log</a></h3>
+<ol>
+    <li><em>File -> Open or create new log</em>, then <em>Utils -> Restore log from backup</em>.</li>
+    <li>Choose the backup file. CQRLOG checks it and shows the number of QSOs and the date of the last one.</li>
+    <li>Enter a name for the log and click <em>Restore</em>.</li>
+</ol>
+<p>The backup is always restored into a <strong>new log</strong>, no existing log is overwritten. A backup of a MySQL
+log can be restored as an SQLite log and the other way round. A backup made by a newer version of CQRLOG
+needs that version, so update CQRLOG first.</p>
+
+<h3><a name="adif">ADIF backup</a></h3>
+<p>The <em>Enable autobackup after program ends</em> option in the same Preferences page exports the log to an
+<strong>ADIF</strong> file. Any other logging program can read it, but it does not contain everything, for example
+your settings. Use it together with the complete backup, not instead of it.</p>
+
+<h3>Copying the data folder</h3>
+<p>You can also copy the whole data folder. Close CQRLOG first, a copy made while it runs may be damaged.
+Logs on a MySQL server are not in it.</p>
+<p align="center"><img src="img/line.png"></p>
+<table style="text-align: left; width: 100%;" border="0" cellpadding="2" cellspacing="2">
+    <tbody>
+    <tr>
+        <td align="center" width="33%">[<a href="index.html" target="_top">Menu</a>]</td>
+    </tr>
+    </tbody>
+</table>
+<br>
+</body>
+</html>

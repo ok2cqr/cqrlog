@@ -8,15 +8,15 @@
     <META HTTP-EQUIV="Pragma" CONTENT="no-cache">
     <title>CQRLOG - Help Index</title></head>
 <body>
-<strong><h1>CQRLOG for LINUX (version 2.5.0)</h1></strong>
+<strong><h1>CQRLOG</h1></strong>
 by<br><br>
 <i>Petr Hlozek, OK2CQR
-    [<a href="http://www.ok2cqr.com">http://www.ok2cqr.com</a>]</i>
+    [<a href="https://www.ok2cqr.com">https://www.ok2cqr.com</a>]</i>
 <br>
 and
 <br>
 <i>Martin Kratoska, OK1RR
-    [<a href="http://www.ok1rr.com">http://www.ok1rr.com</a>]</i>
+    [<a href="https://www.ok1rr.com">https://www.ok1rr.com</a>]</i>
 <br><br>
 <strong><h3>If you are impatient:</h3></strong>
 <div align="justify">
@@ -25,11 +25,11 @@ and
     </div>     
 <strong><h3>Description:</h3></strong>
 <div align="justify">
-    <div>CQRLOG is an advanced ham radio logging application based
-        on a MySQL database. It provides radio interfacing utilizing the hamlib libraries
-        (currently support for 140+ radio types and models), DX cluster
-        connection, band map, QRZ.com/HamQTH.com callbook (XML access),
-        ClubLog and Logbook of the World support, IOTA support, a
+    <div>CQRLOG is an advanced ham radio logging application for Linux, macOS and Windows.
+        Logs are kept in SQLite files or in a MySQL/MariaDB database. It provides radio interfacing utilizing the hamlib libraries
+        (hundreds of radio models), DX cluster
+        connection, band map, HamQTH.com, QRZ.com and QRZCQ.com callbook (XML access),
+        HamQTH, ClubLog, HRDLog, eQSL and Logbook of the World support, RBN, IOTA support, a
         grayliner, propagation indicator, xplanet support (maps in azimuthal projection centered in
         your QTH), OK1RR free QSL manager database etc.
         <br> <br>CQRLOG is intended mainly for seriously HF DX minded operators
@@ -70,68 +70,26 @@ and
     own proprietary protocol, implemented in some of their product family.
     Therefore, each rig family will require a <i>hamlib</i> backend to set
     the VFO frequency, change mode and passband width, get current signal
-    strength, etc. The actual list of supported radios can be found <a href="https://sourceforge.net/p/hamlib/wiki/Supported%20Radios/"><strong>on Hamlib website</strong></a>.
+    strength, etc. The actual list of supported radios is described <a href="h6.html"><strong>here</strong></a>.
     <br><br> <strong><h3>Installation:</h3></strong>
-    Ubuntu users can use a repository on <a href="https://launchpad.net/~ok2cqr/+archive/ubuntu/ppa">Launchpad</a>. To add the repo, open a terminal and copy&amp;paste<br><br>
-    <code>
-        sudo add-apt-repository ppa:ok2cqr/ppa<br>
-        sudo apt-get update<br>
-        sudo apt-get install cqrlog <br>
-    </code><br>
-    Only Ubuntu 14.04 and Ubuntu 16.04 are officially supported but there are also builds for other
-    versions of Ubuntu on <a href="https://launchpad.net/~ok2cqr/+archive/ubuntu/ppa">Launchpad</a>.
-    <br><br>
-    Debian users can simply install using the package manager<br><br>
-    <code>
-        sudo apt-get install cqrlog <br>
-    </code><br><br>
-    For other distributions, you can use binaries located at
-    <a href="https://cqrlog.ok2cqr.com/#download">https://cqrlog.ok2cqr.com/#download</a>.
-    Some of them, like Fedora and Arch, have their own repositories for CQRLOG - Fedora: <a
-        href="https://apps.fedoraproject.org/packages/cqrlog">https://apps.fedoraproject.org/packages/cqrlog</a>
-    ArchLinux <a href="https://aur.archlinux.org/packages/cqrlog/">https://aur.archlinux.org/packages/cqrlog/</a><br>
-    If upgrading, no important file will be overwritten. Anyway, <strong>backup your log</strong> before you begin any
-    upgrade!
-    <br><br><strong><h3>Dependencies:</h3></strong>
-    <ul>
-        <li><strong>HamLib</strong> - must be installed even if you don't want radio control. The sources are available
-            at <a href="http://hamlib.sourceforge.net/"><strong>http://hamlib.sourceforge.net/</strong></a>, however
-            precompiled packages are available for almost all major Linux distributions.
-        </li>
-        <li><strong>MariaDB mysql server and client</strong> - The MariaDB client must be installed,
-            without this the program will not work at all. A MariaDB server must be reachable,
-            either on the local machine or via a network.
-        </li>
-        <li><strong>libssl-devel</strong> needed if you want to use LoTW and/or online log upload
-    </ul>
+    Packages for all supported systems and the instructions for installing them are on the
+    download page <a href="https://cqrlog.ok2cqr.com/#download" target="_blank">https://cqrlog.ok2cqr.com/#download</a>.
+    <br><br>Installing a new version does not change your logs, but <a href="backup.html"><strong>back them up</strong></a>
+    before any upgrade. See also <a href="h3.html#ah29">Program version update</a>.
 </div>
 
 <strong><h3>Third Party Programs</h3></strong>
+All of them are optional:
 <ul>
-    <li><strong>Hamlib</strong> - <strong><font color="#FF0000">NEEDED</font></strong>,
-        without this CQRLOG will not work!
-    </li>
-    <li><strong>Trusted QSL</strong> - for LoTW operations. Ubuntu and Debian have this package in their repositories.</li>
-    <li><strong>xplanet</strong> - for DX Cluster spot visualization on the azimuthal map.</li>
-    <li><strong>cwdaemon</strong> - for CW operation, only if you choose parallel or serial port keying without Winkey.
-    </li>
-    <table border="0" cellpadding="5" cellspacing="2" width="100%">
-        <tbody>
-        <tr>
-            <td valign="top">
-                <img src="img/exc.png"></td>
-            <td bgcolor=ffffcc valign="top" align="justify"><strong><font color="red">WARNING!</font></strong>
-                cwdaemon use may result in <strong>sloppy CW at speeds above 30 WPM</strong>.
-                Use Winkey (by K1EL) if possible or your <strong>kernel must be modified to minimalize the
-                    latency</strong>. Tickless, high resolution timer and 1000 Hz sampling rate must be used.
-                Recommended for very experienced linux users only!
-            </td>
-        </tr>
-        </tbody>
-    </table>
-    <li><strong>fldigi</strong> for RTTY and Digital Modes. Install the package from your
-        distribution or download from the W1HKJ site <a href=http://www.w1hkj.com/Fldigi.html><strong>http://www.w1hkj.com/Fldigi.html</strong></a>
-    </li>
+    <li><strong>Hamlib</strong> (rigctld, rotctld) - control of the radio and the rotator. It is installed together with CQRLOG.</li>
+    <li><strong>MySQL or MariaDB server</strong> - only if you do not want to keep the logs in SQLite files,
+        see <a href="firsttime.html">Running first time</a>.</li>
+    <li><strong><a href="https://www.arrl.org/tqsl-download" target="_blank">Trusted QSL</a></strong> - signing logs for LoTW.</li>
+    <li><strong><a href="https://xplanet.sourceforge.net/" target="_blank">xplanet</a></strong> - DX Cluster spots on the azimuthal map.</li>
+    <li><strong><a href="https://www.w1hkj.org/" target="_blank">fldigi</a></strong> - RTTY and other digital modes.</li>
+    <li><strong><a href="https://wsjt.sourceforge.io/wsjtx.html" target="_blank">WSJT-X</a></strong> - FT8 and other weak signal modes.</li>
+    <li><strong>cwdaemon</strong> - CW keying through a serial or parallel port, Linux only. A
+        <a href="wkusb.html">WinKeyer</a> is a better choice.</li>
 </ul>
 
 <p align="center"><img src="img/line.png"></p>
@@ -139,7 +97,7 @@ and
     <tbody>
     <tr>
         <td align="left" width="33%">&nbsp;</td>
-        <td align="center" width="33%">[<a href="#aa">Menu</a>]</td>
+        <td align="center" width="33%">[<a href="index.html" target="_top">Menu</a>]</td>
         <td align="right" width="33%"><a href="h1.html">Next </a>&gt;</td>
     </tr>
     </tbody>

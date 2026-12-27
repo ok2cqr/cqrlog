@@ -10,10 +10,7 @@
         <td valign="top"><img src="img/exc.png"></td>
         <td bgcolor=ffffcc valign="top" align="justify"><strong>
             <font color="red">WARNING!</font></strong>
-            Backup your data often! BACKUP your log directory at the end of EVERY session!
-            All that you need to backup and store in a safe place is the log database directory
-            located in the ~/.config/cqrlog/database folder, or you can enable the autobackup function
-            in Preferences. This autobackup function creates an ADIF file with a backup of your log.
+            Back up your log regularly, see <a href="backup.html"><strong>Backup and restore</strong></a>.
         </td>
     </tr>
     </tbody>
@@ -26,9 +23,11 @@
     </tbody>
 </table>
 <br>
-<div align="left"><strong>CQRLOG for LINUX by OK2CQR &amp; OK1RR</strong></div>
+<div align="left"><strong>CQRLOG by OK2CQR &amp; OK1RR</strong></div>
 <p align=center><img src=img/line.png></p>
 <a name="ah16"><h2><strong>Keys and shortcuts</strong></h2></a>
+<strong>macOS:</strong> use &#8984; instead of Ctrl, except Ctrl-H and Ctrl-M, which stay the same.
+Preferences are also at &#8984;, (comma).<br><br>
 <strong>When "New QSO" window is active:</strong><br><br>
 <table>
     <tr>
@@ -45,6 +44,10 @@
         <td width="65%">Empty all fields and prepare program for a new QSO</td>
     </tr>
     <tr>
+        <td width="35%">F1...F10</td>
+        <td width="65%">CW messages, or <a href="h28.html">voice messages</a> when the mode is phone</td>
+    </tr>
+    <tr>
         <td width="35%">PgUp</td>
         <td width="65%">CW Speed +2 WPM (QRQ)</td>
     </tr>
@@ -54,7 +57,15 @@
     </tr>
     <tr>
         <td width="35%">F11 (macOS: &#8984;L)</td>
-        <td width="65%">QRZ/HamQTH Callbook (call in the field)</td>
+        <td width="65%">Callbook (call in the field)</td>
+    </tr>
+    <tr>
+        <td width="35%">F12</td>
+        <td width="65%"><a href="h26.html#mk2">CW type</a></td>
+    </tr>
+    <tr>
+        <td width="35%">Ctrl-F8</td>
+        <td width="65%">Clear the call</td>
     </tr>
     <tr>
      <td> </td>
@@ -126,16 +137,12 @@
         <td width="65%">Change ref. call</td>
     </tr>
     <tr>
-        <td width="35%">Ctrl-S</td>
-        <td width="65%">Save DXCluster StartConnectionCommand</td>
-    </tr>
-        <tr>
-        <td width="35%">Ctrl-W or ` (back single quote) </td>
-        <td width="65%">Send a spot to the DX Cluster</td>
+        <td width="35%">Ctrl-T</td>
+        <td width="65%">Tune</td>
     </tr>
     <tr>
-        <td width="35%">Ctrl-Z</td>
-        <td width="65%">Scroll back DXCluster commands (5 stored)</td>
+        <td width="35%">Ctrl-W or ` (back single quote) </td>
+        <td width="65%">Send a spot to the DX Cluster</td>
     </tr>
     <tr>
      <td> </td>
@@ -146,7 +153,7 @@
     </tr>
     <tr>
         <td width="35%">ALT-B</td>
-        <td width="65%"><a href="h30.html#m3">Memory down</a></td>
+        <td width="65%"><a href="h30.html#m3">Memory up</a></td>
     </tr>
 
     <tr>
@@ -167,7 +174,7 @@
     </tr>
     <tr>
         <td width="35%">ALT-V</td>
-        <td width="65%"><a href="h30.html#m3">Memory up<a></td>
+        <td width="65%"><a href="h30.html#m3">Memory down</a></td>
     </tr>
     <tr>
         <td width="35%">ALT-W</td>
@@ -208,7 +215,7 @@
     </tr>
     <tr>
         <td width="35%">F6</td>
-        <td width="65%">QRZ/HamQTH Callbook search</td>
+        <td width="65%">Callbook search</td>
     </tr>
     <tr>
         <td width="35%">F7</td>
@@ -243,7 +250,11 @@
     
     <tr>
         <td width="35%">Ctrl-D</td>
-        <td width="65%">DXCC statistics <font color="blue"><strong>**</strong></font></td>
+        <td width="65%">DXCC statistics</td>
+    </tr>
+    <tr>
+        <td width="35%">Ctrl-E</td>
+        <td width="65%">ADIF export</td>
     </tr>
     <tr>
         <td width="35%">Ctrl-F</td>
@@ -252,6 +263,14 @@
     <tr>
         <td width="35%">Ctrl-H</td>
         <td width="65%">Show help</td>
+    </tr>
+    <tr>
+        <td width="35%">Ctrl-I</td>
+        <td width="65%">ADIF import</td>
+    </tr>
+    <tr>
+        <td width="35%">Ctrl-N</td>
+        <td width="65%">QSL: do not send</td>
     </tr>
     <tr>
         <td width="35%">Ctrl-P</td>
@@ -264,6 +283,18 @@
     <tr>
         <td width="35%">Ctrl-R</td>
         <td width="65%">QSL received</td>
+    </tr>
+    <tr>
+        <td width="35%">Ctrl-S</td>
+        <td width="65%">QSL sent via bureau</td>
+    </tr>
+    <tr>
+        <td width="35%">Ctrl-W</td>
+        <td width="65%">QSL will be sent via bureau (SB)</td>
+    </tr>
+    <tr>
+        <td width="35%">ESC</td>
+        <td width="65%">Return to New QSO</td>
     </tr>
     </tbody>
 </table>
@@ -293,6 +324,24 @@
     </tbody>
 </table>
 <p align=center><img src=img/line.png></p>
+<strong>When "DX Cluster" window is active:</strong><br><br>
+<table width="100%" border="0" cellpadding="2" cellspacing="2">
+    <tbody>
+    <tr>
+        <td width="35%">Shift-F1...Shift-F10</td>
+        <td width="65%">Send the cluster command of the button</td>
+    </tr>
+    <tr>
+        <td width="35%">Ctrl-S</td>
+        <td width="65%">Save the command as the start command of the connection</td>
+    </tr>
+    <tr>
+        <td width="35%">Ctrl-Z</td>
+        <td width="65%">Scroll back the sent commands (5 stored)</td>
+    </tr>
+    </tbody>
+</table>
+<p align=center><img src=img/line.png></p>
 <strong>When "Contest" window is active:</strong><br><br>
 <table>
     <tr>
@@ -315,7 +364,7 @@
     </tr>
     <tr>
         <td width="35%">Shift+F1<br></td>
-        <td width="65%">Starts/stops  Memory1 (CW or phone) repeat timer when S&amp;P is enabled<br>Writing to call column or 1xESC stops repeat sending (in case of CW memory)</td>
+        <td width="65%">Starts/stops  Memory1 (CW or phone) repeat timer when S&amp;P is not checked<br>Writing to call column or 1xESC stops repeat sending (in case of CW memory)</td>
     </tr>
     <tr>
         <td width="35%">PgUp</td>
@@ -335,8 +384,16 @@
         <td width="65%">Disables XIT</td>
     </tr>
     <tr>
-        <td width="35%">Ctrl-A<br></td>
+        <td width="35%">Ctrl-A</td>
         <td width="65%">Sets callsign to Band map (for later return with double click)</td>
+    </tr>
+    <tr>
+        <td width="35%">Ctrl-L</td>
+        <td width="65%">Back to the last CQ frequency</td>
+    </tr>
+    <tr>
+        <td width="35%">Ctrl-Tab, Shift-Tab</td>
+        <td width="65%">S&amp;P on/off</td>
     </tr>
     </tbody>
 </table>
@@ -483,10 +540,9 @@
     to the online mode.<br><br></div>
 
 <a name="ah33"><h2><strong>Digital modes </strong></h2></a>
-CQRLOG employs <em>fldigi</em> by Dave Freese, W1HKJ and <em>WSJT-X</em> by Joe Taylor, K1JT. We believe that these are the
-best digimode softwares available.<br>
-<br>The most important thing is a <a href="h1.html#ch2">proper setup</a> of the remote mode. For <em>fldigi<em> you have 2 different ways to setup remote .<br>
-For <em>wsjt-x</em>, setup is done at same tab of preferences as <em>fldigi<em>. For operating with wsjt-x see: <a href="wsjt.html">Wsjt-x operation</a>
+CQRLOG works together with <em>fldigi</em> by Dave Freese, W1HKJ, and <em>WSJT-X</em> by Joe Taylor, K1JT.<br>
+<br>The most important thing is a <a href="h1.html#ch2">proper setup</a> of the remote mode. For <em>fldigi</em> you have 2 different ways to setup remote .<br>
+For <em>wsjt-x</em>, setup is done at same tab of preferences as <em>fldigi</em>. For operating with wsjt-x see: <a href="wsjt.html">Wsjt-x operation</a>
 <br><br> To use <em>fldigi</em>, CQRLOG must be switched to Remote from the menu File -> Remote mode for fldigi(or Ctrl-M).
 <br> To use <em>wsjt-x</em>, CQRLOG must be switched to Remote from the menu File -> Remote mode for wsjt.
 <br> To use <em>ADIF logger</em>, CQRLOG must be switched to Remote from the menu File -> Remote mode for ADIF logger.<br><br>
@@ -498,9 +554,7 @@ and <em>fldigi</em> now serves as the remote input device.
 <br><br>
 <img src="img/h103.png"><br><br>
 Now, use <em>fldigi</em> in its normal way and your contacts will go directly to CQRLOG.
- See fldigi help and the Beginners Guide on the W1HKJ site
-<a href=http://www.w1hkj.com/beginners.html>
-    strong>http://www.w1hkj.com/beginners.html</strong></a>.
+ The documentation of fldigi is on <a href="https://www.w1hkj.org/" target="_blank"><strong>https://www.w1hkj.org/</strong></a>.
 <br>
 <p align=center><img src=img/line.png></p>
 <table width="100%" border="0" cellpadding="2" cellspacing="2">

@@ -10,10 +10,7 @@
         <td valign="top"><img src="img/exc.png"></td>
         <td bgcolor=ffffcc valign="top" align="justify"><strong>
             <font color="red">WARNING!</font></strong>
-            Backup your data often! BACKUP your log directory at the end of EVERY session!
-            All that you need to backup and store in a safe place is the log database directory
-            located in the ~/.config/cqrlog/database folder, or you can enable the autobackup function
-            in Preferences. This autobackup function creates an ADIF file with a backup of your log.
+            Back up your log regularly, see <a href="backup.html"><strong>Backup and restore</strong></a>.
         </td>
     </tr>
     </tbody>
@@ -26,7 +23,7 @@
     </tbody>
 </table>
 <br>
-<div style="text-align: left;"><strong>CQRLOG for LINUX by OK2CQR &amp; OK1RR</strong></div>
+<div style="text-align: left;"><strong>CQRLOG by OK2CQR &amp; OK1RR</strong></div>
 <p align=center><img src=img/line.png></p>
 <h2><strong>Maintenance</strong></h2>
 <div style="text-align: justify;">
@@ -109,6 +106,9 @@
     <img src=img/h45e.png><br><br>
     Choose the 'HTML' option from QSO list Export menu.<br><br>
     <p align=center><img src=img/line.png></p>
+    <strong>CSV for SOTA website</strong><br><br>
+    <em>File -> Export -> CSV for SOTA website</em> writes the QSOs in the format accepted by the SOTA database.
+    <p align=center><img src=img/line.png></p>
     <p><a name=ah27><strong>EDI export</strong></a><br><br>
     This function can be used to export contest logs in .edi file format. This export requires a 
     suitable filter to be set. Generally only one band per file is allowed. Also make sure that the
@@ -150,53 +150,26 @@
     <img src=img/h45g.png> <img src=img/h45gg.png><br><br>
     <p align=center><img src=img/line.png></p>
     <p><a name=ah29><strong>Program version update:</strong></a><br><br>
-    Ubuntu 16.04, 17.10, 18.04 users can use CQRLOG’s repository on Launchpad. To add repository to your system, put into terminal this:<br/>
-    <br>sudo add-apt-repository ppa:ok2cqr/ppa;sudo apt-get update;sudo apt-get install cqrlog<br>
-    <br>For those who does not use Ubuntu, load install package, or binaries, from the CQRLOG <a href="https://cqrlog.ok2cqr.com/#download" target="_new">download page</a>.<br>
-    <br>The binaries should work in any distribution. Please don't forget to install MySQL server, MySQL client, Hamlib libraries and if LoTW support is desired, trustedqsl package and libssl-devel must be installed.</p>
-    <table width="100%" border="0" cellpadding="5" cellspacing="2">
-        <tbody>
-        <tr>
-            <td valign="top"><img src="img/note.png"></td>
-            <td style="width: 100%; text-align: justify; background-color: rgb(204, 255, 255);">
-                <strong><font color="blue">Note:</font></strong> Very often Cqrlog version update requires just file /usr/bin/cqrlog change to latest version. If your package manager does not support latest version and you have well running old version in use just copy folder ~/.config/cqrlog with all files and subfolders to safe place as backup. Copy also 
-                /usr/bin/cqrlog to same place. Then download the tgz file "Complete application directory for other distributions", extract file /usr/bin/cqrlog from there and copy it to your /usr/bin folder (you need to use root priveleges I.E sudo for that).
-                If everything works you have latest version. If not, just copy back your saved folder ~/.config/cqrlog and the old /usr/bin/cqrlog.
-            </td>
-        </tr>
-        </tbody>
-    </table>
-    <p align=center><img src=img/line.png></p>    
-    <a name=ah30><strong>How to update Country files:</strong></a><br>
+    <em>Help -> Check for new version</em> tells you whether there is a newer version. CQRLOG can also check it at every start, see
+    <a href="h1.html#ah2">Preferences -> Program</a>.</p>
     <ol>
-        <li>Unpack and copy all the files into the /ctyfiles folder in your CQRLOG main folder.
-            The purpose of this folder is to store these files only, it is not bound to CQRLOG and
-            does not affect its function.
-        </li>
-        <li>Start CQRLOG and select the 'Show QSO list' from the 'File' item in the main menu.
-            You can also get there using shortcut Ctrl-O.
-        </li>
-        <li>If you are already in the QSO list, go to menu. Click the 'File' item, then the 'Import'
-            option. Choose the DXCC data option, located at lowest position. A dialog appears,
-            navigate to your /ctyfiles folder. Click the 'Open' button. All files are read and if
-            the import completes, a small window with the message 'Import complete. Please restart
-            program' appears. Click the OK button and quit CQRLOG.
-        </li>
-        <li>Restart CQRLOG. The update is finished.</li>
+        <li><a href="backup.html">Back up your log.</a></li>
+        <li>Download the package for your system from <a href="https://cqrlog.ok2cqr.com/#download" target="_blank">https://cqrlog.ok2cqr.com/#download</a>
+            and install it over the old version. If you installed CQRLOG from a software store, update it there.</li>
+        <li>Start CQRLOG. When you open a log, it is converted for the new version if needed. An older version of CQRLOG may not
+            work with it any more, that is why you need the backup.</li>
     </ol>
-    <table width="100%" border="0" cellpadding="5" cellspacing="2">
-        <tbody>
-        <tr>
-            <td valign="top"><img src="img/note.png"></td>
-            <td style="width: 100%; text-align: justify; background-color: rgb(204, 255, 255);">
-                <strong><font color="blue">Note:</font></strong> While opening your new country files
-                [see 3.], you dont need to open a particular file. The 'Open' button starts a procedure
-                which reads ALL files in the /ctyfiles folder.
-            </td>
-        </tr>
-        </tbody>
-    </table>
-    <br>
+    <p align=center><img src=img/line.png></p>    
+    <a name=ah30><strong>Country files update</strong></a><br><br>
+    CQRLOG checks for new country files at every start and offers to download and import them. The check can be switched off in
+    <a href="h1.html#ah2">Preferences -> Program</a>.<br><br>
+    If the computer is not connected to the internet, import the files manually:
+    <ol>
+        <li>Copy all the new files to one folder.</li>
+        <li>Open the QSO list (Ctrl-O) and choose <em>File -> Import -> DXCC data</em>.</li>
+        <li>Go to the folder, choose any of the offered files and click <em>Open</em>. All files in the folder are imported.</li>
+        <li>Rebuild the DXCC statistics, see <a href="#ah32">Statistics rebuilding</a>.</li>
+    </ol>
     <table width="100%" border="0" cellpadding="5" cellspacing="2">
         <tbody>
         <tr>
@@ -206,7 +179,7 @@
                 country files. This can result in the program crashing or incorrect statistics. If you
                 find an incorrectly resolved station (no matter if current log or an old record), send
                 a note directly to me: martin@ok1rr.com. <strong><font color="red">ALWAYS</font></strong>
-                replace all files in the /ctyfiles folder! If you leave an old file or update only a single
+                import all files of a set together! If you leave an old file or update only a single
                 file from the new version, the resulting tables will become out-of-sync which leads to
                 incorrect statistics. Also, the logger may not work properly.
             </td>
@@ -233,13 +206,11 @@
     Rebuild if you upgrade country files, rebuild also if you upgrade the program version!
     <p align=center><img src=img/line.png></p>
     <a name=ah31><strong>QSL Manager Database update</strong></a><br><br>
-    Since version 0.8.0 CQRLOG uses its own QSL Manager database in a very simple, plain
-    text format (CSV, semicolon separated). The update is very simple. The automated update
-    checks the availability of a new version, downloads and unpacks the tar.gz file if
-    available. The new version must be imported - go to QSO list (Ctrl-O or from menu
-    <em>File -> Show QSO list</em>) and choose the <em>File -> Import -> Import
-    qsl managers database</em>.<br><br>
-    A manual update is also possible if you download a recent version from
+    CQRLOG uses its own QSL Manager database in a simple text format (CSV, semicolon separated).
+    CQRLOG checks for a new version at start, downloads it and imports it. The check can be switched off in
+    <a href="h1.html#ah2">Preferences -> Program</a>.<br><br>
+    For a manual update, download the file, unpack it, go to the QSO list (Ctrl-O) and choose
+    <em>File -> Import -> Import qsl managers database</em>. The file is at
     <a href=https://www.ok2cqr.com/linux/cqrlog/qslmgr/qslmgr.tar.gz target="_new"><strong>https://www.ok2cqr.com/linux/cqrlog/qslmgr/qslmgr.tar.gz</strong></a>.<br><br>
     <img src=img/h107.png><br><br>
     The QSL Manager database format is as follows:<br>
@@ -286,16 +257,16 @@ Example:
         <tr>
             <td valign="top"><img src="img/exc.png"></td>
             <td style="width: 100%; text-align: justify; background-color: rgb(255, 255, 204);">
-                <strong><font color="red">WARNING!</font></strong> The statistics rebuilding takes a long
-                time if your log contains tens of thousands records!
+                <strong><font color="red">WARNING!</font></strong> The statistics rebuilding can take some
+                time if your log is large.
             </td>
         </tr>
         </tbody>
     </table>
     <br>
     <img src=img/h46.png><br><br>
-    A warning appears before the rebuilding process. If you answer 'Yes', be prepared for a
-    long wait.<br><br>
+    A warning appears before the rebuilding process. If you answer 'Yes', wait until
+    it finishes.<br><br>
     <img src=img/h47.png>
     <p align=center><img src=img/line.png></p>
     <a name=ah33><strong>Membership databases</strong></a><br><br>
@@ -305,14 +276,9 @@ Example:
     own databases using lists of your particular interests (short-term awards, local
     groups etc.). The databases have a pure text format with data columns separated by
     a semicolon ';'.<br><br>
-    The default installation contains data of some 57 clubs: AFM, AGCW, ARKTIKA, A1-CLUB,
-    A1-OP, CAV, CCT, CFO, CFT, CONVENIAT, CTC, CWJF, CWSP, DIG, DTC, EHSC, EPC, FFR, FIRAC,
-    FISTS, FMC, FOC, GACW, GQRPC, HACWG, HHC, HH, HSC, HTC, JAIG, MARCONISTA, MCL, MFCA,
-    MF, OKDXC, OKDXF, OTC-SARA, PRC, PRL, QCWA, RAFARS, RIA, RNARS, RRDXA, RTC, SHSC, SKCC,
-    SPAR, SPDXC, TEN-TEN, TFC, UDXC, UFT, VHSC, VRK, WAP, 070-CLUB, 9ACWG.
-    <br>You can go to<br>
-    <pre>/home/~/.config/cqrlog/members</pre>
-    (the tilde ~ represents the name of your personal subdirectory within the 'home' folder).
+    The installation contains lists of more than 100 clubs and awards. CQRLOG can check for updated lists at start, see
+    <a href="h1.html#ah15">Preferences -> Membership</a>. Your own lists belong to the <em>members</em> folder in the
+    <a href="backup.html#where">data folder</a>.
     <br><br>
     Any membership file also contains a header consisting of two lines:
 <pre>HSC
@@ -367,14 +333,7 @@ High Speed Club</pre>
     <br>
     <p align=center><img src=img/line.png></p>
     <a name=ah34><strong>Log backup</strong></a><br><br>
-    Your log is in the <br>
-    <pre>/home/~/.config/cqrlog/</pre>
-    (the tilde ~ represents the name of your personal subdirectory within the 'home' folder).
-    <br><br>
-    Backup this directory, however it is big. If you want to save space, export your log into
-    an ADIF file which is about half the size of the database directory. ADIF is also version
-    independent. Zipped or tared ADIF files also have a reasonable size if your log
-    contains several 100 000 records.
+    See <a href="backup.html"><strong>Backup and restore</strong></a>.
     <p align=center><img src=img/line.png></p>
 </div>
 <table style="text-align: left; width: 100%;" border="0" cellpadding="2" cellspacing="2">

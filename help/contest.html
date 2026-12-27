@@ -11,11 +11,8 @@
         <td valign="top"><img src="img/exc.png"></td>
         <td bgcolor=ffffcc valign="top" align="justify"><strong>
             <font color="red">WARNING!</font></strong>
-            Backup your data often! BACKUP your log directory at the end of EVERY session!
-            All that you need to backup and store in a safe place is the log database directory
-            located in the ~/.config/cqrlog/database folder, or you can enable the autobackup function
-            in Preferences. This autobackup function creates an ADIF file with a backup of your log.
-            /td>
+            Back up your log regularly, see <a href="backup.html"><strong>Backup and restore</strong></a>.
+            </td>
     </tr>
     </tbody>
 </table>
@@ -27,7 +24,7 @@
     </tbody>
 </table>
 <br>
-<div style="text-align: left;"><strong>CQRLOG for LINUX by OK2CQR &amp; OK1RR</strong></div>
+<div style="text-align: left;"><strong>CQRLOG by OK2CQR &amp; OK1RR</strong></div>
 <p align=center><img src=img/line.png></p>
 <a name=co1><h2><strong>Contest support</strong></h2></a>
 <p>You will find contest selection from <b>NewQSO/Window</b> dropdown menu. Contest support of Cqrlog is very limited, but will serve you well if you just
@@ -118,7 +115,7 @@ Add date to contest name if you keep many contests in same log. That way <b>QSO 
 <br>Message F1 can be used for CQ that is manually launched.
 <br>When phone modes are used messages are lauched same way but you need very special voice script if you want to include worked station's callsign into F2 and F3 messages, but launcing F4 at QSO save may be useful.
 <br><b>NOTE:</b> When S&P checkbox changes state then also CW memory sets are switched between "S&P" and "Run".
-<br>See more about <a href="/h26.html">CW messages</a> how to define messages with macros and save/load different setups of CW messages.</li>
+<br>See more about <a href="h26.html">CW messages</a> how to define messages with macros and save/load different setups of CW messages.</li>
 <br>
 <li><b>RST r</b> RST received. Default to 599 (CW) 59 (phone). Can be changed.
 <br>Default rst for CW and phone is created from rig's current mode. If you do not have cat controlled rig select "Hamlib dummy #1" as rig and set correct band and mode from TRXControl's band buttons.
@@ -209,15 +206,7 @@ After saving a qso Status view is updated.
 Most contests expect <b>Cabrillo</b> log format. Cqrlog has a limited support of Cabrillo exports. Mostly enough for a Sunday contester.
 <br>In case you want to use external Cabrillo program you have to make ADIF export of qsos</b>
 and then use another program.</p><p>
-</br>
-I found nice <b>adif2cabrillo</b> program for Linux from <a href="http://users.telenet.be/on4qz/a2c/index.html" target="_blank">http://users.telenet.be/on4qz/</a> that supports ADIF importing.
-</p></p>Starting is bit complicated: 
-</br>You need to compile it from source. Qt5 with qmake (called qmake-qt5 if your distro is Fedora) is needed to be able to compile
-it.</br>
-Then there are no templates for different contests. You have to create them, but after that it serves you well!
-It accepts nicely exported ADIF format from cqrlog and dig out STX and SRX as expected.
-</p>
-<p>
+</p><p>
 <h5>ADIF exports fields to right tags.</h5>
 &lt;RST_SENT:3&gt;599&lt;STX:3&gt;001<br>
 &lt;RST_RCVD:3&gt;599&lt;SRX:3&gt;002<br>

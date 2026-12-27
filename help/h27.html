@@ -1,19 +1,16 @@
-<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
-<html>
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd">
+<html lang="en-us">
 <head>
-    <title>CQRLOG - SQL console</title>
-</head>
+    <meta http-equiv="Content-Type" content="text/html;charset=utf-8">
+    <title>CQRLOG - SQL console</title></head>
 <body>
 <table border="0" cellpadding="5" cellspacing="2" width="100%">
     <tbody>
     <tr>
         <td valign="top"><img src="img/exc.png"></td>
-        <td bgcolor=ffffcc valign="top" align="justify"><strong>
+        <td align="justify" bgcolor="ffffcc" valign="top"><strong>
             <font color="red">WARNING!</font></strong>
-            Backup your data often! BACKUP your log directory at the end of EVERY session!
-            All that you need to backup and store in a safe place is the log database directory
-            located in the ~/.config/cqrlog/database folder, or you can enable the autobackup function
-            in Preferences. This autobackup function creates an ADIF file with a backup of your log.
+            Back up your log regularly, see <a href="backup.html"><strong>Backup and restore</strong></a>.
         </td>
     </tr>
     </tbody>
@@ -21,13 +18,13 @@
 <table style="text-align: left; width: 100%;" border="0" cellpadding="2" cellspacing="2">
     <tbody>
     <tr>
-        <td width="33%" align="center">[<a href="index.html" target="_top">Menu</a>]</td>
+        <td align="center" width="33%">[<a href="index.html" target="_top">Menu</a>]</td>
     </tr>
     </tbody>
 </table>
 <br>
-<div style="text-align: left;"><strong>CQRLOG for LINUX by OK2CQR &amp; OK1RR</strong></div>
-<p align=center><img src=img/line.png></p>
+<div style="text-align: left;"><strong>CQRLOG by OK2CQR &amp; OK1RR</strong></div>
+<p align="center"><img src="img/line.png"></p>
 <h2><strong>SQL Console</strong></h2>
 <div style="text-align: justify;">To enter the SQL Console, go to QSO list (Ctrl-O)
     and in the upper menu bar go to <em>Filter -> SQL console.</em>
@@ -62,9 +59,19 @@
         if a filter is set, clicking this icon allows you to edit the SQL command created
         by the filter.<br><br>
 
-        <h3><strong>Tables in cqrlogXXX:</strong></h3><br>
+        <strong><font color="red">Make a <a href="backup.html">backup</a> before you change data here,</font></strong> there is no undo.<br><br>
+        <h3><strong>SQLite and MySQL logs</strong></h3>
+        The tables and views are the same in both. The differences are:
+        <ul>
+            <li>an SQLite log is one file with the tables of the log and the common tables together; on MySQL every
+                log is a database (cqrlog001, cqrlog002 ...) and the common tables are in the database
+                <em>cqrlog_common</em></li>
+            <li>functions differ, e.g. the year of a QSO is <em>strftime('%Y', qsodate)</em> on SQLite and
+                <em>year(qsodate)</em> on MySQL</li>
+            <li>in SQLite the version of the common tables is in <em>common_db_version</em></li>
+        </ul>
+        <h3><strong>Tables of a log:</strong></h3>
 
-        where XXX is numer of the log e.g. cqrlog001 for the first log.<br><br>
         <strong>cqrlog_main</strong><br>
         &nbsp;&nbsp;&nbsp;the main table with all QSO records<br><br>
 
@@ -77,7 +84,7 @@
         <strong>db_version</strong><br>
         &nbsp;&nbsp;&nbsp;database version<br><br>
 
-        <strong>award1 ... award5</strong><br>
+        <strong>club1 ... club5</strong><br>
         &nbsp;&nbsp;&nbsp;external tables used for memberships<br><br>
 
         <strong>zipcode1 ... zipcode3</strong><br>
@@ -99,31 +106,29 @@
         <strong>upload_status</strong><br>
         &nbsp;&nbsp;&nbsp;last IDs of uploaded QSO to online logs<br><br>
 
-        <strong>call_alert</strong>
+        <strong>call_alert</strong><br>
         &nbsp;&nbsp;&nbsp;list of callsigns with mode and band for dxcluster alert function<br><br>
 
-        <strong>freqmem</strong>
+        <strong>freqmem</strong><br>
         &nbsp;&nbsp;&nbsp;list of memories for fast frequency switching<br><br>
 
         <strong>view_cqrlog_main_by_callsign</strong><br>
         &nbsp;&nbsp;&nbsp;a view to show QSO sorted by callsign<br><br>
 
         <strong>view_cqrlog_main_by_qsodate</strong><br>
-        &nbsp;&nbsp;&nbsp;a view to show QSO sorted by qsodate<br><br>
+        &nbsp;&nbsp;&nbsp;a view to show QSO sorted by qsodate, the newest first<br><br>
+
+        <strong>view_cqrlog_main_by_qsodate_asc</strong><br>
+        &nbsp;&nbsp;&nbsp;the same, the oldest first<br><br>
 
 
-        <h3><strong>Tables in cqrlog_common:</strong></h3><br>
-
-        The common database used by all logs. <br>
+        <h3><strong>Common tables:</strong></h3>
 
         <strong>bands</strong><br>
         &nbsp;&nbsp;&nbsp;band limits (lower/upper end)<br><br>
 
         <strong>db_version</strong><br>
         &nbsp;&nbsp;&nbsp;database version<br><br>
-
-        <strong>bandcn</strong><br>
-        &nbsp;&nbsp;&nbsp;info if the country is worked and confirmed by a paper QSL or via LoTW<br><br>
 
         <strong>dxcc_ref</strong><br>
         &nbsp;&nbsp;&nbsp;the current DXCC reference table<br><br>
@@ -137,7 +142,10 @@
         <strong>log_list</strong><br>
         &nbsp;&nbsp;&nbsp;list of logs created in cqrlog<br><br>
 
-        <strong>qslmngr</strong><br>
+        <strong>rbn_sources</strong><br>
+        &nbsp;&nbsp;&nbsp;RBN servers edited in the RBN control window<br><br>
+
+        <strong>qslmgr</strong><br>
         &nbsp;&nbsp;&nbsp;list of QSL managers<br><br>
 
     </div>
@@ -150,20 +158,19 @@
         <strong>SQL command:</strong><br>
 <pre>
 SELECT qsodate, callsign, freq, mode FROM view_cqrlog_main_by_qsodate WHERE
-qsodate >= '2009-01-01' and qsodate <= '2009-31-12' and waz = 15
+qsodate &gt;= '2009-01-01' and qsodate &lt;= '2009-12-31' and waz = 15
 </pre>
         <br>
         The databases structures are listed <a href=sql_console.html><strong>here</strong>.</a></div>
 </div>
-<p align=center><img src=img/line.png></p><br>
+<p align="center"><img src="img/line.png"></p>
 <table style="text-align: left; width: 100%;" border="0" cellpadding="2" cellspacing="2">
     <tbody>
     <tr>
-        <td width="33%" align="center">[<a href="index.html" target="_top">Menu</a>]</td>
+        <td align="center" width="33%">[<a href="index.html" target="_top">Menu</a>]</td>
     </tr>
     </tbody>
 </table>
 <br>
-
 </body>
 </html>

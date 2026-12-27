@@ -9,11 +9,8 @@
         <td valign="top"><img src="img/exc.png"></td>
         <td align="justify" bgcolor="#ffffcc" valign="top"><strong>
             <font color="red">WARNING!</font></strong>
-            Backup your data often! BACKUP your log directory at the end of EVERY session!
-            All that you need to backup and store in a safe place is the log database directory
-            located in the ~/.config/cqrlog/database folder, or you can enable the autobackup function
-            in Preferences. This autobackup function creates an ADIF file with a backup of your log.
-            /td>
+            Back up your log regularly, see <a href="backup.html"><strong>Backup and restore</strong></a>.
+            </td>
     </tr>
     </tbody>
 </table>
@@ -25,24 +22,22 @@
     </tbody>
 </table>
 <br>
-<div align=left><strong>CQRLOG for LINUX by OK2CQR &amp; OK1RR</strong></div>
+<div align=left><strong>CQRLOG by OK2CQR &amp; OK1RR</strong></div>
 <p align="center"><img src="img/line.png"></p><a name="bh4"></a><br><b><h2>LoTW support</h2></b>
 <p><h3>Preparation</h3></p>
 <div align=justify>We assume that you have a working LoTW Account. If you are new to LoTW,
     carefully read the instructions provided by the ARRL and set up your account.<br><br>
-    Most important is the certificate. ARRL issues certificates (.tq8) which are bound to
-    a particular machine and cannot be transferred to another place. If you receive a
-    .tq8 certificate, it is <b>absolutely essential to convert it to more usual .p12</b>
-    format which <strong>can</strong> be transferred. Do this immediately!<br><br>
-    Download and install the latest LoTW utilities (<em>tqsl</em> and <em>tqslcert</em>).
+    Download and install <a href="https://www.arrl.org/tqsl-download" target="_blank"><strong>TQSL</strong></a> from ARRL.
+    TQSL asks ARRL for your certificate and keeps it. Save a backup of the certificate from TQSL (<em>.p12</em> file),
+    you will need it on another computer. The instructions are in the
+    <a href="https://lotw.arrl.org/lotw-help/" target="_blank">LoTW help</a>.
     <p><h3>Setup</h3></p>
     <img src="img/h76.png"><br><br>
     <div align=justify>If you didn't do it already in the 'Preferences' setup procedure,
         provide your user name for LoTW and the password (this is <strong>not</strong> the
         password sent to US amateurs via postcard!).<br><br>
         Now you need to select a certificate corresponding to the QTH you used while making
-        the QSOs you want to confirm. Check the certificates available by opening tqslcert
-        which displays all certificates.
+        the QSOs you want to confirm. TQSL displays all of them.
     </div>
     <br>
     <img src="img/h78.png"><br><br>
@@ -86,7 +81,8 @@
             </div>
             <br>
             <img src="img/h84.png"><br><br>
-            <div align=justify>Click the <em>Export & sign</em> button. You should see:<br>
+            <div align=justify>With <em>Export and sign before upload</em> checked the <em>Upload</em> button does everything.
+                To do it step by step, click the <em>Export &amp; sign</em> button. You should see:<br>
 <pre>Signing adif file ...
 Signed ...
 If you did not see any errors, you can send signed file to LoTW
@@ -96,16 +92,18 @@ website by pressing the Upload button</pre>
 <pre>Uploading file ...
 Size: xxxxx
 Uploading was succesful<br></pre>
+                If the upload fails, the signed file is kept and CQRLOG offers it again next time.
         </blockquote>
-        This procedure can be checked in the following way: in the /cqrlog/lotw folder there should
+        This procedure can be checked in the following way: in the <em>lotw</em> folder of the
+        <a href="backup.html#where">data folder</a> there should
         appear two new files - an ADIF file named date_time.adi (where date and time corresponding
         to the date and time of creation) and the signed file with the same file name but .tq8
         extension which is then uploaded to the LoTW site. Finally, you can check the
-        <a href=https://p1k.arrl.org/lotwuser/default><strong>LoTW site</strong></a>.
+        <a href=https://lotw.arrl.org/lotwuser/default><strong>LoTW site</strong></a>.
         Log in and go to <em>Your Account -> Your Activity</em> and you should see your last
         upload with the date, time and file name.
         <br><br></div>
-    <p><h3>LoTW files download and processing</h3></p>
+    <p><h3><a name="cfm">LoTW files download and processing</a></h3></p>
     <div align=justify>The main purpose of the LoTW file processing (also download) is to
         mark existing QSO records as confirmed via LoTW. Files can be downloaded directly
         into CQRLOG or an already downloaded ADIF files can be processed.

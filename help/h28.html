@@ -10,11 +10,8 @@
         <td valign="top"><img src="img/exc.png"></td>
         <td bgcolor=ffffcc valign="top" align="justify"><strong>
             <font color="red">WARNING!</font></strong>
-            Backup your data often! BACKUP your log directory at the end of EVERY session!
-            All that you need to backup and store in a safe place is the log database directory
-            located in the ~/.config/cqrlog/database folder, or you can enable the autobackup function
-            in Preferences. This autobackup function creates an ADIF file with a backup of your log.
-            /td>
+            Back up your log regularly, see <a href="backup.html"><strong>Backup and restore</strong></a>.
+            </td>
     </tr>
     </tbody>
 </table>
@@ -27,7 +24,7 @@
     </tbody>
 </table>
 <br>
-<div style="text-align: left;"><strong>CQRLOG for LINUX by OK2CQR &amp; OK1RR</strong></div>
+<div style="text-align: left;"><strong>CQRLOG by OK2CQR &amp; OK1RR</strong></div>
 <p align=center><img src=img/line.png></p>
 
 <h2><strong>Voice messages</strong></h2><p>
@@ -37,7 +34,10 @@ Either pressing function keys F1 .. F10 when "NewQso"-window is active, or click
 If mode is SSB, FM or AM  then voice messages will be sent. Otherwise CW messages will be sent.
 </p><p>
 When F-key is pressed, or button clicked, program will execute a script at ~/.config/cqrlog/voice_keyer/voice_keyer.sh with Fkey name (F1 .. F10) as 1st parameter.
-</br> Script will then do what user wants to happen with that key/button. It can be anything, not just playing a voice recording.
+</br> On Windows the script is voice_keyer.cmd in the voice_keyer folder of the <a href="backup.html#where">data folder</a>. When
+<em>Send rig voice</em> is checked in <a href="h1.html#ah7">Preferences -> TRX control</a>, no script is needed: the voice memory of the
+radio is sent through Hamlib.
+</p><p>Script will then do what user wants to happen with that key/button. It can be anything, not just playing a voice recording.
 </p><p>
 Here is a sample of script. Modfy it against your needs:
 

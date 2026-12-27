@@ -10,10 +10,7 @@
         <td valign="top"><img src="img/exc.png"></td>
         <td bgcolor=#ffffcc valign="top" align="justify"><strong>
             <font color="red">WARNING!</font></strong>
-            Backup your data often! BACKUP your log directory at the end of EVERY session!
-            All that you need to backup and store in a safe place is the log database directory
-            located in the ~/.config/cqrlog/database folder, or you can enable the autobackup function
-            in Preferences. This autobackup function creates an ADIF file with a backup of your log.
+            Back up your log regularly, see <a href="backup.html"><strong>Backup and restore</strong></a>.
         </td>
     </tr>
     </tbody>
@@ -26,17 +23,17 @@
     </tbody>
 </table>
 <br>
-<div style="text-align: left;"><strong>CQRLOG for LINUX by OK2CQR &amp; OK1RR</strong></div>
+<div style="text-align: left;"><strong>CQRLOG by OK2CQR &amp; OK1RR</strong></div>
 <p align=center><img src=img/line.png></p>
 <a name=ah0><h2><strong>Starting cqrlog</strong></h2>
-<p>Installing cqrlog from package should create a start up selection to your system startup menu.
-<br>Cqrlog can also be started from command terminal by typing: cqrlog ,follwed with return key.
+<p>Start cqrlog from the menu of your system. It can also be started from a command terminal by typing: cqrlog
 <br>There are some additional startup parameters that you can use with command terminal, or add them to your startup menu parameters of cqrlog.
  Those parameters can be listed in command terminal starting cqrlog as: cqrlog -h , or: cqrlog --help
 <br><br><img src=img/h0.png border=0>
 <br><br>Starting with <strong>--remote</strong> or <strong>-r</strong> takes one letter argument <strong>J</strong>,<strong> M</strong> or <strong>K</strong> that is not case sensitive. Letters correspond quick control keys in NewQSO/File to start three remote modes.
 <br>When one of these are assigned cqrlog will jump to selected remote mode 10 seconds after startup is complete.
-<br><br>Starting with <strong>--debug</strong> takes one number (NR) usually<strong> 1</strong> to see full debug. Thtere are also some negative numbers in use to limit debug prints to certain functions. Mainly for developer usage.
+<br><br>Starting with <strong>--debug</strong> takes one number (NR) usually<strong> 1</strong> to see full debug. There are also some negative numbers in use to limit debug prints to certain functions. Mainly for developer usage. On Windows the output is in <em>cqrlog-console.log</em> in the <a href="backup.html#where">data folder</a>.
+<br><br>Starting with <strong>--sqlite=/path/to/file.cqrlog</strong> opens that log file.
 
 </p>
 <a name=ah1><h2><strong>Preferences</strong></h2>
@@ -51,29 +48,31 @@
         <li><a href="h1.html#ah4">New QSO</a></li>
         <li><a href="h1.html#ah5">Visible columns</a></li>
         <li><a href="h1.html#ah6">Bands</a></li>
-        <li><a href="h1.html#ah7">TRX Control</a></li>
+        <li><a href="h1.html#ah7">TRX control</a></li>
+        <li><a href="h1.html#ah7b">ROT control</a></li>
         <li><a href="h1.html#ah8">Modes</a></li>
         <li><a href="h1.html#ah9">QTH Profiles</a></li>
         <li><a href="h1.html#ah10">Export</a></li>
-        <li><a href="h1.html#ah11">DX Cluster</a></li>
+        <li><a href="h1.html#ah11">DXCluster</a></li>
         <li><a href="h1.html#ah12">Fonts</a></li>
-        <li><a href="h1.html#ah13">WAZ, ITU Zones</a></li>
+        <li><a href="h1.html#ah13">WAZ, ITU zones</a></li>
         <li><a href="h1.html#ah14">IOTA</a></li>
         <li><a href="h1.html#ah15">Membership</a></li>
         <li><a href="h1.html#bh1">Bandmap</a></li>
         <li><a href="h1.html#bh2">xplanet support</a></li>
         <li><a href="h1.html#bh3">Zip code tracking</a></li>
-        <li><a href="h1.html#bh4">LoTW support</a></li>
+        <li><a href="h1.html#bh4">LoTW/eQSL support</a></li>
         <li><a href="h1.html#ch1">CW interface</a></li>
         <li><a href="h1.html#ch2">fldigi interface</a></li>
         <li><a href="fldxml.html">fldigi XmlRpc remote</a></li>
-        <li><a href="h1.html#ch2b">wsjt-x interface</a></li>        
-        <li><a href="h1.html#ch2c">ADIF interface</a></li>        
-        <li><a href="h1.html#ch3">Exit & Auto backup</a></li>
+        <li><a href="h1.html#ch2b">wsjt-x interface</a></li>
+        <li><a href="h1.html#ch2c">ADIF interface</a></li>
+        <li><a href="h1.html#ch3">Exit &amp; Auto backup</a></li>
         <li><a href="h1.html#ch4">External viewers</a></li>
         <li><a href="h1.html#ch5">Callbook support</a></li>
         <li><a href="h1.html#ch6">RBN support</a></li>
         <li><a href="h1.html#ch7">Online log upload support</a></li>
+        <li><a href="h1.html#ch9">Propagation</a></li>
     </ul>
     The first tab of the 'Preferences' dialog is labelled 'Program'. Here you can setup the
     main program behaviour.<br><br>
@@ -86,20 +85,17 @@
     to access the HamQTH.com/QRZ.COM callbook data.
     <br><br>
     Other settings are:<br><br>
-    <strong>Web browser for cqrlog</strong> - If you do not fill this cqrlog tires to find system default browser. Quite often it places xgd-open as default browser. xgd-open is a linux tool script that tries to find system default browser.
-    <br>Most cases it works, but in some cases xdg-open strips hashtag links away from url path. That makes the right help page open, but from start. Not from chapter you might expect.
-    <br>Fix for this is to give path and filename to your real browser. It does not have to be same as your system default one. You can compare results opening first BandMap window and pressing blue ? (help) button.
-    <br>Do it first with cqrlog found browser (xdg-open). Then change your favorite browser path and name (like /usr/bin/firefox) and repeat pressing ? of Band Map.
-    <br>If no difference, you do not need to change default (unless you want use different browser than system default with cqrlog).
-    <br><strong>Hint:</strong> If you click Web browser name edit box a file open dialog opens and you can navigate to your browser. If you place cursor on Web browser name edit box, press left button and keep it down, you can paint exisiting text and use delete button to clear it and type new text.
+    <strong>Web browser</strong> - leave it empty to use the default browser of the system. On Linux the default
+    browser is opened by xdg-open, which in some systems opens a help page at its beginning instead of the right chapter. In that
+    case enter the path to your browser (like /usr/bin/firefox). Clicking the empty field opens a file dialog.
     <br><br>    
     
-    <strong>get UTC time from computer time</strong> - CQRLOG will read UTC from the system time.
+    <strong>Get UTC time from computer time</strong> - CQRLOG will read UTC from the system time.
     If you uncheck the option, you can set the difference between UTC and your local time manually
     both for sunrise/sunset and qso time.
     <br><br>
-    <strong>Grayline offset</strong> - sometimes the gray line position is not accurate.
-    You can set your own correction.
+    <strong>Grayline offset</strong> - correction of the grayline position in hours.
+    Normally it is 0.
     <br><br>
     <strong>Great circle </strong> Short and Long path line plotting on Grayline map  may be adjusted here. Plotting step is decimal degrees &gt; 0.0 and &lt; 40.0. In polar areas where distance/degree is smaller this value is divided by integer divisor value &gt; 0 and &lt; 40.
     <br>You may test different values if you like. If Columns are left empty the default values 0.1 and 10 are replaced.
@@ -107,7 +103,9 @@
     <br>If rotor control is used also beam heading path may be plotted on Grayline map. Color, plot line width and length may be adjusted.
     <br><b>Note:</b>At N and S polar areas beam length may be cutted to avoid false plotting. Then reduce the lenght of beam line (fixes to calculation routine are welcome)
     <br><br>
-    <strong>Check for newer version of DXCC tables after program startup</strong></a> - if checked,
+    <strong>Check for a new version after program startup</strong> - CQRLOG tells you when a new version has been released.
+    You can also check it from the menu <em>Help -> Check for new version</em>.<br><br>
+    <strong>Check for newer version of DXCC tables after program startup</strong> - if checked,
     CQRLOG will check if any update of the country files is available. If a new version is found,
     an update will be performed, however you are asked first if you want this update.<br><br>
     <strong>Check for newer version of qsl managers database after program startup</strong> - if
@@ -119,7 +117,7 @@
     version is found, an update will be performed, however you are asked first if you want
     this update.<br><br>
     <img src=img/h67.png border=0><br><br>
-    <strong>Show deleted countries in statistics</strong></a> - adds formerly valid countries
+    <strong>Show deleted countries in statistics</strong> - adds formerly valid countries
     to statistics and overall DXCC counts.<br><br>
     <strong>Show sunrise/sunset in UTC</strong> - if checked, sunrise and sunset times are shown
     in UTC, otherwise in local time. Set up the proper time difference for both grayline
@@ -128,6 +126,8 @@
     buttons affects the statistics appearing at the bottom of logging screen:<br><br>
     <img src=img/h27.png border=0><br><br>
     and also the headers of the main statistics (DXCC, WAZ and ITU).
+    <br><br>
+    <strong>Show distance in miles</strong> and a <strong>different colour for older QSOs</strong> can be set here too.
     <br><br>
     <strong>Configuration storage settings</strong> - if you have one common database and several
     computers with CQRLOG installed, you can choose which configuration items will be stored
@@ -218,7 +218,7 @@
 <img src=img/h10.png border=0><br><br>
 
 <br>Running same time CQRLOG and other software that uses same rig's CAT control can not be done by just setting rig same parameters to both programs.
-    That causes problems. See this document for more information: <a href="https://github.com/OH1KH/cqrlog/blob/loc_testing/compiled/setting_rigctld_for_all_programs.pdf">https://github.com/OH1KH/cqrlog/blob/loc_testing/compiled/setting_rigctld_for_all_programs.pdf</a>
+    That causes problems. See this document for more information: <a href="img/setting_rigctld_for_all_programs.pdf">Setting rigctld for all programs</a> (pdf)
     
     <ul><li><strong>Note: </strong>CQRLOG supports operating with six Rigs but only one can be active at a time.
     </li></ul>
@@ -306,6 +306,8 @@
     </li><br> <li>
     <strong>Note:  There is NO feedback from commands to cqrlog !</strong>
     </li></ul>
+    <strong>Send rig voice</strong> - the F keys in phone modes play the voice memories of the radio through Hamlib instead of running the
+    <a href="h28.html">voice_keyer script</a>.<br><br>
     <strong>Switch only between mode related memories</strong> if this option is cheched, only memories related to
     current
     operating mode will be used. E.g. you are on CW right now, CQRLOG will switch only between memories with CW mode.
@@ -567,6 +569,8 @@ Note also the regular expressions used in the messages. The complete list is her
 %n - club number
 %c - callsign</pre>
 <br>
+<strong>Check for updated list of members when program starts</strong> - CQRLOG offers to download newer lists of
+the clubs you track. <strong>Update now</strong> does it at once.<br><br>
 The right half of this screen contains the join rules.
 <table border="0" cellpadding="5" cellspacing="2">
     <tbody>
@@ -601,14 +605,13 @@ frequency of a station which you can't work just now but you want to return to l
 A very useful option of the Band Map is the <strong>'entries aging'</strong>.
 Depending on the time left since entry 'birth', the color changes to lighter tone until
 the entry disappears. There are two levels between appearance and disappearance of the entry.
-The times of these two levels and the time of disappearance can be set. If you change
-the aging times, restart CQRLOG. Remember that a program restart will be needed to make
-the changes take effect!<br><br>
+The times of these two levels and the time of disappearance can be set. A change is used as soon as you close Preferences with OK.<br><br>
 The spots can be color coded to highlight new countries, new band countries etc., in
-the same way as in the DX Cluster window - check the <strong>'Use the same color as the spot'</strong>
+the same way as in the DX Cluster window - check the <strong>'Color by DXCC status (also RBN)'</strong>
 option. If this option remains unchecked, all entries are shown in black (with aging
 to dark grey and light grey) and your own entries, <strong>made with Ctrl-A</strong>
 or the <strong>Big Plus key</strong> on the numerical keyboard, are shown in blue.
+RBN spots then have a colour of their own.
 Also, another set of <strong>Watched</strong> and <strong>Ignored</strong> entries can be defined.<br><br>
 The content of the Band map can be stored if leaving the log. Check the <strong>'Save band
     map after close'</strong> option.<br><br>The <strong>'Show only active mode'</strong> and <strong>'Show
@@ -644,8 +647,8 @@ program xplanet must be installed and several parameters must be set up. First,
 install xplanet. Many distributions have this program either on the installation media
 (CD, DVD) or xplanet exists in the form of a corresponding package
 (rpm, deb, tgz, ebuild etc.). If not, download source codes from:<br>
-<a href="http://xplanet.sourceforge.net/download.php">
-    <strong>http://xplanet.sourceforge.net/download.php</strong></a><br><br>
+<a href="https://xplanet.sourceforge.net/download.php">
+    <strong>https://xplanet.sourceforge.net/download.php</strong></a><br><br>
 Follow the usual installation instructions:<br>
 <pre>./configure
 make
@@ -665,13 +668,10 @@ There are no known dependencies issues.<br><br>
     can read the spot (entry) list and update the displayed data. To avoid a 'flooded',
     unreadable window, the number of displayed spots/entries must be limited. It seems
     that 20 is the maximum to keep the display garbage away. Actually, the number of
-    spots (entries) is not limited by the program but by the readability. If you change
-    the number of spots to be displayed or if the spots should (should not) be sent to
-    xplanet, restart the program. Remember that a program restart will be needed to
-    make the changes take effect!<br><br>
+    spots (entries) is not limited by the program but by the readability.<br><br>
     Set up the source (DX Cluster, Band map) by checking the appropriate radio button
     in the '<strong>Show stations from</strong>' section. The '<strong>Projection</strong>'
-    has 3 options:<br>
+    has 4 options:<br>
     <ul>
         <li><strong>3D</strong> - shows the globe as viewed from space. This rendering
             type without any projection is very nice, however the very distant points will not be
@@ -690,12 +690,12 @@ There are no known dependencies issues.<br><br>
             'emergency' solution which is useful if you have not enough space to set up
             the main xplanet window as a square.
         </li>
+        <li><strong>Rectangular</strong> - the usual flat map of the world.</li>
     </ul>
-    The center locator for the xplanet window can be customized by configuring in on 
+    The center locator for the xplanet window can be customized on
     this page. In case the field is empty the default locator of the station is used.<br><br>
     If you want to have your own position displayed within xplanet check the <strong>Show own 
     position within xplanet</strong> checkbox.<br><br>
-    this page. In case the field is empty the default locator of the station is used.<br><br>
     The xplanet window currently has no other function than to display spots or band
     map entries in the azimuthal projection or 3D-like picture.
     <br><br>
@@ -703,8 +703,9 @@ There are no known dependencies issues.<br><br>
     <img src=img/h69.png border=0><br><br>
     Zip code tracking allows you to determine states, counties, provinces and other
     geographical details if the postal zip code structure allows such operations. The zip
-    code itself is retrieved from the callbook address. The database is located in
-    the /zipcodes folder. If set up properly, the F6 key is used to determine US state,
+    code itself is retrieved from the callbook address. The database is in
+    the zipcodes folder of the installation; files in a zipcodes folder in the
+    <a href="backup.html#where">data folder</a> are used instead if it exists. If set up properly, the F6 key is used to determine US state,
     US county and Italian province.<br><br>
     <strong>Setup: </strong>The database must be loaded before use and the target (field)
     must be specified. Also, the position of the zip code (line begin or end) must be set
@@ -715,7 +716,9 @@ There are no known dependencies issues.<br><br>
     the password sent to US amateurs via postcard!). Choose if you want to include LoTW
     confirmation in the statistics and <strong>New country</strong> and <strong>New band country</strong>
     info messages.
-    <br>Normally you do not need to touch eQSL addresses. But in case something changes at eQSL web pages it might be possible to fix it here without rebuilding cqrlog program.<br><br>
+    <br>Normally you do not need to touch eQSL addresses. But in case something changes at eQSL web pages it might be possible to fix it here without rebuilding cqrlog program.
+    <br><strong>Upload to eQSL also data in COMMENT field</strong> - your comment to the QSO is then printed on the eQSL.
+    <br>See also <a href="h7.html">LoTW</a> and <a href="h34.html">eQSL</a>.<br><br>
     <a name=ch1><h2><strong>CW interface</strong></h2></a>
     <img src="img/h95.png"><br><br>
     Choose your preferred CW interface for radio you have selected from <strong>Radio</strong> selector list.
@@ -725,8 +728,7 @@ There are no known dependencies issues.<br><br>
     <br>When checking <strong>Use potentiometer's CW speed</strong> Cqrlog does not send <strong>Default CW speed</strong> command to keyer
     when it is initialized.
     <br><br>
-    <strong>cwdaemon</strong> should be seen as a backup option with many limitations, which may need a custom linux kernel to avoid 
-    sloppy CW at speeds above 25 WPM. If cwdaemon is used, only keyboard keying is possible.
+    <strong>cwdaemon</strong> should be seen as a backup option, its CW may be uneven at higher speeds. It runs on Linux only. If cwdaemon is used, only keyboard keying is possible.
     <br><br>If you use <strong>Do not reset when switching radios</strong> it prevents keyer reset (that sets CW speed to default). 
     This option does not apply with Hamlib keyer in use.
     <br><br>
@@ -734,7 +736,7 @@ There are no known dependencies issues.<br><br>
     <ul>
         <li><a href=wkusb.html><strong>Winkeyer</strong></a></li>
         <li><a href=cwd.html><strong>cwdaemon</strong></a>
-        <li><a href="http://blog.radioartisan.com/arduino-cw-keyer/" target="_blank">
+        <li><a href="https://blog.radioartisan.com/arduino-cw-keyer/" target="_blank">
             <strong>K3NG</strong></a></li>
         <li><a href=cwh.html><strong>HamLib</strong></a>
     </ul>
@@ -742,7 +744,8 @@ There are no known dependencies issues.<br><br>
     <a href=h26.html><strong>here</strong></a>.
     <br><br>
     <a name=ch2><h2><strong>fldigi interface</strong></h2></a>
-    First, <strong>fldigi</strong> must be installed and functional.
+    First, <strong>fldigi</strong> must be installed and functional. On Windows CQRLOG always uses
+    <a href="fldxml.html">XmlRpc</a> to communicate with it.
     Preferences must be set up to operate with fldigi. Set up the path to fldigi, and if you wish
     to start it when CQRLOG switches to remote mode. Other parameters including the way that
     the CQRLOG - fldigi combo should handle the frequency, mode and RST. CQRLOG also loads
@@ -796,28 +799,29 @@ There are no known dependencies issues.<br><br>
     <br><br>
     
     <a name=ch3><h2><strong>Exit & Auto backup</strong></h2></a>
-    To increase the safety of your log data, CQRLOG is equipped with an <strong>Auto backup</strong>
-    option which allows you to export (ADIF) and store the log data in a safe location.
-    The ADIF format was choosen because of its text format. The output file can be compressed
-    in tar.gz format.<br><br>
+    CQRLOG can back up your log when you close the program. There are two kinds of backup, you can use both:
+    <ul>
+        <li><strong>ADIF backup</strong> (Enable autobackup after program ends) - an ADIF file, optionally compressed as tar.gz.
+            Any logging program can read it, but it contains QSOs only. Distances are not exported.</li>
+        <li><strong>Complete log backup</strong> (Save a complete copy of the log after program ends) - one file with everything
+            CQRLOG keeps in the log including the settings. It can be restored in CQRLOG, see
+            <a href="backup.html"><strong>Backup and restore</strong></a>. The file contains your passwords in plain text.</li>
+    </ul>
     <img src="img/h102.png"><br><br>
-    Of course, the export and compression takes some time, depending on the log size (QSO count).
-    If you are not in a hurry, allow the program 2-3 minutes to perform this safety measure.
-    We reccomend you backup your log to your hard drive from there it should be copied to
-    other media (your server, USB flash, a memory card etc.).<br>Distances are not exported in backup phase. So do not expect to find them from backup file.
-    </br></br><img src="img/h119.png"><br><br>
-    Check both "Enable autobackup after program ends" and "Ask before creating a backup" to prevent closing cqrlog accidently. Answering <strong>"Cancel"</strong> to question returns to NewQso without backup.
+    Each backup can be saved to two folders, for example to the disk of the computer and to a USB stick or a server.
+    <br><br><img src="img/h119.png"><br><br>
+    Check "Ask before creating a backup" to prevent closing cqrlog accidently. Answering <strong>"Cancel"</strong> to question returns to NewQso without backup.
     <a name=ch4><h2><strong>External viewers</strong></h2></a>
     <br>
     <img src="img/h111.png"><br><br>Set up the viewers used for browsing the notes related to a particular callsign.
     <br>
-    The notes in the call_data subfolder can contain text, html, pdf and image files.
+    The notes in the call_data subfolder of the <a href="backup.html#where">data folder</a> can contain text, html, pdf and image files.
     To enable reading of all file types, corresponding viewers must be set up properly,
     ie. must be in the system path.<br>
     <br><strong>Note:</strong> Setting html browser here affects only to call attachments and it can be different than system default, or different than selected at preferences/program tab.
     <br><strong>Hint:</strong> If you click Web browser name edit box a file open dialog opens and you can navigate to your browser. If you place cursor on Web browser name edit box, press left button and keep it down, you can paint exisiting text and use delete button to clear it and type new text.
     <a name=ch5><h2><strong>Callbook support</strong></h2></a>
-    CQRLOG supports <a href="http://HamQTH.com">HamQTH</a>,  <a href="http://qrz.com">QRZ.com</a> and  <a href="http://qrzcq.com">QRZCQ.com</a>
+    CQRLOG supports <a href="https://www.hamqth.com">HamQTH</a>,  <a href="https://www.qrz.com">QRZ.com</a> and  <a href="https://www.qrzcq.com">QRZCQ.com</a>
     callbooks but only access through the XML interface is supported. HamQTH has a free interface,
     for QRZ.com and QRZCQ.com you have to pay an annual fee.<br><br>
     <img src="img/h1112.png"><br><br>
@@ -887,12 +891,12 @@ There are no known dependencies issues.<br><br>
     <br><br>
 
     <a name=ch7><h2><strong>Online log upload support</strong></h2></a>
-    CQRLOG supports online log upload to <a href="http://HamQTH.com">HamQTH</a>,
-    <a href="https://secure.clublog.org/loginform.php">ClubLog.org</a>,
-    <a href="http://hrdlog.net/">HRDLOG.net</a> and
+    CQRLOG supports online log upload to <a href="https://www.hamqth.com">HamQTH</a>,
+    <a href="https://clublog.org">ClubLog.org</a>,
+    <a href="https://www.hrdlog.net/">HRDLOG.net</a> and
     <a href="https://n1mmwp.hamdocs.com/appendices/external-udp-broadcasts/#contact">N1MM+ UDP contact messages</a><br>
     <img src="img/h1116.png"><br><br>
-    Both ClubLog and HamQTH need a username and password, Clublog also needs the email address
+    HamQTH needs a user name and password, ClubLog needs a callsign, password and the email address
     used when you registered. HRDLog.net needs only user name and the code you got by e-mail.
     N1MM+ format UDP messages require a hostname/IP and port number in format <i>hostname:port</i> (e.g. 127.0.0.1:5444).
     You can set different color for each service. This color will be used for status messages
@@ -924,7 +928,13 @@ There are no known dependencies issues.<br><br>
     <strong>Ignore changes caused by LoTW/eQSL upload or download</strong> - every change of
     a qso will cause a new upload to the online log database. Sometimes it can be useful to
     have the opportunity to disable it when upload/download data to LoTW/eQSL. These changes
-    won't be logged and QSO won't be uploaded to any online log.
+    won't be logged and QSO won't be uploaded to any online log. The same can be set for changes caused by QSL sent/received
+    and by QSO edit.
+    <br><br>
+    <strong>Report rig frequency and mode to HamQTH</strong> - HamQTH shows you as on the air with the frequency the radio is
+    tuned to. It uses the HamQTH user name and password from this page.
+    <br><br>
+    <strong>Include contest exchange</strong> - adds the contest numbers and exchange to the UDP messages.
 </div>
 <p align=center><img src=img/line.png></p>
 <br>
