@@ -150,6 +150,9 @@ APPMACOSDIR = $(APPCONTENTS)/MacOS
 APPFWDIR    = $(APPCONTENTS)/Frameworks
 APPRESDIR   = $(APPCONTENTS)/Resources
 APPDATADIR  = $(APPCONTENTS)/share/cqrlog
+# The Homebrew libraries copied into the bundle are built for the macOS of the
+# machine that makes the DMG; an older system says so instead of a crash
+MACOS_MIN   = 27.0
 BREW_PREFIX = $(or $(shell brew --prefix 2>/dev/null),/opt/homebrew)
 BUNDLED_BINARIES = $(APPFWDIR)/*.dylib $(APPMACOSDIR)/rigctld $(APPMACOSDIR)/rotctld
 # libraries a file needs that are neither a part of macOS nor in the bundle
@@ -214,6 +217,8 @@ install_macos:
 	  <string>$(CQR_VERSION)</string>\n\
 	  <key>CFBundleVersion</key>\n\
 	  <string>$(CQR_BUILD)</string>\n\
+	  <key>LSMinimumSystemVersion</key>\n\
+	  <string>$(MACOS_MIN)</string>\n\
 	  <key>NSHighResolutionCapable</key>\n\
 	  <true/>\n\
 	</dict>\n\
