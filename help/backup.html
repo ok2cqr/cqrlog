@@ -49,11 +49,13 @@ It works for SQLite and MySQL logs.</p>
 
 <h3><a name="restore">Restoring a log</a></h3>
 <ol>
-    <li><em>File -> Open or create new log</em>, then <em>Utils -> Restore log from backup</em>.</li>
+    <li><em>File -> Open or create new log</em>, then <em>Utils -> Restore log from backup</em>. A new log offers it
+        also in the <em>Welcome to CQRLOG</em> window.</li>
     <li>Choose the backup file. CQRLOG checks it and shows the number of QSOs and the date of the last one.</li>
     <li>Enter a name for the log and click <em>Restore</em>.</li>
 </ol>
-<p>The backup is always restored into a <strong>new log</strong>, no existing log is overwritten. A backup of a MySQL
+<p>The backup is restored into a <strong>new log</strong>, no existing log is overwritten. Only the
+<em>Welcome to CQRLOG</em> window puts it into the open log, when that log is empty. A backup of a MySQL
 log can be restored as an SQLite log and the other way round. A backup made by a newer version of CQRLOG
 needs that version, so update CQRLOG first.</p>
 

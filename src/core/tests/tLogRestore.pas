@@ -47,6 +47,9 @@ type
     procedure EveryVersionHasItsStep;
     procedure RestoredFileHasNewNameAndNumber;
     procedure RestoreNeverReplacesALog;
+    procedure EmptyLogReplaced;
+    procedure LogInUseIsNotReplaced;
+    procedure FailedReplaceKeepsTheLog;
     procedure ServerGetsEveryValue;
     procedure ServerKeepsUploadQueue;
     procedure ServerDefaultRowsReplaced;
@@ -284,6 +287,60 @@ begin
   end;
   AssertTrue(Failed);
   AssertEquals('0', Query('Back.cqrlog', 'SELECT count(*) FROM cqrlog_main'))
+end;
+
+procedure TLogRestoreTest.EmptyLogReplaced;
+begin
+  BuildLog('work.cqrlog', 21, 8);
+  CreateSqliteLogFile(F('Log 001.cqrlog'));
+  Exec('Log 001.cqrlog', ['INSERT INTO notes (callsign,longremarks) VALUES (''OLD'',''old'')']);
+  ReplaceSqliteLogFile(F('work.cqrlog'), F('Log 001.cqrlog'), 'Log 001', 1);
+  AssertEquals('1|Log 001', Query('Log 001.cqrlog', 'SELECT log_nr||''|''||log_name FROM log_list'));
+  AssertEquals('1201', Query('Log 001.cqrlog', 'SELECT count(*) FROM cqrlog_main'));
+  AssertEquals('0', Query('Log 001.cqrlog', 'SELECT count(*) FROM notes'));
+  AssertFalse('new file is gone', FileExists(F('Log 001.cqrlog.restored')));
+  AssertFalse('old file is gone', FileExists(F('Log 001.cqrlog.before')))
+end;
+
+//another program has it open, its writes would go to a file nobody sees
+procedure TLogRestoreTest.LogInUseIsNotReplaced;
+var
+  c : TCqrSqliteConnection;
+  Failed : Boolean = False;
+begin
+  BuildLog('work.cqrlog', 21, 8);
+  CreateSqliteLogFile(F('Log 001.cqrlog'));
+  c := OpenLogFile(F('Log 001.cqrlog'));
+  try
+    QueryText(c, 'SELECT count(*) FROM cqrlog_main');
+    try
+      ReplaceSqliteLogFile(F('work.cqrlog'), F('Log 001.cqrlog'), 'Log 001', 1)
+    except
+      Failed := True
+    end;
+    AssertTrue(Failed);
+    ExecList(c, ['INSERT INTO notes (callsign,longremarks) VALUES (''OK1RR'',''x'')'])
+  finally
+    CloseLogFile(c)
+  end;
+  AssertEquals('1', Query('Log 001.cqrlog', 'SELECT count(*) FROM notes'));
+  AssertEquals('0', Query('Log 001.cqrlog', 'SELECT count(*) FROM cqrlog_main'));
+  AssertFalse(FileExists(F('Log 001.cqrlog.restored')))
+end;
+
+procedure TLogRestoreTest.FailedReplaceKeepsTheLog;
+var
+  Failed : Boolean = False;
+begin
+  CreateSqliteLogFile(F('Log 001.cqrlog'));
+  Exec('Log 001.cqrlog', ['INSERT INTO notes (callsign,longremarks) VALUES (''OLD'',''old'')']);
+  try
+    ReplaceSqliteLogFile(F('missing.cqrlog'), F('Log 001.cqrlog'), 'Log 001', 1)
+  except
+    Failed := True
+  end;
+  AssertTrue(Failed);
+  AssertEquals('1', Query('Log 001.cqrlog', 'SELECT count(*) FROM notes'))
 end;
 
 //new.db is what CreateDatabase leaves on the server: default rows in it

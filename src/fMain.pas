@@ -471,6 +471,7 @@ type
     procedure MarkQSLSend(symbol: string);
     procedure ShowFields;
     procedure ReloadGrid;
+    function  ImportAdif(const StartDir : String = '') : Boolean;
     procedure CheckAttachment;
     function  CalcQrb(Myloc,loc:string;showUnits:boolean):string;
     procedure eQSLView(QSODate,QSOTime,CallsignFrom,QSOBand,QSOMode:String);
@@ -2067,30 +2068,52 @@ end;
 
 procedure TfrmMain.acImportADIFExecute(Sender: TObject);
 begin
+  if not ImportAdif then
+    BringToFront
+end;
+
+//Also for New QSO and the welcome window, where this window may be hidden: it
+//reads the log again when it is shown. StartDir is the folder the file dialog
+//starts in. True when some QSOs were imported.
+function TfrmMain.ImportAdif(const StartDir : String = '') : Boolean;
+var
+  OldDir : String;
+  Chosen : Boolean;
+begin
+  Result := False;
   dlgOpen.Filter     := 'ADIF|*.adi;*.ADI;*.adif;*.ADIF';
   dlgOpen.DefaultExt := '.adi';
-  if dlgOpen.Execute then
+  OldDir := dlgOpen.InitialDir;
+  if StartDir <> '' then
+    dlgOpen.InitialDir := StartDir;
+  try
+    Chosen := dlgOpen.Execute
+  finally
+    dlgOpen.InitialDir := OldDir
+  end;
+  if not Chosen then
+    exit;
+
+  if not FileExists(dlgOpen.FileName) then  //with QT5 opendialog user can enter filename that may not exist
   begin
-    if FileExists(dlgOpen.FileName) then  //with QT5 opendialog user can enter filename that may not exist
-      begin
-        with TfrmAdifImport.Create(self) do
-        try
-          Caption := 'Importing ADIF file ...';
-          lblFileName.Caption := dlgOpen.FileName;
-          lblErrors.Caption := '0';
-          lblCount.Caption := '0';
-          lblFilteredOutCount.Caption := '0';
-          ShowModal
-        finally
-          Free
-        end;
-        acRefreshExecute(nil);
-      end
-    else
-       ShowMessage('File not found!');
-    end
-    else
-      BringToFront
+    ShowMessage('File not found!');
+    exit
+  end;
+
+  with TfrmAdifImport.Create(self) do
+  try
+    Caption := 'Importing ADIF file ...';
+    lblFileName.Caption := dlgOpen.FileName;
+    lblErrors.Caption := '0';
+    lblCount.Caption := '0';
+    lblFilteredOutCount.Caption := '0';
+    ShowModal;
+    Result := ImportedCount > 0
+  finally
+    Free
+  end;
+  if Showing then
+    acRefreshExecute(nil)
 end;
 
 procedure TfrmMain.acQSL_RExecute(Sender: TObject);

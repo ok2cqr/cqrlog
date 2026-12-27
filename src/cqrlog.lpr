@@ -29,7 +29,7 @@ uses
   dMembership, dSatellite, dSqlUserData, dSqlUpload, dSqlQsl, dSqlRef, dSqlImpExp, dSqlStat, dSqlQso, dSqlSchema, uRigControl, uRotControl, azidis3, aziloc, fDOKStat,
   fCabrilloExport, uDbUtils, dQTHProfile, uConnectionInfo, gline2, uDebugLog,
   fDbSqlSel, fProgress, fDbError, fCountyStat, uBandMapStore, uRbnConnection, fBandMapGfx,
-  uVersionCheck, fNewVersion;
+  uVersionCheck, fNewVersion, fWelcome;
 var
   Splash : TfrmSplash;
 

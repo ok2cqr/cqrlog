@@ -325,6 +325,7 @@ type
     mnuRemoteMode: TMenuItem;
     mnuIOTA: TMenuItem;
     mnuQSOList: TMenuItem;
+    mnuImportADIF: TMenuItem;
     MenuItem2: TMenuItem;
     MenuItem3: TMenuItem;
     MenuItem5: TMenuItem;
@@ -607,6 +608,7 @@ type
     procedure mnuIOTAClick(Sender: TObject);
     procedure mnuQSOBeforeClick(Sender: TObject);
     procedure mnuQSOListClick(Sender: TObject);
+    procedure mnuImportADIFClick(Sender: TObject);
     procedure pgDetailsChange(Sender: TObject);
     procedure popEditQSOPopup(Sender: TObject);
     procedure sbtnAttachClick(Sender: TObject);
@@ -721,7 +723,12 @@ type
     procedure WaitWeb(secs:integer);
     function RigCmd2DataMode(mode:String):String;
     procedure StartUpRemote;
-    procedure NewLogSplash;
+    procedure ShowWelcome;
+    procedure SwitchToLog(LogId : Integer; const LogName : String);
+    function  RestoreOpenLog(const WorkFile : String; Triggers : Boolean) : Boolean;
+    procedure CloseLog;
+    procedure OpenLog(LogId : Integer; const LogName : String);
+    procedure OpenRestoredLog(LogId : Integer);
 
   public
     //Window > Band map (graphical): Auto and the enabled bands, open ones checked
@@ -871,7 +878,7 @@ uses uSqlDialect, dUtils, fChangeLocator, fChangeOperator, dDXCC, dDXCluster, dD
      fQSLViewer, fCWKeys, uMyIni, fDBConnect, fBackupProgress, uSqliteLogFile, uDebugLog, fAbout, uVersion, fChangelog,
      fBigSquareStat, fSCP, fRotControl, fLogUploadStatus, fRbnMonitor, fRbnControl, fException, fCommentToCall,
      fRemind, fContest, fXfldigi, dMembership, dSatellite, dSqlUserData, fCountyStat,
-     fBandMapGfx, uSpotStore, uBandMapStore, uBandMapLayout, fNewVersion, uCtyVersion;
+     fBandMapGfx, uSpotStore, uBandMapStore, uBandMapLayout, fNewVersion, uCtyVersion, fWelcome, uDbUtils;
 
 
 
@@ -1979,7 +1986,7 @@ begin
   UsrAssignedProfile:= cmbProfiles.Text;   //initial value
 
   if cqrini.ReadString('Station','Call','') = '' then
-     NewLogSplash;
+     ShowWelcome;
 
    dmUtils.UpdateCallBookcnf;  //renames old user and pass of ini file
 end;
@@ -5086,39 +5093,84 @@ begin
       LogId   := dmData.LogList.Fields[0].AsInteger;
       LogName := dmData.LogList.Fields[1].AsString;
 
-      frmDXCluster.DisconnectAndClear;
-      CloseAllWindows;         //fixes issue #163
-      //the windows are only hidden, their content would come back in the new log.
-      //Spots were filtered (worked before, new DXCC...) against the old log, so they
-      //have to go. The text band map is reloaded from bandmap.csv when its Save
-      //option is on, and that way the spots are filtered again for the new log
-      frmRbnMonitor.acClear.Execute;
-      frmBandMap.acClear.Execute;
-      //saved for this log, then gone: the new log starts with an empty map
-      SaveSpotSnapshot;
-      SpotStore.Clear;
-      SaveSettings;
-      dmData.CloseDatabases;
-
-      dmData.OpenDatabase(LogId);
-      dmData.RefreshLogList(LogId);
-
-      dmData.LogName := LogName;
-
-      frmNewQSO.Caption := dmUtils.GetNewQSOCaption('New QSO');
-      LoadSettings;
-      //as after the start: CloseDatabases closed the recent QSO grid, and
-      //ClearAll reopens it (Preferences -> New QSO -> Show recent QSOs)
-      //for the new log
-      ClearAll;
-      ShowFields;
-      //as after the start: a new log has no settings yet
-      if cqrini.ReadString('Station','Call','') = '' then
-        NewLogSplash
+      SwitchToLog(LogId, LogName)
     end
   finally
     Free
   end
+end;
+
+//closes the open log and opens another one
+procedure TfrmNewQSO.SwitchToLog(LogId : Integer; const LogName : String);
+begin
+  CloseLog;
+  OpenLog(LogId, LogName)
+end;
+
+//Puts a backup into the open (empty) log. WorkFile comes from fRestoreLog and
+//is deleted here. False: the log is as it was
+function TfrmNewQSO.RestoreOpenLog(const WorkFile : String; Triggers : Boolean) : Boolean;
+var
+  LogId   : Integer;
+  LogName : String;
+begin
+  Result := False;
+  dmData.RefreshLogList(dmData.OpenLogNr);
+  LogId   := dmData.LogList.Fields[0].AsInteger;
+  LogName := dmData.LogList.Fields[1].AsString;
+  CloseLog;
+  Screen.Cursor := crHourGlass;
+  try try
+    dmData.RestoreIntoOpenLog(LogId, WorkFile, Triggers);
+    Result := True
+  finally
+    Screen.Cursor := crDefault;
+    DeleteSqliteLogFile(WorkFile)
+  end
+  except
+    on E : Exception do
+    begin
+      DbgLogException('DB', 'restoring a backup into the open log', E);
+      Application.MessageBox(PChar('The backup was not restored: ' + E.Message), 'Error', mb_OK + mb_IconError)
+    end
+  end;
+  OpenLog(LogId, LogName)
+end;
+
+procedure TfrmNewQSO.CloseLog;
+begin
+  frmDXCluster.DisconnectAndClear;
+  CloseAllWindows;         //fixes issue #163
+  //the windows are only hidden, their content would come back in the new log.
+  //Spots were filtered (worked before, new DXCC...) against the old log, so they
+  //have to go. The text band map is reloaded from bandmap.csv when its Save
+  //option is on, and that way the spots are filtered again for the new log
+  frmRbnMonitor.acClear.Execute;
+  frmBandMap.acClear.Execute;
+  //saved for this log, then gone: the new log starts with an empty map
+  SaveSpotSnapshot;
+  SpotStore.Clear;
+  SaveSettings;
+  dmData.CloseDatabases
+end;
+
+procedure TfrmNewQSO.OpenLog(LogId : Integer; const LogName : String);
+begin
+  dmData.OpenDatabase(LogId);
+  dmData.RefreshLogList(LogId);
+
+  dmData.LogName := LogName;
+
+  frmNewQSO.Caption := dmUtils.GetNewQSOCaption('New QSO');
+  LoadSettings;
+  //as after the start: CloseDatabases closed the recent QSO grid, and
+  //ClearAll reopens it (Preferences -> New QSO -> Show recent QSOs)
+  //for the new log
+  ClearAll;
+  ShowFields;
+  //as after the start: a new log has no settings yet
+  if cqrini.ReadString('Station','Call','') = '' then
+    ShowWelcome
 end;
 
 procedure TfrmNewQSO.acpDK0WCYExecute(Sender: TObject);
@@ -6617,6 +6669,8 @@ begin
     begin
       if (aColumns[i].Visible) and (not aColumns[i].Exists) then
       begin
+        //lower case as the fields in the database: the title shows this name
+        //until the query is opened, then the name of the field
         dbgrdQSOBefore.Columns.Add;
         dbgrdQSOBefore.Columns[dbgrdQSOBefore.Columns.Count-1].FieldName   := aColumns[i].FieldName;
         dbgrdQSOBefore.Columns[dbgrdQSOBefore.Columns.Count-1].DisplayName := aColumns[i].FieldName;
@@ -8171,44 +8225,60 @@ Begin
     sbNewQSO.Panels[2].Text := '';
 end;
 
-procedure TfrmNewQSO.NewLogSplash;
+//a log without a station callsign is a new one
+procedure TfrmNewQSO.ShowWelcome;
 var
-  message : String;
-Begin
-  message := 'It seems that you have not set Station CALLSIGN for this log.'+LineEnding
-    +LineEnding
-    +'CQRLOG has own settings for every log. You can copy settings'+LineEnding
-    +'between logs using window:'+LineEnding
-    +'Database Connect/Utils/settings/import<->export.'+LineEnding
-    +LineEnding
-    +'For this new log check now from top menu File/Preferences'+LineEnding
-    +'at least following Tabs:'+LineEnding
-    +LineEnding
-    +'PROGRAM:'+LineEnding
-    +'         Basic settings how CQRLOG works with this log'+LineEnding
-    +'STATION:'+LineEnding
-    +'         Your station information for this log'+LineEnding
-    +'BANDS:'+LineEnding
-    +'         By default CQRLOG uses Region1 band settings.'+LineEnding
-    +'         If you are in other region please check bands/frequencies'+LineEnding
-    +'         to set correct band start and end frequencies.'+LineEnding
-    +'         This will affect to CQRLOG operations.'+LineEnding
-    +'TRX CONTROL:'+LineEnding
-    +'         Settings if you want CQRLOG to communicate with'+LineEnding
-    +'         your rig using CAT control.'+LineEnding
-    +'EXTERNAL VIEWERS:'+LineEnding
-    +'         Programs that CQRLOG uses for viewing various'+LineEnding
-    +'         documents'+LineEnding
-    +LineEnding
-    +'For other Tabs set their values by your needs.'+LineEnding
-    +LineEnding
-    +'PLEASE use top menu HELP/HELP INDEX for more help for'+LineEnding
-    +'settings and operation. Help opens to your web browser.'+LineEnding
-    +LineEnding
-    +'73, gl DX!';
-
-  ShowMessage(message);
+  OpenList : Boolean;
+  Restored : Integer;
+  WorkFile : String;
+  Triggers : Boolean;
+begin
+  with TfrmWelcome.Create(self) do
+  try
+    ShowModal;
+    Restored := RestoredLog;
+    WorkFile := RestoreFile;
+    Triggers := RestoreTriggers;
+    OpenList := Imported or (Restored > 0)
+  finally
+    Free
+  end;
+  if Restored > 0 then
+    OpenRestoredLog(Restored);
+  if WorkFile <> '' then
+    OpenList := RestoreOpenLog(WorkFile, Triggers);
+  //the user sees at once that the QSOs are there
+  if OpenList then
+    mnuQSOListClick(nil)
 end;
+
+//The restored log is a new one next to the empty log that is open now. It is
+//opened also after the next start: SQLite remembers the file by itself, for
+//MySQL fDBConnect.btnOpenLogClick does the same
+procedure TfrmNewQSO.OpenRestoredLog(LogId : Integer);
+var
+  ini : TIniFile;
+begin
+  dmData.RefreshLogList(LogId);
+  if DbBackend <> dbSQLite then
+  begin
+    ini := TIniFile.Create(GetAppConfigDir(False)+'cqrlog_login.cfg');
+    try
+      ini.WriteInteger('Login','LastLog',LogId);
+      ini.WriteInteger('Login','LastOpenedLog',LogId)
+    finally
+      ini.Free
+    end;
+    UpdateConnectionInfoDatabaseName(LogId)
+  end;
+  SwitchToLog(LogId, dmData.LogList.Fields[1].AsString)
+end;
+
+procedure TfrmNewQSO.mnuImportADIFClick(Sender: TObject);
+begin
+  frmMain.ImportAdif(dmData.UsrHomeDir)
+end;
+
 function TfrmNewQSO.RigCmd2DataMode(mode:String):String;
 var
    DatCmd,

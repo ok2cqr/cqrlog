@@ -55,6 +55,14 @@ type
     procedure LoadBackup(const FileName : String);
     procedure Progress(const Table : String; Rows : Int64);
     function  NameProblem : String;
+  public
+    OpenAfter : Boolean;    //set before ShowModal: the caller opens the restored log
+    //set before ShowModal: Restore only closes the window with mrOK, the caller
+    //puts WorkFile into the open log and deletes it
+    IntoOpenLog : Boolean;
+    RestoredLog : Integer;  //number of the new log, 0 when nothing was restored
+    property WorkFile : String read FWorkFile;
+    property Info : TBackupInfo read FInfo;
   end;
 
 implementation
@@ -68,23 +76,32 @@ uses
 
 procedure TfrmRestoreLog.FormShow(Sender: TObject);
 begin
-  dmUtils.LoadWindowPos(self);
-  dlgOpen.InitialDir := dmData.HomeDir;
+  if OpenAfter then
+  begin
+    dmUtils.LoadFontSettings(self);  //stays centered over the caller
+    dlgOpen.InitialDir := dmData.UsrHomeDir
+  end
+  else begin
+    dmUtils.LoadWindowPos(self);
+    dlgOpen.InitialDir := dmData.HomeDir
+  end;
   ForceDirectories(dmData.HomeDir + 'tmp');
   FWorkFile := dmData.HomeDir + 'tmp' + PathDelim + 'restore.cqrlog';
+  lblLogName.Visible := not IntoOpenLog;
+  edtLogName.Visible := not IntoOpenLog;
   btnRestore.Enabled := False
 end;
 
 procedure TfrmRestoreLog.FormDestroy(Sender: TObject);
 begin
-  if FWorkFile <> '' then
+  if (FWorkFile <> '') and not (IntoOpenLog and (ModalResult = mrOK)) then
     DeleteSqliteLogFile(FWorkFile)
 end;
 
 procedure TfrmRestoreLog.FormCloseQuery(Sender: TObject; var CanClose: Boolean);
 begin
   CanClose := not FRunning;
-  if CanClose then
+  if CanClose and (not OpenAfter) then
     dmUtils.SaveWindowPos(self)
 end;
 
@@ -111,7 +128,8 @@ begin
     lblInfo.Caption := Format('Log "%s", %d QSOs', [FInfo.LogName, FInfo.Qsos]);
     if FInfo.LastQso <> '' then
       lblInfo.Caption := lblInfo.Caption + ', the last one on ' + FInfo.LastQso;
-    edtLogName.Text := dmData.FreeLogName(FInfo.LogName);
+    if not IntoOpenLog then
+      edtLogName.Text := dmData.FreeLogName(FInfo.LogName);
     btnRestore.Enabled := True
   except
     on E : Exception do
@@ -161,6 +179,12 @@ var
   Problem : String;
   nr : Integer;
 begin
+  if IntoOpenLog then
+  begin
+    ModalResult := mrOK;
+    exit
+  end;
+
   Problem := NameProblem;
   if Problem <> '' then
   begin
@@ -181,9 +205,13 @@ begin
   Screen.Cursor := crHourGlass;
   try try
     nr := dmData.RestoreLog(FWorkFile, edtLogName.Text, FInfo.Triggers, @Progress);
+    RestoredLog := nr;
     pbProgress.Position := 100;
     mmoReport.Lines.Add(Format('Done: log %d %s, %d QSOs.', [nr, edtLogName.Text, FInfo.Qsos]));
-    mmoReport.Lines.Add('Close this window and open it from the list of logs.')
+    if OpenAfter then
+      mmoReport.Lines.Add('Close this window, the log will be opened.')
+    else
+      mmoReport.Lines.Add('Close this window and open it from the list of logs.')
     //Restore stays disabled, a second click would make another log
   except
     on E : Exception do

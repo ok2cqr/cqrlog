@@ -1,0 +1,151 @@
+object frmWelcome: TfrmWelcome
+  Left = 400
+  Height = 340
+  Top = 200
+  Width = 500
+  ActiveControl = edtCall
+  AutoSize = True
+  BorderIcons = [biSystemMenu]
+  BorderStyle = bsDialog
+  Caption = 'Welcome to CQRLOG'
+  ClientHeight = 340
+  ClientWidth = 500
+  Constraints.MinWidth = 500
+  KeyPreview = True
+  OnCreate = FormCreate
+  OnKeyDown = FormKeyDown
+  Position = poScreenCenter
+  LCLVersion = '4.6.0.0'
+  object lblTitle: TLabel
+    AnchorSideLeft.Control = Owner
+    AnchorSideTop.Control = Owner
+    Left = 20
+    Height = 16
+    Top = 20
+    Width = 160
+    BorderSpacing.Left = 20
+    BorderSpacing.Top = 20
+    Caption = 'Enter your station'
+    ParentColor = False
+    ParentFont = False
+  end
+  object lblCall: TLabel
+    AnchorSideLeft.Control = lblTitle
+    AnchorSideTop.Control = edtCall
+    AnchorSideTop.Side = asrCenter
+    Left = 20
+    Height = 16
+    Top = 55
+    Width = 82
+    Caption = 'Your callsign'
+    ParentColor = False
+  end
+  object edtCall: TEdit
+    AnchorSideLeft.Control = lblCall
+    AnchorSideLeft.Side = asrBottom
+    AnchorSideTop.Control = lblTitle
+    AnchorSideTop.Side = asrBottom
+    Left = 160
+    Height = 30
+    Top = 48
+    Width = 160
+    BorderSpacing.Left = 24
+    BorderSpacing.Top = 12
+    CharCase = ecUppercase
+    TabOrder = 0
+    OnChange = edtCallChange
+  end
+  object lblLoc: TLabel
+    AnchorSideLeft.Control = lblTitle
+    AnchorSideTop.Control = edtLoc
+    AnchorSideTop.Side = asrCenter
+    Left = 20
+    Height = 16
+    Top = 93
+    Width = 78
+    Caption = 'Your locator'
+    ParentColor = False
+  end
+  object edtLoc: TEdit
+    AnchorSideLeft.Control = edtCall
+    AnchorSideTop.Control = edtCall
+    AnchorSideTop.Side = asrBottom
+    Left = 160
+    Height = 30
+    Top = 86
+    Width = 160
+    BorderSpacing.Top = 8
+    MaxLength = 6
+    TabOrder = 1
+    OnChange = edtLocChange
+  end
+  object btnImport: TButton
+    AnchorSideLeft.Control = Owner
+    AnchorSideTop.Control = edtLoc
+    AnchorSideTop.Side = asrBottom
+    AnchorSideRight.Control = Owner
+    AnchorSideRight.Side = asrBottom
+    Left = 20
+    Height = 40
+    Top = 136
+    Width = 460
+    Anchors = [akTop, akLeft, akRight]
+    AutoSize = True
+    BorderSpacing.Left = 20
+    BorderSpacing.Top = 20
+    BorderSpacing.Right = 20
+    Caption = 'Import log from another program (ADIF)...'
+    Constraints.MinHeight = 40
+    TabOrder = 2
+    OnClick = btnImportClick
+  end
+  object btnRestore: TButton
+    AnchorSideLeft.Control = btnImport
+    AnchorSideTop.Control = btnImport
+    AnchorSideTop.Side = asrBottom
+    AnchorSideRight.Control = btnImport
+    AnchorSideRight.Side = asrBottom
+    Left = 20
+    Height = 40
+    Top = 184
+    Width = 460
+    Anchors = [akTop, akLeft, akRight]
+    AutoSize = True
+    BorderSpacing.Top = 8
+    Caption = 'Restore log from a CQRLOG backup...'
+    Constraints.MinHeight = 40
+    TabOrder = 3
+    OnClick = btnRestoreClick
+  end
+  object btnEmptyLog: TButton
+    AnchorSideLeft.Control = btnImport
+    AnchorSideTop.Control = btnRestore
+    AnchorSideTop.Side = asrBottom
+    AnchorSideRight.Control = btnImport
+    AnchorSideRight.Side = asrBottom
+    Left = 20
+    Height = 40
+    Top = 232
+    Width = 460
+    Anchors = [akTop, akLeft, akRight]
+    AutoSize = True
+    BorderSpacing.Top = 8
+    Caption = 'Start with an empty log'
+    Constraints.MinHeight = 40
+    TabOrder = 4
+    OnClick = btnEmptyLogClick
+  end
+  object lblSettings: TLabel
+    AnchorSideLeft.Control = lblTitle
+    AnchorSideTop.Control = btnEmptyLog
+    AnchorSideTop.Side = asrBottom
+    Left = 20
+    Height = 16
+    Top = 288
+    Width = 200
+    BorderSpacing.Top = 16
+    BorderSpacing.Bottom = 20
+    Caption = 'More settings: File -> Preferences'
+    ParentColor = False
+  end
+end

@@ -200,6 +200,7 @@ type
     function TrimDataLen(adifTag:String;adifdata:String;maxlen:integer): String;
     { private declarations }
   public
+    ImportedCount : Integer;  //all QSOs saved while the window was open, an error file included
     function getNextAdifTag(var vstup,prik,data:string):boolean;
     { public declarations }
   end; 
@@ -1117,6 +1118,7 @@ begin
         ', nothing was imported.'+LineEnding+LineEnding+ErrMsg),'Error',mb_OK+mb_IconError)
     end
     else begin
+      Inc(ImportedCount, RecNR);
       sb.Panels[0].Text := 'Done ...';
       if EncodingNote <> '' then
         sb.Panels[0].Text := 'Done ('+EncodingNote+')';

@@ -270,6 +270,8 @@ type
     function  FreeLogName(const Wanted : String) : String;
     function  RestoreLog(const WorkFile, NewName : String; Triggers : Boolean;
                          OnProgress : TCopyProgressEvent) : Integer;
+    function  OpenLogIsEmpty : Boolean;
+    procedure RestoreIntoOpenLog(nr : Integer; const WorkFile : String; Triggers : Boolean);
     function  BackupLog(nr : Integer; const DestFile : String; Compress : Boolean;
                         OnProgress : TCopyProgressEvent) : String;
 
@@ -357,6 +359,7 @@ type
     procedure LoadDbBackend;
     procedure AskForBackend(ini : TIniFile);
     procedure FillFirstSqliteLog;
+    procedure CreateOnlineLogTriggers(Con : TSQLConnection);
 
     procedure SaveQSO(date : TDateTime; time_on,time_off,call : String; freq : Currency;mode,rst_s,
                       rst_r, stn_name,qth,qsl_s,qsl_r,qsl_via,iota,pwr : String; itu,waz : Integer;
@@ -909,6 +912,116 @@ begin
   end
 end;
 
+//in the database Con uses now
+procedure TdmData.CreateOnlineLogTriggers(Con : TSQLConnection);
+var
+  Line, Sql : String;
+begin
+  Sql := '';
+  for Line in scOnlineLogTriggers.Script do
+  begin
+    Sql := Sql + Line + LineEnding;
+    if Pos(';', Line) > 0 then
+    begin
+      Con.ExecuteDirect(Sql);
+      Sql := ''
+    end
+  end
+end;
+
+//Nothing the user made is in the open log, a backup may replace it
+function TdmData.OpenLogIsEmpty : Boolean;
+const
+  cTables : array[0..3] of String = ('cqrlog_main', 'notes', 'long_note', 'profiles');
+var
+  Table : String;
+begin
+  Result := True;
+  Q.Close;
+  if trQ.Active then trQ.Rollback;
+  trQ.StartTransaction;
+  try
+    for Table in cTables do
+    begin
+      Q.SQL.Text := 'SELECT count(*) FROM ' + Table;
+      Q.Open;
+      Result := Result and (Q.Fields[0].AsInteger = 0);
+      Q.Close
+    end
+  finally
+    Q.Close;
+    trQ.Rollback
+  end
+end;
+
+//Replaces the content of the open log nr with WorkFile (as for RestoreLog).
+//Between CloseDatabases and OpenDatabase only: no query is open, and the
+//settings of the old log are not saved over the restored ones. After an error
+//the log is as it was.
+procedure TdmData.RestoreIntoOpenLog(nr : Integer; const WorkFile : String; Triggers : Boolean);
+var
+  Con : TInternalConnection;
+  HadTriggers : Boolean;
+
+  procedure CloseOne(c : TSQLConnection);
+  begin
+    if c.Connected then c.Connected := False
+  end;
+
+begin
+  if Assigned(frmLogUploadStatus) then
+    frmLogUploadStatus.StopUploadAndWait;
+
+  if DbBackend = dbSQLite then
+  begin
+    LockThreadConnections;
+    try
+      CloseOne(MainCon);
+      CloseOne(dbDXC);
+      CloseOne(LogUploadCon);
+      CloseOne(BandMapCon);
+      CloseOne(RbnMonCon);
+      try
+        ReplaceSqliteLogFile(WorkFile, fSqliteFile, SqliteLogNameOf(fSqliteFile), nr)
+      finally
+        OpenSqliteConnections(fSqliteFile);
+        dmDXCluster.InvalidateBands
+      end
+    finally
+      UnlockThreadConnections
+    end;
+    exit
+  end;
+
+  HadTriggers := TriggersExistsOnCqrlog_main;
+  Con := GetNewInternalConnection();
+  try
+    //a value that does not fit is an error, not cut silently
+    Con.SqlConnection.ExecuteDirect('SET SESSION sql_mode=CONCAT(@@sql_mode,' + QuotedStr(',STRICT_TRANS_TABLES') + ')');
+    //DROP TRIGGER would wait for a year for somebody's open transaction
+    Con.SqlConnection.ExecuteDirect('SET SESSION lock_wait_timeout=30');
+    Con.SqlConnection.ExecuteDirect(dmSqlSchema.SqlUseDb(GetProperDBName(nr)));
+    //they would write every restored QSO to the upload queue
+    if HadTriggers then
+    begin
+      Con.SqlConnection.ExecuteDirect(dmSqlUpload.SqlDropTrigger('cqrlog_main_bd'));
+      Con.SqlConnection.ExecuteDirect(dmSqlUpload.SqlDropTrigger('cqrlog_main_ai'));
+      Con.SqlConnection.ExecuteDirect(dmSqlUpload.SqlDropTrigger('cqrlog_main_bu'))
+    end;
+    try
+      RestoreLogTables(WorkFile, Con.SqlConnection, GetProperDBName(nr))
+    except
+      if HadTriggers then
+        CreateOnlineLogTriggers(Con.SqlConnection);
+      raise
+    end;
+    if Triggers then
+      CreateOnlineLogTriggers(Con.SqlConnection)
+  finally
+    Con.Free
+  end
+end;
+
 //Makes a new log from WorkFile (uLogRestore: unpacked, checked, of today's
 //version) and returns its number. No existing log is touched; on MySQL the
 //shared tables stay as they are, the other logs use them too
@@ -927,22 +1040,6 @@ var
     Result := Con.Q.Fields[0].AsInteger > 0;
     Con.Q.Close;
     Con.T.Rollback
-  end;
-
-  procedure CreateTriggers;
-  var
-    Line, Sql : String;
-  begin
-    Sql := '';
-    for Line in scOnlineLogTriggers.Script do
-    begin
-      Sql := Sql + Line + LineEnding;
-      if Pos(';', Line) > 0 then
-      begin
-        Con.SqlConnection.ExecuteDirect(Sql);
-        Sql := ''
-      end
-    end
   end;
 
 begin
@@ -968,7 +1065,7 @@ begin
       Con.SqlConnection.ExecuteDirect(dmSqlSchema.SqlUseDb(GetProperDBName(Result)));
       RestoreLogTables(WorkFile, Con.SqlConnection, GetProperDBName(Result), OnProgress);
       if Triggers then
-        CreateTriggers;
+        CreateOnlineLogTriggers(Con.SqlConnection);
       EditDatabaseName(Result, NewName)
     except
       on E : Exception do

@@ -51,6 +51,11 @@ procedure UpgradeSqliteLogFile(const FileName : String; MainVersion, CommonVersi
   number. }
 procedure RestoreToSqliteFile(const WorkFile, DestFile, LogName : String; LogNr : Integer);
 
+{ WorkFile takes the place of the existing log LogFile, whose content is lost.
+  Nobody may have LogFile open, that raises.  After any error the old log is
+  where it was. }
+procedure ReplaceSqliteLogFile(const WorkFile, LogFile, LogName : String; LogNr : Integer);
+
 { Replaces everything in the log database DstDb (cqrlog018, just created, no
   triggers) with the tables of WorkFile, in one transaction, and checks the
   number of rows.  Values go as literals, many rows in one statement (one by
@@ -215,6 +220,47 @@ begin
     CloseLogFile(Con)
   end;
   CopyBackupFile(WorkFile, DestFile)
+end;
+
+procedure ReplaceSqliteLogFile(const WorkFile, LogFile, LogName : String; LogNr : Integer);
+var
+  Con : TCqrSqliteConnection;
+  NewFile, OldFile : String;
+begin
+  //not *.cqrlog, the list of logs would show them
+  NewFile := LogFile + '.restored';
+  OldFile := LogFile + '.before';
+  DeleteSqliteLogFile(NewFile);
+  DeleteSqliteLogFile(OldFile);
+  try
+    RestoreToSqliteFile(WorkFile, NewFile, LogName, LogNr);
+
+    //writes the -wal file into the log and removes it: SQLite would apply it
+    //to the new file. Fails when somebody else has the log open.
+    Con := OpenLogFile(LogFile);
+    try
+      Con.ExecNoTransaction('PRAGMA journal_mode=DELETE');
+      CloseLogFile(Con)
+    except
+      DropLogFile(Con);
+      raise
+    end;
+    if FileExists(LogFile + '-wal') then
+      raise Exception.Create('The log is used by another program: ' + LogFile);
+
+    if not RenameFile(LogFile, OldFile) then
+      raise Exception.Create('Can not replace the file ' + LogFile);
+    DeleteFile(LogFile + '-shm');
+    if not RenameFile(NewFile, LogFile) then
+    begin
+      RenameFile(OldFile, LogFile);
+      raise Exception.Create('Can not replace the file ' + LogFile)
+    end
+  except
+    DeleteSqliteLogFile(NewFile);
+    raise
+  end;
+  DeleteSqliteLogFile(OldFile)
 end;
 
 procedure RestoreTable(Src : TSQLConnection; const Table : String;

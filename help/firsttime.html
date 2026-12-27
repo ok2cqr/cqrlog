@@ -55,9 +55,27 @@ created by the administrator of the server. Choose this when several computers s
 a VPN or an SSH tunnel.</p>
 
 <h3>After the choice</h3>
-<p>CQRLOG creates the first empty log. If the server already has some logs, no new one is created. Open the log and
-fill in your station and the other settings in <em>File -> Preferences</em>, at least
-<a href="h1.html#ah3">Station</a>.</p>
+<p>CQRLOG creates the first empty log. If the server already has some logs, no new one is created. Open the log.</p>
+<p>A log without your callsign shows the <em>Welcome to CQRLOG</em> window. Enter your callsign and locator, then choose:</p>
+<ul>
+    <li><strong>Import log from another program (ADIF)</strong> reads the QSOs from a file that the other program
+        exported (.adi or .adif). When the import is done, close its window and the QSO list opens.</li>
+    <li><strong>Restore log from a CQRLOG backup</strong> puts a <a href="backup.html#full">complete log backup</a>
+        (.cqrlog or .cqrlog.gz) into this empty log. You do not have to enter the callsign, the backup contains the
+        settings. If there are some QSOs in the log already, the backup is restored into a new log.</li>
+    <li><strong>Start with an empty log</strong></li>
+</ul>
+<p>The locator can be left empty, but enter it before the import: QSOs that have no locator of your station in the file
+get this one. If you close the window without a choice, it appears again the next time.</p>
+<p>You can import an ADIF file at any time with <em>File -> Import ADIF</em>.</p>
+
+<h3>Other settings</h3>
+<p>The rest is in <em>File -> Preferences</em>. Look at least at:</p>
+<ul>
+    <li><a href="h1.html#ah3">Station</a>: your name, QTH and address</li>
+    <li><strong>Bands</strong>: the limits are for IARU Region 1, change them if you are in another region</li>
+    <li><strong>TRX control</strong>: if CQRLOG should talk to your rig</li>
+</ul>
 <p><strong>Every log has its own settings.</strong> When you create a new SQLite log, you can copy the settings
 from another log. For MySQL logs use <em>File -> Open or create new log -> Utils -> Configuration</em> to export them from one log and
 import them to another.</p>

@@ -5029,6 +5029,10 @@ object frmNewQSO: TfrmNewQSO
         ShortCut = 16463
         OnClick = mnuQSOListClick
       end
+      object mnuImportADIF: TMenuItem
+        Caption = 'Import ADIF...'
+        OnClick = mnuImportADIFClick
+      end
       object MenuItem30: TMenuItem
         Caption = '-'
       end
