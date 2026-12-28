@@ -860,6 +860,8 @@ var
 
 begin
   frmNewQSO.gbContest.Visible := true;
+  //it needs a wider New QSO window when the font is big
+  Application.QueueAsyncCall(@frmNewQSO.FitPanelsToFontAsync, 0);
   dmUtils.LoadWindowPos(frmContest);
 
   chkTabAll.Checked := cqrini.ReadBool('frmContest', 'TabAll', False);

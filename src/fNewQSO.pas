@@ -513,6 +513,9 @@ type
     procedure mnuBandMapGfxChoiceClick(Sender: TObject);
     procedure BandMapWindowsChanged(Sender: TObject);
     procedure RebuildBandMapGfxMenuAsync(Data: PtrInt);
+    procedure FitPanelsToFontAsync(Data: PtrInt);
+    procedure RememberBaseWidths;
+    procedure FitWidthsToFont;
     procedure acTRXControlExecute(Sender: TObject);
     procedure acViewQSOExecute(Sender: TObject);
     procedure acWACCfmExecute(Sender: TObject);
@@ -743,6 +746,13 @@ type
     ShowWin     : Boolean;
     LastFkey    : Word;
     old_t_band  : String;
+    FitWidths : array of record //controls with a fixed width and their width with the default fonts
+      Control   : TControl;
+      BaseWidth : Integer
+    end;
+    FitRatio         : Double;  //the widths are multiplied by this now, 1 = as designed
+    PanelsBaseHeight : Integer; //height of pnlAll with the default fonts
+    DXCCBaseHeight   : Integer; //the same for gbDXCCdata
     StatBandCol : Integer; //highlighted column of the current band in the statistic grids, -1 = none
     CallEntered : Boolean; //callsign field was left with a callsign, until ClearAll
     RemoteName  : String; //with wsjt has name from UDP datagram
@@ -872,7 +882,7 @@ implementation
 
 { TfrmNewQSO }
 
-uses uSqlDialect, dUtils, fChangeLocator, fChangeOperator, dDXCC, dDXCluster, dData, dSqlQsl, dSqlRef, dSqlQso, fMain, fSelectDXCC, fGrayline,
+uses Math, uSqlDialect, dUtils, fChangeLocator, fChangeOperator, dDXCC, dDXCluster, dData, dSqlQsl, dSqlRef, dSqlQso, fMain, fSelectDXCC, fGrayline,
      fTRXControl, fPreferences, fSplash, fDXCluster, fDXCCStat,fQSLMgr, fSendSpot,
      fQSODetails, fWAZITUStat, fDOKStat, fIOTAStat, fGraphStat, fImportProgress, fBandMap,
      fLongNote, fRefCall, fKeyTexts, fCWType, fExportProgress, fPropagation, fCallAttachment,
@@ -1516,6 +1526,7 @@ begin
   sbNewQSO.Panels[4].Width :=  50;
 
   dmUtils.LoadWindowPos(frmNewQSO);
+  Application.QueueAsyncCall(@FitPanelsToFontAsync, 0);
 
   UseSpaceBar := cqrini.ReadBool('NewQSO','UseSpaceBar',False);
   dbgrdQSOBefore.Visible := cqrini.ReadBool('NewQSO','ShowGrd',True);
@@ -3381,6 +3392,9 @@ begin
   pnlAll.Height := 520;
   gbDXCCdata.Height := 420;
   {$ENDIF}
+  PanelsBaseHeight := pnlAll.Height;
+  DXCCBaseHeight   := gbDXCCdata.Height;
+  RememberBaseWidths;
   {$IFDEF DARWIN}
   // macOS: show menu-bar shortcuts as Cmd (⌘) instead of Ctrl; Ctrl+M (Remote) and Ctrl+H (Help) stay
   acPreferences.ShortCut     := ShortCut(VK_OEM_COMMA, [ssMeta]);  // ⌘,
@@ -5590,6 +5604,7 @@ begin
       if frmMain.Showing then
         dmUtils.LoadFontSettings(frmMain);
       dmUtils.LoadFontSettings(frmNewQSO);
+      Application.QueueAsyncCall(@FitPanelsToFontAsync, 0);
       if frmTRXControl.Showing then
         dmUtils.LoadFontSettings(frmTRXControl);
       if frmQSODetails.Showing then
@@ -5654,6 +5669,159 @@ end;
 procedure TfrmNewQSO.RebuildBandMapGfxMenuAsync(Data: PtrInt);
 begin
   RebuildBandMapGfxMenu
+end;
+
+procedure TfrmNewQSO.RememberBaseWidths;
+
+  procedure Add(AControl: TControl);
+  begin
+    SetLength(FitWidths, Length(FitWidths) + 1);
+    FitWidths[High(FitWidths)].Control   := AControl;
+    if AControl.Constraints.MinWidth > 0 then
+      FitWidths[High(FitWidths)].BaseWidth := AControl.Constraints.MinWidth
+    else
+      FitWidths[High(FitWidths)].BaseWidth := AControl.Width
+  end;
+
+  procedure AddFields(AParent: TWinControl);
+  var
+    i : Integer;
+  begin
+    for i := 0 to AParent.ControlCount - 1 do
+      if (AParent.Controls[i] is TEdit) or (AParent.Controls[i] is TComboBox) then
+        Add(AParent.Controls[i])
+  end;
+
+begin
+  FitRatio := 1;
+  AddFields(pnlQSOinput);
+  AddFields(pnlProfiles);
+  AddFields(tabSatellite);
+  AddFields(tabLOConfig);
+  Add(edtContestSerialSent);
+  Add(edtContestSerialReceived);
+  Add(pnlOffline);
+  Add(lblHisTime);
+  Add(gbDXCCdata);
+  Add(pnlDXCCinfo)
+end;
+
+procedure TfrmNewQSO.FitWidthsToFont;
+const
+  cSample      = 'ABCabc 0123456789';
+  cSampleWidth = 124; //its width in Noto Sans 10 pt, the fields are designed for about this size
+  //from fNewQSO.lfm: widths of the fields in the row with the callsign, in the
+  //row with the date, of mComment and what is between the fields
+  cCallRow    = 498;
+  cDateRow    = 210;
+  cComment    = 260;
+  cFixed      = 45;
+  cContest    = 208;
+  cContestGap = 20;
+  cDXCC       = 271;
+  cStateGap   = 53; //edtState or edtDOK is between cmbIOTA and edtCounty
+  cWAZGap     = 40;
+  cContGap    = 57;
+var
+  Ratio : Double;
+  FixedW, ScaledW, MaxW, i : Integer;
+
+  function SampleWidth(AFont: TFont): Integer;
+  begin
+    Canvas.Font.Assign(AFont);
+    Result := Canvas.TextWidth(cSample)
+  end;
+
+begin
+  //the fields are anchored one after another, but their widths are fixed; with
+  //a bigger font the text did not fit and the labels ran into each other
+  Ratio := Max(SampleWidth(edtCall.Font), SampleWidth(lblCall.Font)) / cSampleWidth;
+  if dmData.DebugLevel >= 1 then
+    Writeln('New QSO font sample: ', Ratio * cSampleWidth:0:0, ' px');
+
+  FixedW  := cFixed;
+  ScaledW := cCallRow + cDXCC;
+  if gbContest.Visible then
+  begin
+    FixedW  := FixedW + cContestGap;
+    ScaledW := ScaledW + cContest
+  end;
+  if WindowState = wsNormal then
+    MaxW := Monitor.WorkareaRect.Right - Left - (Width - ClientWidth)
+  else
+    MaxW := ClientWidth;
+  //the default fonts of the platforms differ a bit and need no change
+  if Ratio < 1.07 then
+    Ratio := 1;
+  //never wider than the screen, never smaller than designed
+  Ratio := Max(1, Min(Ratio, (MaxW - FixedW) / ScaledW));
+
+  if (WindowState = wsNormal) and (Ratio > 1) then
+    ClientWidth := Max(ClientWidth, FixedW + Round(ScaledW * Ratio));
+
+  if SameValue(Ratio, FitRatio, 0.001) then
+    exit;
+  FitRatio := Ratio;
+
+  DisableAutoSizing;
+  try
+    for i := 0 to High(FitWidths) do
+      with FitWidths[i] do
+        //a combobox with a minimum gets its width from its items
+        if Control.Constraints.MinWidth > 0 then
+          Control.Constraints.MinWidth := Round(BaseWidth * Ratio)
+        else
+          Control.Width := Round(BaseWidth * Ratio);
+    //ends where the row with the callsign does
+    mComment.Width := cComment + Round((cCallRow - cDateRow) * (Ratio - 1));
+    edtCounty.BorderSpacing.Left      := Round(cStateGap * Ratio);
+    lblWAZ.BorderSpacing.Left         := Round(cWAZGap * Ratio);
+    lblContCaption.BorderSpacing.Left := Round(cContGap * Ratio);
+    lblHisTime.Height := Max(20, lblCall.Height)
+  finally
+    EnableAutoSizing
+  end
+end;
+
+procedure TfrmNewQSO.FitPanelsToFontAsync(Data: PtrInt);
+const
+  cGap     = 6;  //space between the rows of the Satellite tab
+  cMinGrid = 60; //what is left of the QSO before grid
+var
+  LabelH, EditH, TabsH, Needed, FormH, MaxH : Integer;
+begin
+  //pnlAll has a fixed height and its rows push pgDetails down as they grow with
+  //the font, so a bigger font left no room for the tabs. Runs from the queue,
+  //because the controls get their new size only after the font is set.
+  FitWidthsToFont;
+
+  LabelH := lblCall.Height;
+  EditH  := edtCall.Height;
+
+  //the Satellite tab needs the most; it is counted from the controls above,
+  //a tab that has not been shown yet has no layout to measure
+  TabsH := pgDetails.Height - pgDetails.ActivePage.Height +
+           cGap + LabelH + 3 + EditH +
+           cGap + Max(LabelH + 3 + EditH, chkAutoMode.Height + 3 + btnSave.Height) +
+           cGap;
+  Needed := Max(PanelsBaseHeight,
+                pnlAll.Height - pnlQSOinput.ClientHeight + pgDetails.Top + TabsH);
+
+  FormH := Needed;
+  if dbgrdQSOBefore.Visible then
+    FormH := FormH + cMinGrid;
+  if (WindowState = wsNormal) and (ClientHeight < FormH) then
+  begin
+    MaxH := Monitor.WorkareaRect.Bottom - Top - (Height - ClientHeight);
+    ClientHeight := Max(ClientHeight, Min(FormH, MaxH))
+  end;
+
+  //on a small screen better cut tabs than the first row with the callsign
+  Needed := Max(PanelsBaseHeight, Min(Needed, ClientHeight));
+  pnlAll.Height     := Needed;
+  //the buttons under it grow with the font as well
+  gbDXCCdata.Height := Min(DXCCBaseHeight + Needed - PanelsBaseHeight,
+                           pnlDXCCinfo.Height - gbDXCCdata.Top - btnSave.Height - 2*cGap)
 end;
 
 procedure TfrmNewQSO.acTRXControlExecute(Sender: TObject);
