@@ -740,6 +740,8 @@ type
     lblDevice1: TLabel;
     lbleQSLBkg: TLabel;
     lblRotId1: TLabel;
+    lblRotor1: TLabel;
+    lblRotor2: TLabel;
     lblIntPort: TLabel;
     lblIntUser: TLabel;
     lblPoll1: TLabel;
@@ -3034,7 +3036,7 @@ var
       else if ((c is TCustomEdit) or (c is TCustomComboBox)) and
               not (c.Anchors >= [akLeft, akRight]) then
         c.Width := Round(c.Width * Ratio);
-      if c is TCustomGroupBox then
+      if (c is TCustomGroupBox) or (c is TPageControl) or (c is TTabSheet) then
         Fit(TWinControl(c))
     end
   end;
@@ -3046,6 +3048,7 @@ begin
   DisableAutoSizing;
   try
     Fit(tabTRXcontrol);
+    Fit(TabROTcontrol);
     lbPreferences.Width := Round(lbPreferences.Width * Ratio);
     Panel1.Width        := Round(Panel1.Width * Ratio);
     for i := 0 to Panel1.ControlCount - 1 do

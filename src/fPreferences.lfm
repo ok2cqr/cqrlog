@@ -3230,11 +3230,13 @@ object frmPreferences: TfrmPreferences
         Height = 88
         Top = 6
         Width = 657
+        AutoSize = True
         BorderSpacing.Left = 6
         BorderSpacing.Top = 6
         Caption = ' rotctld '
         ClientHeight = 61
         ClientWidth = 647
+        Constraints.MinWidth = 657
         TabOrder = 0
         object Label124: TLabel
           AnchorSideLeft.Control = GroupBox41
@@ -3256,6 +3258,7 @@ object frmPreferences: TfrmPreferences
           Height = 21
           Top = 22
           Width = 503
+          BorderSpacing.Bottom = 6
           TabOrder = 0
           Text = 'edtRotCtldPath'
           OnChange = TRXParamsChange
@@ -3270,7 +3273,9 @@ object frmPreferences: TfrmPreferences
         Top = 118
         Width = 657
         ActivePage = tabRot1
+        AutoSize = True
         BorderSpacing.Top = 24
+        Constraints.MinWidth = 657
         TabIndex = 0
         TabOrder = 1
         object tabRot1: TTabSheet
@@ -3285,17 +3290,21 @@ object frmPreferences: TfrmPreferences
           ClientWidth = 647
           object gbRot1: TGroupBox
             AnchorSideLeft.Control = tabRot1
-            AnchorSideTop.Control = tabRot1
+            AnchorSideTop.Control = edtRotor1
+            AnchorSideTop.Side = asrBottom
             Left = 6
             Height = 341
             Top = 12
             Width = 624
+            AutoSize = True
             BorderSpacing.Left = 6
-            BorderSpacing.Top = 12
-            Caption = ' Rotor one, desc.:'
+            BorderSpacing.Top = 6
+            BorderSpacing.Right = 6
+            BorderSpacing.Bottom = 6
             ClientHeight = 314
             ClientWidth = 614
-            TabOrder = 0
+            Constraints.MinWidth = 624
+            TabOrder = 3
             object lblDevice1: TLabel
               AnchorSideLeft.Control = edtRot1Device
               AnchorSideTop.Control = lblRotId1
@@ -3421,16 +3430,18 @@ object frmPreferences: TfrmPreferences
             end
             object grbSerialRot1: TGroupBox
               AnchorSideLeft.Control = gbRot1
+              AnchorSideTop.Control = edtRot1RotCtldArgs
+              AnchorSideTop.Side = asrBottom
               AnchorSideRight.Control = gbRot1
               AnchorSideRight.Side = asrBottom
-              AnchorSideBottom.Control = gbRot1
-              AnchorSideBottom.Side = asrBottom
               Left = 6
               Height = 161
               Top = 147
               Width = 602
-              Anchors = [akLeft, akRight, akBottom]
+              Anchors = [akTop, akLeft, akRight]
+              AutoSize = True
               BorderSpacing.Left = 6
+              BorderSpacing.Top = 12
               BorderSpacing.Right = 6
               BorderSpacing.Bottom = 6
               Caption = 'Rotor one serial parameters'
@@ -3499,6 +3510,7 @@ object frmPreferences: TfrmPreferences
                 Height = 19
                 Top = 81
                 Width = 106
+                BorderSpacing.Bottom = 6
                 ItemHeight = 18
                 ItemIndex = 0
                 Items.Strings = (
@@ -3676,6 +3688,7 @@ object frmPreferences: TfrmPreferences
               end
             end
             object cmbModelRot1: TComboBox
+              AnchorSideLeft.Control = lblRotId1
               AnchorSideTop.Control = lblRotId1
               AnchorSideTop.Side = asrBottom
               Left = 6
@@ -3699,16 +3712,29 @@ object frmPreferences: TfrmPreferences
               OnChange = RotorParamsChange
             end
           end
-          object edtRotor1: TEdit
+          object lblRotor1: TLabel
             AnchorSideLeft.Control = tabRot1
+            AnchorSideTop.Control = edtRotor1
+            AnchorSideTop.Side = asrCenter
+            Left = 12
+            Height = 16
+            Top = 14
+            Width = 100
+            BorderSpacing.Left = 12
+            Caption = 'Rotor one, desc.:'
+            ParentColor = False
+          end
+          object edtRotor1: TEdit
+            AnchorSideLeft.Control = lblRotor1
+            AnchorSideLeft.Side = asrBottom
             AnchorSideTop.Control = tabRot1
-            Left = 140
+            Left = 118
             Height = 21
             Top = 12
             Width = 94
-            BorderSpacing.Left = 140
+            BorderSpacing.Left = 6
             BorderSpacing.Top = 12
-            TabOrder = 1
+            TabOrder = 0
             OnChange = RotorParamsChange
           end
           object pnlHost1: TPanel
@@ -3723,7 +3749,7 @@ object frmPreferences: TfrmPreferences
             BorderSpacing.Left = 12
             BevelOuter = bvNone
             Caption = 'Host:'
-            TabOrder = 2
+            TabOrder = 1
           end
           object edtRot1Host: TEdit
             AnchorSideLeft.Control = pnlHost1
@@ -3733,7 +3759,7 @@ object frmPreferences: TfrmPreferences
             Height = 21
             Top = 12
             Width = 128
-            TabOrder = 3
+            TabOrder = 2
             Text = 'edtR1Host'
             OnChange = RotorParamsChange
           end
@@ -3750,17 +3776,21 @@ object frmPreferences: TfrmPreferences
           ClientWidth = 647
           object gbRot2: TGroupBox
             AnchorSideLeft.Control = tabRot2
-            AnchorSideTop.Control = tabRot2
+            AnchorSideTop.Control = edtRotor2
+            AnchorSideTop.Side = asrBottom
             Left = 6
             Height = 341
             Top = 12
             Width = 624
+            AutoSize = True
             BorderSpacing.Left = 6
-            BorderSpacing.Top = 12
-            Caption = ' Rotor two, desc.:'
+            BorderSpacing.Top = 6
+            BorderSpacing.Right = 6
+            BorderSpacing.Bottom = 6
             ClientHeight = 314
             ClientWidth = 614
-            TabOrder = 0
+            Constraints.MinWidth = 624
+            TabOrder = 3
             object lblDevice2: TLabel
               AnchorSideLeft.Control = edtRot2Device
               AnchorSideTop.Control = lblRotId2
@@ -3886,16 +3916,18 @@ object frmPreferences: TfrmPreferences
             end
             object grbSerialRot2: TGroupBox
               AnchorSideLeft.Control = gbRot2
+              AnchorSideTop.Control = edtRot2RotCtldArgs
+              AnchorSideTop.Side = asrBottom
               AnchorSideRight.Control = gbRot2
               AnchorSideRight.Side = asrBottom
-              AnchorSideBottom.Control = gbRot2
-              AnchorSideBottom.Side = asrBottom
               Left = 6
               Height = 161
               Top = 147
               Width = 602
-              Anchors = [akLeft, akRight, akBottom]
+              Anchors = [akTop, akLeft, akRight]
+              AutoSize = True
               BorderSpacing.Left = 6
+              BorderSpacing.Top = 12
               BorderSpacing.Right = 6
               BorderSpacing.Bottom = 6
               Caption = 'Rotor two serial parameters'
@@ -3964,6 +3996,7 @@ object frmPreferences: TfrmPreferences
                 Height = 19
                 Top = 81
                 Width = 106
+                BorderSpacing.Bottom = 6
                 ItemHeight = 18
                 ItemIndex = 0
                 Items.Strings = (
@@ -4165,16 +4198,29 @@ object frmPreferences: TfrmPreferences
               OnChange = RotorParamsChange
             end
           end
-          object edtRotor2: TEdit
+          object lblRotor2: TLabel
             AnchorSideLeft.Control = tabRot2
+            AnchorSideTop.Control = edtRotor2
+            AnchorSideTop.Side = asrCenter
+            Left = 12
+            Height = 16
+            Top = 14
+            Width = 100
+            BorderSpacing.Left = 12
+            Caption = 'Rotor two, desc.:'
+            ParentColor = False
+          end
+          object edtRotor2: TEdit
+            AnchorSideLeft.Control = lblRotor2
+            AnchorSideLeft.Side = asrBottom
             AnchorSideTop.Control = tabRot2
-            Left = 140
+            Left = 118
             Height = 21
             Top = 12
             Width = 94
-            BorderSpacing.Left = 140
+            BorderSpacing.Left = 6
             BorderSpacing.Top = 12
-            TabOrder = 1
+            TabOrder = 0
             OnChange = RotorParamsChange
           end
           object pnl2Host: TPanel
@@ -4189,7 +4235,7 @@ object frmPreferences: TfrmPreferences
             BorderSpacing.Left = 12
             BevelOuter = bvNone
             Caption = 'Host:'
-            TabOrder = 2
+            TabOrder = 1
           end
           object edtRot2Host: TEdit
             AnchorSideLeft.Control = pnl2Host
@@ -4200,7 +4246,7 @@ object frmPreferences: TfrmPreferences
             Height = 21
             Top = 12
             Width = 128
-            TabOrder = 3
+            TabOrder = 2
             Text = 'edtRot2Host'
             OnChange = RotorParamsChange
           end
