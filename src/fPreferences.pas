@@ -1103,6 +1103,8 @@ type
     procedure LoadCWif(RigNr:integer);
     procedure InitRigCmb(SetUsedRig:boolean=false);
     procedure ClearUnUsedRigs;
+    procedure FitWidthsToFont;
+    procedure FitWindowToPagesAsync(Data: PtrInt);
     procedure SaveClubSection;
     procedure LoadMebershipCombo;
     procedure LoadMembersFromCombo(ClubComboText, ClubNumber : String);
@@ -1133,7 +1135,7 @@ implementation
 {$R *.lfm}
 
 { TfrmPreferences }
-uses dUtils, dData, fMain, fFreq, fQTHProfiles, fSerialPort, fClubSettings, fLoadClub,
+uses Math, dUtils, dData, fMain, fFreq, fQTHProfiles, fSerialPort, fClubSettings, fLoadClub,
   fGrayline, fNewQSO, fBandMap, fBandMapWatch, fDefaultFreq, fKeyTexts, fTRXControl,fRotControl,
   fSplitSettings, uMyIni, fNewQSODefValues, fDXCluster, fCallAlert, fConfigStorage, fPropagation,
   fRadioMemories, dMembership, dLogUpload, fRbnMonitor, fBandMapGfx;
@@ -1868,6 +1870,7 @@ end;
 
 procedure TfrmPreferences.FormCloseQuery(Sender: TObject; var CanClose: boolean);
 begin
+  Application.RemoveAsyncCalls(self);
   if ModalResult <> mrOk then
     RestoreRigSections;
   dmUtils.SaveWindowPos(self);
@@ -3011,6 +3014,71 @@ begin
   pgPreferences.ActivePageIndex := lbPreferences.ItemIndex;
 end;
 
+procedure TfrmPreferences.FitWidthsToFont;
+var
+  Ratio : Double;
+  i     : Integer;
+
+  //the fields and group boxes are anchored one after another, but have a fixed
+  //width; what is anchored on both sides follows the others
+  procedure Fit(AParent: TWinControl);
+  var
+    i : Integer;
+    c : TControl;
+  begin
+    for i := 0 to AParent.ControlCount - 1 do
+    begin
+      c := AParent.Controls[i];
+      if c.Constraints.MinWidth > 0 then
+        c.Constraints.MinWidth := Round(c.Constraints.MinWidth * Ratio)
+      else if ((c is TCustomEdit) or (c is TCustomComboBox)) and
+              not (c.Anchors >= [akLeft, akRight]) then
+        c.Width := Round(c.Width * Ratio);
+      if c is TCustomGroupBox then
+        Fit(TWinControl(c))
+    end
+  end;
+
+begin
+  Ratio := dmUtils.FontWidthRatio(Canvas, [edtRigCtldPath.Font, lblRigctdPath.Font]);
+  if Ratio = 1 then
+    exit;
+  DisableAutoSizing;
+  try
+    Fit(tabTRXcontrol);
+    lbPreferences.Width := Round(lbPreferences.Width * Ratio);
+    Panel1.Width        := Round(Panel1.Width * Ratio);
+    for i := 0 to Panel1.ControlCount - 1 do
+    begin
+      Panel1.Controls[i].Width  := Round(Panel1.Controls[i].Width * Ratio);
+      Panel1.Controls[i].Height := Round(Panel1.Controls[i].Height * Ratio)
+    end
+  finally
+    EnableAutoSizing
+  end;
+  Application.QueueAsyncCall(@FitWindowToPagesAsync, 0)
+end;
+
+//the pages can be scrolled, but on a big screen there is no need to; runs from
+//the queue, because the range is known only after the controls got their size
+procedure TfrmPreferences.FitWindowToPagesAsync(Data: PtrInt);
+var
+  Area    : TRect;
+  NeededW : Integer;
+begin
+  if WindowState <> wsNormal then
+    exit;
+  Area := Monitor.WorkareaRect;
+  NeededW := HorzScrollBar.Range;
+  //the vertical scrollbar stays and takes its part of the width
+  if VertScrollBar.Range > Area.Height then
+    NeededW := NeededW + GetSystemMetrics(SM_CXVSCROLL);
+  Width  := Max(Width,  Min(NeededW, Area.Width));
+  Height := Max(Height, Min(VertScrollBar.Range, Area.Height));
+  Left := Max(Area.Left, Min(Left, Area.Right - Width));
+  Top  := Max(Area.Top,  Min(Top, Area.Bottom - Height))
+end;
+
 procedure TfrmPreferences.FormShow(Sender: TObject);
 var
   FullBackup : TFullBackupSettings;
@@ -3023,6 +3091,7 @@ begin
   cqrini.SetCache(True);
   dmUtils.LoadFontSettings(self);
   dmUtils.LoadWindowPos(self);
+  FitWidthsToFont;
 
   dmUtils.InsertModes(cmbDefaultMode);
   dmUtils.InsertModes(cmbMode);

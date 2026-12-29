@@ -5708,8 +5708,6 @@ end;
 
 procedure TfrmNewQSO.FitWidthsToFont;
 const
-  cSample      = 'ABCabc 0123456789';
-  cSampleWidth = 124; //its width in Noto Sans 10 pt, the fields are designed for about this size
   //from fNewQSO.lfm: widths of the fields in the row with the callsign, in the
   //row with the date, of mComment and what is between the fields
   cCallRow    = 498;
@@ -5726,18 +5724,10 @@ var
   Ratio : Double;
   FixedW, ScaledW, MaxW, i : Integer;
 
-  function SampleWidth(AFont: TFont): Integer;
-  begin
-    Canvas.Font.Assign(AFont);
-    Result := Canvas.TextWidth(cSample)
-  end;
-
 begin
   //the fields are anchored one after another, but their widths are fixed; with
   //a bigger font the text did not fit and the labels ran into each other
-  Ratio := Max(SampleWidth(edtCall.Font), SampleWidth(lblCall.Font)) / cSampleWidth;
-  if dmData.DebugLevel >= 1 then
-    Writeln('New QSO font sample: ', Ratio * cSampleWidth:0:0, ' px');
+  Ratio := dmUtils.FontWidthRatio(Canvas, [edtCall.Font, lblCall.Font]);
 
   FixedW  := cFixed;
   ScaledW := cCallRow + cDXCC;
@@ -5750,9 +5740,6 @@ begin
     MaxW := Monitor.WorkareaRect.Right - Left - (Width - ClientWidth)
   else
     MaxW := ClientWidth;
-  //the default fonts of the platforms differ a bit and need no change
-  if Ratio < 1.07 then
-    Ratio := 1;
   //never wider than the screen, never smaller than designed
   Ratio := Max(1, Min(Ratio, (MaxW - FixedW) / ScaledW));
 

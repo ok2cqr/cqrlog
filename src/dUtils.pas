@@ -215,6 +215,7 @@ type
     procedure CoordinateFromLocator(loc: string; var latitude, longitude: currency);
     procedure EnterFreq;
     procedure LoadFontSettings(aForm: TForm);
+    function  FontWidthRatio(ACanvas: TCanvas; const AFonts: array of TFont): Double;
     procedure LoadBandLabelSettins;
     procedure RunXplanet;
     procedure CloseXplanet;
@@ -1552,6 +1553,28 @@ begin
     if (power[i] in ['0'..'9', FormatSettings.DecimalSeparator]) then
       Result := Result + power[i];
   end;
+end;
+
+//how many times wider the widest of the fonts is than the one the windows are
+//designed for; 1 for the default fonts, never less
+function TdmUtils.FontWidthRatio(ACanvas: TCanvas; const AFonts: array of TFont): Double;
+const
+  cSample      = 'ABCabc 0123456789';
+  cSampleWidth = 124; //its width in Noto Sans 10 pt
+var
+  i : Integer;
+begin
+  Result := 1;
+  for i := 0 to High(AFonts) do
+  begin
+    ACanvas.Font.Assign(AFonts[i]);
+    Result := Max(Result, ACanvas.TextWidth(cSample) / cSampleWidth)
+  end;
+  if dmData.DebugLevel >= 1 then
+    Writeln('Font width ratio: ', Result:0:2);
+  //the default fonts of the platforms differ a bit and need no change
+  if Result < 1.07 then
+    Result := 1
 end;
 
 procedure TdmUtils.LoadFontSettings(aForm: TForm);
