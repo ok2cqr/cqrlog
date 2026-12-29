@@ -3045,6 +3045,8 @@ var
 
 begin
   Ratio := dmUtils.FontWidthRatio(Canvas, [edtRigCtldPath.Font, lblRigctdPath.Font]);
+  //with the default font too, some pages are higher than the designed window
+  Application.QueueAsyncCall(@FitWindowToPagesAsync, 0);
   if Ratio = 1 then
     exit;
   DisableAutoSizing;
@@ -3077,8 +3079,7 @@ begin
     end
   finally
     EnableAutoSizing
-  end;
-  Application.QueueAsyncCall(@FitWindowToPagesAsync, 0)
+  end
 end;
 
 //the pages can be scrolled, but on a big screen there is no need to; runs from
