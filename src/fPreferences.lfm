@@ -424,7 +424,7 @@ object frmPreferences: TfrmPreferences
           Top = 125
           Width = 274
           BorderSpacing.Top = 3
-          Caption = 'Great circle plotting setps in decimal degrees'#10'Step divisor is used in  N and S polar areas'#10'where distance/degree is smaller'
+          Caption = 'Great circle plotting steps in decimal degrees'#10'Step divisor is used in  N and S polar areas'#10'where distance/degree is smaller'
           ParentColor = False
         end
         object lblGLOffset: TLabel
@@ -6586,7 +6586,7 @@ object frmPreferences: TfrmPreferences
         Height = 18
         Top = 552
         Width = 357
-        Caption = 'Use ''+'' key to add spots to band map (CTRL+A is a deault)'
+        Caption = 'Use ''+'' key to add spots to band map (CTRL+A is the default)'
         TabOrder = 13
       end
       object chkShowMembership: TCheckBox
@@ -9482,7 +9482,7 @@ object frmPreferences: TfrmPreferences
         Top = 163
         Width = 86
         BorderSpacing.Top = 24
-        Caption = 'Signal strench'
+        Caption = 'Signal strength'
         ParentColor = False
       end
       object lblRbnColor: TLabel
@@ -10377,7 +10377,7 @@ object frmPreferences: TfrmPreferences
         Top = 48
         Width = 123
         BorderSpacing.Top = 6
-        Caption = 'Downoad data from:'
+        Caption = 'Download data from:'
         ParentColor = False
       end
       object rbCondxAsText: TRadioButton
