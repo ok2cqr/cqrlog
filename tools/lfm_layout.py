@@ -204,16 +204,15 @@ def _client(container, metrics, size=None):
     return w - dw, h - dh
 
 
-def autosizes(container):
-    """True when the container sizes itself to its children (no child may then hang on its right/bottom edge)."""
+def autosizes(container, side):
+    """True when the container sizes itself to its children in the direction of side ("Right" = width,
+    "Bottom" = height); no child may then hang on that edge."""
     if container.props.get("AutoSize") != "True" or container.cls not in ("TGroupBox", "TPanel"):
         return False
     for k in container.children:
         if k.kind == "item":
             continue
-        a = k.anchors()
-        if ("akRight" in a and k.props.get("AnchorSideRight.Control") == container.name) or \
-           ("akBottom" in a and k.props.get("AnchorSideBottom.Control") == container.name):
+        if "ak" + side in k.anchors() and k.props.get(f"AnchorSide{side}.Control") == container.name:
             return False
     return True
 
@@ -233,8 +232,10 @@ def layout(container, metrics, size=None):
         L, T, W, H = k.rect()
         if metrics == "qt":
             W, H = qt_size(k)
-        if autosizes(k):
-            W, H = preferred_size(k, metrics)
+        auto_w, auto_h = autosizes(k, "Right"), autosizes(k, "Bottom")
+        if auto_w or auto_h:
+            pw, ph = preferred_size(k, metrics)
+            W, H = pw if auto_w else W, ph if auto_h else H
         box[k.name] = [L, T, W, H]
     byname = {k.name: k for k in kids}
     opposite = {"Left": "Right", "Right": "Left", "Top": "Bottom", "Bottom": "Top"}
@@ -288,10 +289,11 @@ def layout(container, metrics, size=None):
             elif bp is not None:
                 T = bp - H
             box[k.name] = [L, T, W, H]
-    if autosizes(container) and kids:
-        dw, dh = _chrome(container, metrics)
+    dw, dh = _chrome(container, metrics)
+    if kids and autosizes(container, "Right"):
         cw = max([b[0] + b[2] + byname[n].geti("BorderSpacing.Right") + byname[n].geti("BorderSpacing.Around") for n, b in box.items()]
                  + [container.geti("Constraints.MinWidth") - dw])
+    if kids and autosizes(container, "Bottom"):
         ch = max([b[1] + b[3] + byname[n].geti("BorderSpacing.Bottom") + byname[n].geti("BorderSpacing.Around") for n, b in box.items()]
                  + [container.geti("Constraints.MinHeight") - dh])
     return kids, box, cw, ch

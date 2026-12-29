@@ -146,6 +146,18 @@ class AutoSizeContainerTest(unittest.TestCase):
         kids, box, cw, ch = L.layout(f.find("Form1"), "qt")
         self.assertEqual(box["GroupBox1"][2], 200)
 
+    def test_child_on_the_right_edge_fixes_only_the_width(self):
+        gb = ("  object GroupBox1: TGroupBox\n    Left = 0\n    Height = 40\n    Top = 0\n    Width = 200\n    AutoSize = True\n"
+              "    ClientHeight = 21\n    ClientWidth = 190\n"
+              + ctl("edtA", "TEdit", 6, 0, 178, 21, "AnchorSideLeft.Control = GroupBox1", "AnchorSideTop.Control = GroupBox1",
+                    "AnchorSideRight.Control = GroupBox1", "AnchorSideRight.Side = asrBottom", "Anchors = [akTop, akLeft, akRight]",
+                    "BorderSpacing.Left = 6", "BorderSpacing.Right = 6").replace("\n  ", "\n    ").replace("  object", "    object", 1)
+              + "  end\n")
+        f = L.Form.parse(form(gb))
+        kids, box, cw, ch = L.layout(f.find("Form1"), "qt")
+        self.assertEqual(box["GroupBox1"][2:], [200, L.QT["edit"] + L.QT["gb_chrome_h"]])
+        self.assertEqual(L.simulate(f.find("Form1"), "qt"), [])
+
 
 class TextWidthTest(unittest.TestCase):
     def test_qt_label_is_wider_than_cocoa_design(self):
