@@ -4779,11 +4779,13 @@ object frmPreferences: TfrmPreferences
         Height = 105
         Top = 1
         Width = 698
+        AutoSize = True
         BorderSpacing.Left = 6
         BorderSpacing.Top = 1
         Caption = 'Colors'
         ClientHeight = 78
         ClientWidth = 688
+        Constraints.MinWidth = 698
         TabOrder = 0
         object Label41: TLabel
           AnchorSideLeft.Control = gbDXCColor
@@ -4834,7 +4836,7 @@ object frmPreferences: TfrmPreferences
           ParentColor = False
         end
         object cmbNewCountry: TColorBox
-          AnchorSideLeft.Control = Label41
+          AnchorSideLeft.Control = Label42
           AnchorSideLeft.Side = asrBottom
           AnchorSideTop.Control = Label41
           AnchorSideTop.Side = asrCenter
@@ -4844,7 +4846,7 @@ object frmPreferences: TfrmPreferences
           Width = 187
           Selected = clRed
           Style = [cbStandardColors, cbExtendedColors, cbSystemColors, cbPrettyNames]
-          BorderSpacing.Left = 30
+          BorderSpacing.Left = 8
           ItemHeight = 28
           TabOrder = 0
         end
@@ -4856,6 +4858,7 @@ object frmPreferences: TfrmPreferences
           Height = 19
           Top = 51
           Width = 187
+          BorderSpacing.Bottom = 6
           Style = [cbStandardColors, cbExtendedColors, cbSystemColors, cbPrettyNames]
           ItemHeight = 28
           TabOrder = 1
@@ -4882,6 +4885,7 @@ object frmPreferences: TfrmPreferences
           Height = 19
           Top = 51
           Width = 187
+          BorderSpacing.Bottom = 6
           Style = [cbStandardColors, cbExtendedColors, cbSystemColors, cbPrettyNames]
           ItemHeight = 28
           TabOrder = 3
@@ -4911,7 +4915,7 @@ object frmPreferences: TfrmPreferences
           Top = 170
           Width = 367
           BorderSpacing.Left = 6
-          BorderSpacing.Top = 38
+          BorderSpacing.Top = 12
           Caption = 'Do not show spots for following countries (use ; as delimiter)'
           ParentColor = False
         end
@@ -4928,38 +4932,38 @@ object frmPreferences: TfrmPreferences
           TabOrder = 0
         end
         object chkShow160M: TCheckBox
-          AnchorSideLeft.Control = chkShow630M
+          AnchorSideLeft.Control = chkShow33CM
           AnchorSideLeft.Side = asrBottom
           AnchorSideTop.Control = chkShow2190M
           Left = 176
           Height = 18
           Top = 6
           Width = 72
-          BorderSpacing.Left = 16
+          BorderSpacing.Left = 8
           Caption = '1.8 MHz'
           TabOrder = 1
         end
         object chkShow80M: TCheckBox
-          AnchorSideLeft.Control = chkShow160M
+          AnchorSideLeft.Control = chkShow23CM
           AnchorSideLeft.Side = asrBottom
           AnchorSideTop.Control = chkShow2190M
           Left = 264
           Height = 18
           Top = 6
           Width = 73
-          BorderSpacing.Left = 16
+          BorderSpacing.Left = 8
           Caption = '3.5 MHz'
           TabOrder = 2
         end
         object chkShow40M: TCheckBox
-          AnchorSideLeft.Control = chkShow60M
+          AnchorSideLeft.Control = chkShow9CM
           AnchorSideLeft.Side = asrBottom
           AnchorSideTop.Control = chkShow2190M
           Left = 432
           Height = 18
           Top = 6
           Width = 63
-          BorderSpacing.Left = 16
+          BorderSpacing.Left = 8
           Caption = '7 MHz'
           TabOrder = 3
         end
@@ -5214,14 +5218,14 @@ object frmPreferences: TfrmPreferences
           TabOrder = 27
         end
         object chkShow60M: TCheckBox
-          AnchorSideLeft.Control = chkShow80M
+          AnchorSideLeft.Control = chkShow13CM
           AnchorSideLeft.Side = asrBottom
           AnchorSideTop.Control = chkShow2190M
           Left = 353
           Height = 18
           Top = 6
           Width = 63
-          BorderSpacing.Left = 16
+          BorderSpacing.Left = 8
           Caption = '5 MHz'
           TabOrder = 28
         end
@@ -5246,14 +5250,14 @@ object frmPreferences: TfrmPreferences
           TabOrder = 30
         end
         object chkShow630M: TCheckBox
-          AnchorSideLeft.Control = chkShow2190M
+          AnchorSideLeft.Control = chkShow70CM
           AnchorSideLeft.Side = asrBottom
           AnchorSideTop.Control = chkShow2190M
           Left = 90
           Height = 18
           Top = 6
           Width = 70
-          BorderSpacing.Left = 16
+          BorderSpacing.Left = 8
           Caption = '472kHz'
           TabOrder = 31
         end
@@ -5310,11 +5314,13 @@ object frmPreferences: TfrmPreferences
         Height = 144
         Top = 362
         Width = 698
+        AutoSize = True
         BorderSpacing.Left = 6
         BorderSpacing.Top = 1
         Caption = ' Callsign alert '
         ClientHeight = 117
         ClientWidth = 688
+        Constraints.MinWidth = 698
         TabOrder = 2
         object btnAlertCallsigns: TButton
           AnchorSideLeft.Control = gbDXCAlert
@@ -5323,9 +5329,11 @@ object frmPreferences: TfrmPreferences
           Height = 25
           Top = 6
           Width = 202
+          AutoSize = True
           BorderSpacing.Left = 6
           BorderSpacing.Top = 6
           Caption = 'List of callsigns'
+          Constraints.MinWidth = 202
           TabOrder = 0
           OnClick = btnAlertCallsignsClick
         end
@@ -5366,6 +5374,7 @@ object frmPreferences: TfrmPreferences
           Width = 321
           BorderSpacing.Left = 6
           BorderSpacing.Top = 6
+          BorderSpacing.Bottom = 6
           Caption = 'Macros: $CALLSIGN, $BAND, $MODE, $FREQ, $MSG'
           ParentColor = False
         end
@@ -5378,49 +5387,49 @@ object frmPreferences: TfrmPreferences
         Height = 100
         Top = 507
         Width = 698
+        AutoSize = True
         BorderSpacing.Left = 6
         BorderSpacing.Top = 1
         Caption = 'Connect'
         ClientHeight = 73
         ClientWidth = 688
+        Constraints.MinWidth = 698
         TabOrder = 3
         object chkConToDXC: TCheckBox
           AnchorSideLeft.Control = gbDXCConnect
-          AnchorSideTop.Side = asrCenter
-          AnchorSideBottom.Control = gbDXCConnect
-          AnchorSideBottom.Side = asrBottom
+          AnchorSideTop.Control = edtStartConCmd
+          AnchorSideTop.Side = asrBottom
           Left = 5
           Height = 18
           Top = 55
           Width = 276
-          Anchors = [akLeft, akBottom]
           BorderSpacing.Left = 5
+          BorderSpacing.Top = 3
+          BorderSpacing.Bottom = 6
           Caption = 'Connect to DX cluster after program startup'
           TabOrder = 0
         end
         object edtStartConCmd: TEdit
           AnchorSideLeft.Control = gbDXCConnect
-          AnchorSideBottom.Control = chkConToDXC
+          AnchorSideTop.Control = Label51
+          AnchorSideTop.Side = asrBottom
           Left = 6
           Height = 21
           Top = 33
           Width = 471
-          Anchors = [akLeft, akBottom]
           BorderSpacing.Left = 6
-          BorderSpacing.Bottom = 1
+          BorderSpacing.Top = 3
           TabOrder = 1
         end
         object Label51: TLabel
           AnchorSideLeft.Control = gbDXCConnect
           AnchorSideTop.Control = gbDXCConnect
-          AnchorSideBottom.Control = edtStartConCmd
           Left = 6
           Height = 16
           Top = 13
           Width = 477
-          Anchors = [akLeft, akBottom]
           BorderSpacing.Left = 6
-          BorderSpacing.Bottom = 4
+          BorderSpacing.Top = 6
           Caption = 'Send these commands to telnet DXCluster when connected (use ; as delimiter)'
           ParentColor = False
         end
@@ -6289,74 +6298,119 @@ object frmPreferences: TfrmPreferences
       ClientHeight = 687
       ClientWidth = 864
       object GroupBox16: TGroupBox
+        AnchorSideLeft.Control = GroupBox17
+        AnchorSideTop.Control = tabBandMap
+        AnchorSideRight.Control = GroupBox17
+        AnchorSideRight.Side = asrBottom
         Left = 13
         Height = 69
         Top = 3
         Width = 676
+        Anchors = [akTop, akLeft, akRight]
+        AutoSize = True
+        BorderSpacing.Top = 3
         Caption = ' Font '
         ClientHeight = 42
         ClientWidth = 666
         TabOrder = 0
         object lblBandMapFont: TLabel
+          AnchorSideLeft.Control = GroupBox16
+          AnchorSideTop.Control = btnSelectBandFont
+          AnchorSideTop.Side = asrCenter
           Left = 16
-          Height = 34
+          Height = 16
           Top = 6
-          Width = 488
-          AutoSize = False
+          Width = 76
+          BorderSpacing.Left = 16
           ParentColor = False
         end
         object btnSelectBandFont: TButton
+          AnchorSideTop.Control = GroupBox16
+          AnchorSideRight.Control = GroupBox16
+          AnchorSideRight.Side = asrBottom
           Left = 532
           Height = 25
           Top = 8
           Width = 96
+          Anchors = [akTop, akRight]
+          AutoSize = True
+          BorderSpacing.Top = 3
+          BorderSpacing.Right = 12
+          BorderSpacing.Bottom = 6
           Caption = 'Select font'
+          Constraints.MinWidth = 96
           TabOrder = 0
           OnClick = btnSelectBandFontClick
         end
       end
       object GroupBox17: TGroupBox
+        AnchorSideLeft.Control = tabBandMap
+        AnchorSideTop.Control = GroupBox16
+        AnchorSideTop.Side = asrBottom
         Left = 13
         Height = 94
         Top = 74
         Width = 771
+        AutoSize = True
+        BorderSpacing.Left = 13
+        BorderSpacing.Top = 3
         Caption = ' Color '
         ClientHeight = 67
         ClientWidth = 761
+        Constraints.MinWidth = 771
         TabOrder = 1
         object Label61: TLabel
+          AnchorSideLeft.Control = GroupBox17
+          AnchorSideTop.Control = cmbQSOBandColor
+          AnchorSideTop.Side = asrCenter
           Left = 6
           Height = 16
           Top = 11
           Width = 304
+          BorderSpacing.Left = 6
           Caption = 'Select color of entry added from new qso window '
           ParentColor = False
         end
         object cmbQSOBandColor: TColorBox
+          AnchorSideLeft.Control = cmbRbnBandColor
+          AnchorSideTop.Control = GroupBox17
           Left = 532
           Height = 19
           Top = 0
           Width = 187
+          BorderSpacing.Top = 3
           Style = [cbStandardColors, cbExtendedColors, cbSystemColors, cbPrettyNames]
           ItemHeight = 28
           TabOrder = 0
         end
         object lblRbnBandColor: TLabel
+          AnchorSideLeft.Control = GroupBox17
+          AnchorSideTop.Control = cmbRbnBandColor
+          AnchorSideTop.Side = asrCenter
           Left = 6
           Height = 16
           Hint = 'With "Use the same color as the spot" checked below, RBN entries take the DX cluster colors (new country, new band, new mode, QSL needed) instead of this one.'
           Top = 41
           Width = 485
+          BorderSpacing.Left = 6
           Caption = 'Select color of entry added from RBN monitor, unless DX cluster colors are used'
           ParentColor = False
           ParentShowHint = False
           ShowHint = True
         end
         object cmbRbnBandColor: TColorBox
+          AnchorSideLeft.Control = lblRbnBandColor
+          AnchorSideLeft.Side = asrBottom
+          AnchorSideTop.Control = cmbQSOBandColor
+          AnchorSideTop.Side = asrBottom
           Left = 532
           Height = 19
           Top = 38
           Width = 187
+          BorderSpacing.Left = 16
+          BorderSpacing.Top = 6
+          BorderSpacing.Right = 6
+          BorderSpacing.Bottom = 6
           Style = [cbStandardColors, cbExtendedColors, cbSystemColors, cbPrettyNames]
           ItemHeight = 28
           TabOrder = 1
@@ -6374,26 +6428,39 @@ object frmPreferences: TfrmPreferences
         Visible = False
       end
       object chkSaveBandMap: TCheckBox
+        AnchorSideLeft.Control = tabBandMap
+        AnchorSideTop.Control = GroupBox20
+        AnchorSideTop.Side = asrBottom
         Left = 16
         Height = 18
         Top = 392
         Width = 180
+        BorderSpacing.Left = 16
+        BorderSpacing.Top = 18
         Caption = 'Save band map after close '
         TabOrder = 3
       end
       object chkShowActiveBand: TCheckBox
+        AnchorSideLeft.Control = chkSaveBandMap
+        AnchorSideLeft.Side = asrBottom
+        AnchorSideTop.Control = chkSaveBandMap
         Left = 238
         Height = 18
         Top = 392
         Width = 153
+        BorderSpacing.Left = 42
         Caption = 'Show only active band'
         TabOrder = 4
       end
       object chkShowActiveMode: TCheckBox
+        AnchorSideLeft.Control = chkSaveBandMap
+        AnchorSideTop.Control = chkSaveBandMap
+        AnchorSideTop.Side = asrBottom
         Left = 16
         Height = 18
         Top = 416
         Width = 157
+        BorderSpacing.Top = 6
         Caption = 'Show only active mode'
         TabOrder = 5
       end
@@ -6406,10 +6473,18 @@ object frmPreferences: TfrmPreferences
         TabOrder = 6
       end
       object GroupBox18: TGroupBox
+        AnchorSideLeft.Control = GroupBox17
+        AnchorSideTop.Control = GroupBox17
+        AnchorSideTop.Side = asrBottom
+        AnchorSideRight.Control = GroupBox17
+        AnchorSideRight.Side = asrBottom
         Left = 13
         Height = 68
         Top = 176
         Width = 675
+        Anchors = [akTop, akLeft, akRight]
+        AutoSize = True
+        BorderSpacing.Top = 6
         Caption = ' Band Map Entries Aging (in minutes) '
         ClientHeight = 41
         ClientWidth = 665
@@ -6462,6 +6537,7 @@ object frmPreferences: TfrmPreferences
           Width = 50
           BorderSpacing.Left = 7
           BorderSpacing.Top = 11
+          BorderSpacing.Bottom = 6
           TabOrder = 0
           Text = '5'
         end
@@ -6493,55 +6569,90 @@ object frmPreferences: TfrmPreferences
         end
       end
       object GroupBox20: TGroupBox
+        AnchorSideLeft.Control = GroupBox17
+        AnchorSideTop.Control = GroupBox18
+        AnchorSideTop.Side = asrBottom
         Left = 13
         Height = 112
         Top = 256
         Width = 403
+        AutoSize = True
+        BorderSpacing.Top = 6
         Caption = 'Band map entries (from dxcluster)'
         ClientHeight = 85
         ClientWidth = 393
+        Constraints.MinWidth = 403
         TabOrder = 8
         object Label65: TLabel
+          AnchorSideLeft.Control = GroupBox20
+          AnchorSideTop.Control = cmbFrmDXCColor
+          AnchorSideTop.Side = asrCenter
           Left = 6
           Height = 16
           Top = 41
           Width = 36
+          BorderSpacing.Left = 6
           Caption = 'Color:'
           ParentColor = False
         end
         object Button1: TButton
+          AnchorSideLeft.Control = cmbFrmDXCColor
+          AnchorSideLeft.Side = asrBottom
+          AnchorSideTop.Control = GroupBox20
           Left = 272
           Height = 25
           Top = 3
           Width = 112
+          AutoSize = True
+          BorderSpacing.Left = 14
+          BorderSpacing.Top = 3
+          BorderSpacing.Right = 6
           Caption = 'Watch settings'
+          Constraints.MinWidth = 112
           TabOrder = 0
           OnClick = Button1Click
         end
         object Button2: TButton
+          AnchorSideLeft.Control = Button1
+          AnchorSideTop.Control = cmbFrmDXCColor
+          AnchorSideTop.Side = asrCenter
           Left = 272
           Height = 25
           Top = 40
           Width = 112
+          AutoSize = True
+          BorderSpacing.Right = 6
           Caption = 'Ignore settings'
+          Constraints.MinWidth = 112
           TabOrder = 1
           OnClick = Button2Click
         end
         object cmbFrmDXCColor: TColorBox
+          AnchorSideLeft.Control = Label65
+          AnchorSideLeft.Side = asrBottom
+          AnchorSideTop.Control = Button1
+          AnchorSideTop.Side = asrBottom
           Left = 64
           Height = 19
           Top = 41
           Width = 187
+          BorderSpacing.Left = 22
+          BorderSpacing.Top = 8
+          BorderSpacing.Bottom = 6
           Style = [cbStandardColors, cbExtendedColors, cbSystemColors, cbPrettyNames]
           ItemHeight = 28
           TabOrder = 2
         end
         object chkUseDXCColors: TCheckBox
+          AnchorSideLeft.Control = GroupBox20
+          AnchorSideTop.Control = Button1
+          AnchorSideTop.Side = asrCenter
           Left = 6
           Height = 18
           Hint = 'New country / new band / new mode / QSL needed, using the DX cluster colors. Applies to cluster and RBN spots.'
           Top = 6
           Width = 213
+          BorderSpacing.Left = 6
           Caption = 'Color by DXCC status (also RBN)'
           ParentShowHint = False
           ShowHint = True
@@ -6550,6 +6661,8 @@ object frmPreferences: TfrmPreferences
         end
       end
       object chkDeleteAfterQSO: TCheckBox
+        AnchorSideLeft.Control = chkShowActiveBand
+        AnchorSideTop.Control = chkShowActiveMode
         Left = 238
         Height = 18
         Top = 416
@@ -6558,53 +6671,82 @@ object frmPreferences: TfrmPreferences
         TabOrder = 9
       end
       object chkAddAfterSaveQSO: TCheckBox
+        AnchorSideLeft.Control = chkSaveBandMap
+        AnchorSideTop.Control = chkShowActiveMode
+        AnchorSideTop.Side = asrBottom
         Left = 16
         Height = 18
         Top = 456
         Width = 261
+        BorderSpacing.Top = 18
         Caption = 'Add station to bandmap after saving QSO'
         TabOrder = 10
       end
       object chkIgnoreBandFreq: TCheckBox
+        AnchorSideLeft.Control = chkSaveBandMap
+        AnchorSideTop.Control = chkAddAfterSaveQSO
+        AnchorSideTop.Side = asrBottom
         Left = 16
         Height = 18
         Top = 488
         Width = 547
+        BorderSpacing.Top = 10
         Caption = 'Ignore DX spots with freq equals to the start of the band (21.000, 14.000 etc., usually notes)'
         TabOrder = 11
       end
       object chkUseNewQSOFreqMode: TCheckBox
+        AnchorSideLeft.Control = chkSaveBandMap
+        AnchorSideTop.Control = chkIgnoreBandFreq
+        AnchorSideTop.Side = asrBottom
         Left = 16
         Height = 18
         Top = 520
         Width = 478
+        BorderSpacing.Top = 10
         Caption = 'When TRX control is not active, use frequency and mode from NewQSO window'
         TabOrder = 12
       end
       object chkPlusToBandMap: TCheckBox
+        AnchorSideLeft.Control = chkSaveBandMap
+        AnchorSideTop.Control = chkUseNewQSOFreqMode
+        AnchorSideTop.Side = asrBottom
         Left = 16
         Height = 18
         Top = 552
         Width = 357
+        BorderSpacing.Top = 10
         Caption = 'Use ''+'' key to add spots to band map (CTRL+A is the default)'
         TabOrder = 13
       end
       object chkShowMembership: TCheckBox
+        AnchorSideLeft.Control = chkSaveBandMap
+        AnchorSideTop.Control = chkPlusToBandMap
+        AnchorSideTop.Side = asrBottom
         Left = 16
         Height = 18
         Top = 584
         Width = 438
+        BorderSpacing.Top = 10
         Caption = 'Show club membership after the callsign (clubs selected in Membership)'
         TabOrder = 15
       end
       object gbWidths: TGroupBox
+        AnchorSideLeft.Control = GroupBox20
+        AnchorSideLeft.Side = asrBottom
+        AnchorSideTop.Control = GroupBox20
+        AnchorSideBottom.Control = GroupBox20
+        AnchorSideBottom.Side = asrBottom
         Left = 424
         Height = 112
         Top = 256
         Width = 216
+        Anchors = [akTop, akLeft, akBottom]
+        AutoSize = True
+        BorderSpacing.Left = 8
         Caption = 'Column widths'
         ClientHeight = 85
         ClientWidth = 206
+        Constraints.MinWidth = 216
         TabOrder = 14
         object seFreqWidth: TSpinEdit
           AnchorSideLeft.Control = lbFreqW
@@ -6658,6 +6800,7 @@ object frmPreferences: TfrmPreferences
           Top = 6
           Width = 59
           BorderSpacing.Left = 50
+          BorderSpacing.Right = 6
           Caption = 'CallWidth'
           ParentColor = False
         end
@@ -6668,41 +6811,68 @@ object frmPreferences: TfrmPreferences
       ClientHeight = 687
       ClientWidth = 864
       object GroupBox21: TGroupBox
+        AnchorSideLeft.Control = tabXplanet
+        AnchorSideTop.Control = tabXplanet
         Left = 14
         Height = 89
         Top = 11
         Width = 521
+        AutoSize = True
+        BorderSpacing.Left = 14
+        BorderSpacing.Top = 6
         Caption = ' Path for the xplanet  '
         ClientHeight = 62
         ClientWidth = 511
+        Constraints.MinWidth = 521
         TabOrder = 10
         object edtXplanetPath: TEdit
+          AnchorSideLeft.Control = GroupBox21
+          AnchorSideTop.Control = GroupBox21
           Left = 6
           Height = 21
           Top = 15
           Width = 432
+          BorderSpacing.Left = 6
+          BorderSpacing.Top = 6
+          BorderSpacing.Bottom = 6
           TabOrder = 0
           Text = '/usr/bin/xplanet'
         end
       end
       object GroupBox22: TGroupBox
+        AnchorSideLeft.Control = GroupBox21
+        AnchorSideTop.Control = GroupBox21
+        AnchorSideTop.Side = asrBottom
+        AnchorSideBottom.Control = GroupBox23
+        AnchorSideBottom.Side = asrBottom
         Left = 14
         Height = 112
         Top = 107
         Width = 113
+        Anchors = [akTop, akLeft, akBottom]
+        AutoSize = True
+        BorderSpacing.Top = 7
         Caption = ' Window size '
         ClientHeight = 85
         ClientWidth = 103
+        Constraints.MinWidth = 113
         TabOrder = 1
         object Label66: TLabel
+          AnchorSideLeft.Control = GroupBox22
+          AnchorSideTop.Control = edtXHeight
+          AnchorSideTop.Side = asrCenter
           Left = 8
           Height = 16
           Top = 3
           Width = 44
+          BorderSpacing.Left = 8
           Caption = 'Height:'
           ParentColor = False
         end
         object Label67: TLabel
+          AnchorSideLeft.Control = Label66
+          AnchorSideTop.Control = edtXWidth
+          AnchorSideTop.Side = asrCenter
           Left = 6
           Height = 16
           Top = 43
@@ -6711,30 +6881,52 @@ object frmPreferences: TfrmPreferences
           ParentColor = False
         end
         object edtXHeight: TEdit
+          AnchorSideLeft.Control = Label66
+          AnchorSideLeft.Side = asrBottom
+          AnchorSideTop.Control = GroupBox22
           Left = 64
           Height = 21
           Top = 3
-          Width = 41
+          Width = 52
+          BorderSpacing.Left = 12
+          BorderSpacing.Top = 3
+          BorderSpacing.Right = 8
           TabOrder = 0
         end
         object edtXWidth: TEdit
+          AnchorSideLeft.Control = edtXHeight
+          AnchorSideTop.Control = edtXHeight
+          AnchorSideTop.Side = asrBottom
           Left = 64
           Height = 21
           Top = 43
-          Width = 41
+          Width = 52
+          BorderSpacing.Top = 10
+          BorderSpacing.Right = 8
           TabOrder = 1
         end
       end
       object GroupBox23: TGroupBox
+        AnchorSideLeft.Control = GroupBox22
+        AnchorSideLeft.Side = asrBottom
+        AnchorSideTop.Control = GroupBox21
+        AnchorSideTop.Side = asrBottom
         Left = 143
         Height = 112
         Top = 107
         Width = 129
+        AutoSize = True
+        BorderSpacing.Left = 8
+        BorderSpacing.Top = 7
         Caption = ' Window position '
         ClientHeight = 85
         ClientWidth = 119
+        Constraints.MinWidth = 129
         TabOrder = 2
         object Label68: TLabel
+          AnchorSideLeft.Control = Label69
+          AnchorSideTop.Control = edtXTop
+          AnchorSideTop.Side = asrCenter
           Left = 8
           Height = 16
           Top = 3
@@ -6743,79 +6935,131 @@ object frmPreferences: TfrmPreferences
           ParentColor = False
         end
         object Label69: TLabel
+          AnchorSideLeft.Control = GroupBox23
+          AnchorSideTop.Control = edtXLeft
+          AnchorSideTop.Side = asrCenter
           Left = 8
           Height = 16
           Top = 43
           Width = 27
+          BorderSpacing.Left = 8
           Caption = 'Left:'
           ParentColor = False
         end
         object edtXTop: TEdit
+          AnchorSideLeft.Control = edtXLeft
+          AnchorSideTop.Control = GroupBox23
           Left = 64
           Height = 21
           Top = 3
           Width = 52
+          BorderSpacing.Top = 3
           TabOrder = 0
         end
         object edtXLeft: TEdit
+          AnchorSideLeft.Control = Label69
+          AnchorSideLeft.Side = asrBottom
+          AnchorSideTop.Control = edtXTop
+          AnchorSideTop.Side = asrBottom
           Left = 64
           Height = 21
           Top = 43
           Width = 52
+          BorderSpacing.Left = 29
+          BorderSpacing.Top = 10
+          BorderSpacing.Right = 8
           TabOrder = 1
         end
         object btnTestXplanet: TButton
+          AnchorSideLeft.Control = Label69
+          AnchorSideTop.Control = edtXLeft
+          AnchorSideTop.Side = asrBottom
           Left = 8
           Height = 17
           Top = 72
           Width = 56
+          AutoSize = True
+          BorderSpacing.Top = 6
+          BorderSpacing.Bottom = 6
           Caption = 'Test it!'
           TabOrder = 2
           OnClick = btnTestXplanetClick
         end
       end
       object chkShowXplanet: TCheckBox
+        AnchorSideLeft.Control = GroupBox21
+        AnchorSideTop.Control = rgProjection
+        AnchorSideTop.Side = asrBottom
         Left = 14
         Height = 18
         Top = 352
         Width = 227
+        BorderSpacing.Top = 12
         Caption = 'Show xplanet after program startup'
         TabOrder = 3
       end
       object chkCloseXplanet: TCheckBox
+        AnchorSideLeft.Control = chkShowXplanet
+        AnchorSideLeft.Side = asrBottom
+        AnchorSideTop.Control = chkShowXplanet
         Left = 320
         Height = 18
         Top = 352
         Width = 187
+        BorderSpacing.Left = 40
         Caption = 'Close xplanet with CQRLOG '
         TabOrder = 4
       end
       object GroupBox24: TGroupBox
+        AnchorSideLeft.Control = GroupBox23
+        AnchorSideLeft.Side = asrBottom
+        AnchorSideTop.Control = GroupBox21
+        AnchorSideTop.Side = asrBottom
+        AnchorSideBottom.Control = GroupBox23
+        AnchorSideBottom.Side = asrBottom
         Left = 278
         Height = 112
         Top = 107
         Width = 298
+        Anchors = [akTop, akLeft, akBottom]
+        AutoSize = True
+        BorderSpacing.Left = 8
+        BorderSpacing.Top = 7
         Caption = ' Refresh '
         ClientHeight = 85
         ClientWidth = 288
+        Constraints.MinWidth = 298
         TabOrder = 5
         object Label70: TLabel
+          AnchorSideLeft.Control = GroupBox24
+          AnchorSideTop.Control = edtXRefresh
+          AnchorSideTop.Side = asrCenter
           Left = 8
           Height = 16
           Top = 3
           Width = 131
+          BorderSpacing.Left = 8
           Caption = 'Refresh xplanet every'
           ParentColor = False
         end
         object Label71: TLabel
+          AnchorSideLeft.Control = edtXRefresh
+          AnchorSideLeft.Side = asrBottom
+          AnchorSideTop.Control = edtXRefresh
+          AnchorSideTop.Side = asrCenter
           Left = 240
           Height = 16
           Top = 3
           Width = 25
+          BorderSpacing.Left = 11
+          BorderSpacing.Right = 8
           Caption = 'sec.'
           ParentColor = False
         end
         object Label72: TLabel
+          AnchorSideLeft.Control = Label70
+          AnchorSideTop.Control = edtXLastSpots
+          AnchorSideTop.Side = asrCenter
           Left = 6
           Height = 16
           Top = 43
@@ -6824,33 +7068,56 @@ object frmPreferences: TfrmPreferences
           ParentColor = False
         end
         object Label73: TLabel
+          AnchorSideLeft.Control = edtXLastSpots
+          AnchorSideLeft.Side = asrBottom
+          AnchorSideTop.Control = edtXLastSpots
+          AnchorSideTop.Side = asrCenter
           Left = 136
           Height = 16
           Top = 43
           Width = 33
+          BorderSpacing.Left = 11
           Caption = 'spots'
           ParentColor = False
         end
         object edtXRefresh: TEdit
+          AnchorSideLeft.Control = Label70
+          AnchorSideLeft.Side = asrBottom
+          AnchorSideTop.Control = GroupBox24
           Left = 168
           Height = 21
           Top = 3
           Width = 49
+          BorderSpacing.Left = 12
+          BorderSpacing.Top = 3
           TabOrder = 0
         end
         object edtXLastSpots: TEdit
+          AnchorSideLeft.Control = Label72
+          AnchorSideLeft.Side = asrBottom
+          AnchorSideTop.Control = edtXRefresh
+          AnchorSideTop.Side = asrBottom
           Left = 83
           Height = 21
           Top = 43
           Width = 42
+          BorderSpacing.Left = 12
+          BorderSpacing.Top = 10
           TabOrder = 1
         end
       end
       object rgProjection: TRadioGroup
+        AnchorSideLeft.Control = rgShowFrom
+        AnchorSideLeft.Side = asrBottom
+        AnchorSideTop.Control = GroupBox23
+        AnchorSideTop.Side = asrBottom
         Left = 280
         Height = 112
         Top = 227
         Width = 257
+        AutoSize = True
+        BorderSpacing.Left = 8
+        BorderSpacing.Top = 8
         AutoFill = True
         Caption = ' Projection '
         ChildSizing.LeftRightSpacing = 6
@@ -6863,6 +7130,8 @@ object frmPreferences: TfrmPreferences
         ChildSizing.ControlsPerLine = 1
         ClientHeight = 85
         ClientWidth = 247
+        Constraints.MinWidth = 257
+        Constraints.MinHeight = 112
         Items.Strings = (
           '3D'
           'azimuthal'
@@ -6872,10 +7141,17 @@ object frmPreferences: TfrmPreferences
         TabOrder = 6
       end
       object rgShowFrom: TRadioGroup
+        AnchorSideLeft.Control = GroupBox21
+        AnchorSideTop.Control = GroupBox23
+        AnchorSideTop.Side = asrBottom
+        AnchorSideBottom.Control = rgProjection
+        AnchorSideBottom.Side = asrBottom
         Left = 16
         Height = 112
         Top = 227
         Width = 256
+        Anchors = [akTop, akLeft, akBottom]
+        BorderSpacing.Top = 8
         AutoFill = True
         Caption = ' Show stations from '
         ChildSizing.LeftRightSpacing = 6
@@ -6888,6 +7164,7 @@ object frmPreferences: TfrmPreferences
         ChildSizing.ControlsPerLine = 1
         ClientHeight = 85
         ClientWidth = 246
+        Constraints.MinWidth = 256
         Items.Strings = (
           'dxcluster'
           'bandmap'
@@ -6896,15 +7173,24 @@ object frmPreferences: TfrmPreferences
         TabOrder = 7
       end
       object cmbXplanetColor: TColorBox
+        AnchorSideLeft.Control = chkXplanetColor
+        AnchorSideLeft.Side = asrBottom
+        AnchorSideTop.Control = chkShowXplanet
+        AnchorSideTop.Side = asrBottom
         Left = 240
         Height = 19
         Top = 381
         Width = 187
+        BorderSpacing.Left = 24
+        BorderSpacing.Top = 10
         Style = [cbStandardColors, cbExtendedColors, cbSystemColors, cbPrettyNames, cbCustomColors]
         ItemHeight = 28
         TabOrder = 8
       end
       object chkXplanetColor: TCheckBox
+        AnchorSideLeft.Control = GroupBox21
+        AnchorSideTop.Control = cmbXplanetColor
+        AnchorSideTop.Side = asrCenter
         Left = 14
         Height = 18
         Top = 386
@@ -6913,28 +7199,43 @@ object frmPreferences: TfrmPreferences
         TabOrder = 9
       end
       object GroupBox53: TGroupBox
+        AnchorSideLeft.Control = GroupBox21
+        AnchorSideTop.Control = cmbXplanetColor
+        AnchorSideTop.Side = asrBottom
         Left = 14
         Height = 72
         Top = 424
         Width = 521
+        AutoSize = True
+        BorderSpacing.Top = 12
         Caption = ' Center locator for xplanet (if different from default)'
         ClientHeight = 45
         ClientWidth = 511
+        Constraints.MinWidth = 521
         TabOrder = 0
         object edtXplanetLoc: TEdit
+          AnchorSideLeft.Control = GroupBox53
+          AnchorSideTop.Control = GroupBox53
           Left = 6
           Height = 21
           Top = 15
           Width = 96
+          BorderSpacing.Left = 6
+          BorderSpacing.Top = 6
+          BorderSpacing.Bottom = 6
           TabOrder = 0
           OnChange = edtXplanetLocChange
         end
       end
       object chkShowOwnPos: TCheckBox
+        AnchorSideLeft.Control = GroupBox21
+        AnchorSideTop.Control = GroupBox53
+        AnchorSideTop.Side = asrBottom
         Left = 14
         Height = 18
         Top = 504
         Width = 214
+        BorderSpacing.Top = 10
         Caption = 'Show own position within xplanet'
         TabOrder = 11
       end
@@ -6950,11 +7251,13 @@ object frmPreferences: TfrmPreferences
         Height = 104
         Top = 11
         Width = 545
+        AutoSize = True
         BorderSpacing.Left = 6
         BorderSpacing.Top = 11
         Caption = ' First '
         ClientHeight = 77
         ClientWidth = 535
+        Constraints.MinWidth = 545
         TabOrder = 0
         object Label74: TLabel
           AnchorSideLeft.Control = cmbFirstZip
@@ -6993,27 +7296,34 @@ object frmPreferences: TfrmPreferences
           TabOrder = 0
         end
         object btnFirstLoad: TButton
-          AnchorSideLeft.Control = GroupBox25
+          AnchorSideLeft.Control = cmbFirstZip
+          AnchorSideLeft.Side = asrBottom
           AnchorSideTop.Control = cmbFirstZip
           AnchorSideTop.Side = asrCenter
           Left = 254
           Height = 25
           Top = 4
           Width = 75
-          BorderSpacing.Left = 254
+          AutoSize = True
+          BorderSpacing.Left = 16
           Caption = 'Load'
+          Constraints.MinWidth = 75
           TabOrder = 1
           OnClick = btnFirstLoadClick
         end
         object rgFirstZipPos: TRadioGroup
-          AnchorSideLeft.Control = GroupBox25
+          AnchorSideLeft.Control = btnFirstLoad
+          AnchorSideLeft.Side = asrBottom
           AnchorSideTop.Control = GroupBox25
           Left = 350
           Height = 72
           Top = 0
           Width = 184
+          AutoSize = True
+          BorderSpacing.Right = 6
+          BorderSpacing.Bottom = 6
           AutoFill = True
-          BorderSpacing.Left = 350
+          BorderSpacing.Left = 21
           Caption = ' Zip code is located '
           ChildSizing.LeftRightSpacing = 6
           ChildSizing.TopBottomSpacing = 6
@@ -7025,6 +7335,7 @@ object frmPreferences: TfrmPreferences
           ChildSizing.ControlsPerLine = 1
           ClientHeight = 45
           ClientWidth = 174
+          Constraints.MinWidth = 184
           Items.Strings = (
             'before town address'
             'after town address'
@@ -7042,6 +7353,7 @@ object frmPreferences: TfrmPreferences
           Width = 75
           BorderSpacing.Left = 14
           BorderSpacing.Top = 14
+          BorderSpacing.Bottom = 6
           ItemHeight = 18
           ItemIndex = 0
           Items.Strings = (
@@ -7063,10 +7375,12 @@ object frmPreferences: TfrmPreferences
         Height = 104
         Top = 123
         Width = 545
+        AutoSize = True
         BorderSpacing.Top = 8
         Caption = ' Second '
         ClientHeight = 77
         ClientWidth = 535
+        Constraints.MinWidth = 545
         TabOrder = 1
         object Label76: TLabel
           AnchorSideLeft.Control = cmbSecondZip
@@ -7105,27 +7419,34 @@ object frmPreferences: TfrmPreferences
           TabOrder = 0
         end
         object btnSecondLoad: TButton
-          AnchorSideLeft.Control = GroupBox26
+          AnchorSideLeft.Control = cmbSecondZip
+          AnchorSideLeft.Side = asrBottom
           AnchorSideTop.Control = cmbSecondZip
           AnchorSideTop.Side = asrCenter
           Left = 254
           Height = 25
           Top = 4
           Width = 75
-          BorderSpacing.Left = 254
+          AutoSize = True
+          BorderSpacing.Left = 16
           Caption = 'Load'
+          Constraints.MinWidth = 75
           TabOrder = 1
           OnClick = btnSecondLoadClick
         end
         object rgSecondZipPos: TRadioGroup
-          AnchorSideLeft.Control = GroupBox26
+          AnchorSideLeft.Control = btnSecondLoad
+          AnchorSideLeft.Side = asrBottom
           AnchorSideTop.Control = GroupBox26
           Left = 350
           Height = 75
           Top = 0
           Width = 184
+          AutoSize = True
+          BorderSpacing.Right = 6
+          BorderSpacing.Bottom = 6
           AutoFill = True
-          BorderSpacing.Left = 350
+          BorderSpacing.Left = 21
           Caption = ' Zip code is located '
           ChildSizing.LeftRightSpacing = 6
           ChildSizing.TopBottomSpacing = 6
@@ -7137,6 +7458,7 @@ object frmPreferences: TfrmPreferences
           ChildSizing.ControlsPerLine = 1
           ClientHeight = 48
           ClientWidth = 174
+          Constraints.MinWidth = 184
           Items.Strings = (
             'before town address'
             'after town address'
@@ -7154,6 +7476,7 @@ object frmPreferences: TfrmPreferences
           Width = 75
           BorderSpacing.Left = 14
           BorderSpacing.Top = 14
+          BorderSpacing.Bottom = 6
           ItemHeight = 18
           ItemIndex = 0
           Items.Strings = (
@@ -7175,10 +7498,12 @@ object frmPreferences: TfrmPreferences
         Height = 104
         Top = 235
         Width = 545
+        AutoSize = True
         BorderSpacing.Top = 8
         Caption = ' Third '
         ClientHeight = 77
         ClientWidth = 535
+        Constraints.MinWidth = 545
         TabOrder = 2
         object Label78: TLabel
           AnchorSideLeft.Control = cmbThirdZip
@@ -7217,27 +7542,34 @@ object frmPreferences: TfrmPreferences
           TabOrder = 0
         end
         object btnThirdLoad: TButton
-          AnchorSideLeft.Control = GroupBox27
+          AnchorSideLeft.Control = cmbThirdZip
+          AnchorSideLeft.Side = asrBottom
           AnchorSideTop.Control = cmbThirdZip
           AnchorSideTop.Side = asrCenter
           Left = 254
           Height = 25
           Top = 4
           Width = 75
-          BorderSpacing.Left = 254
+          AutoSize = True
+          BorderSpacing.Left = 16
           Caption = 'Load'
+          Constraints.MinWidth = 75
           TabOrder = 1
           OnClick = btnThirdLoadClick
         end
         object rgThirdZipPos: TRadioGroup
-          AnchorSideLeft.Control = GroupBox27
+          AnchorSideLeft.Control = btnThirdLoad
+          AnchorSideLeft.Side = asrBottom
           AnchorSideTop.Control = GroupBox27
           Left = 350
           Height = 72
           Top = 0
           Width = 184
+          AutoSize = True
+          BorderSpacing.Right = 6
+          BorderSpacing.Bottom = 6
           AutoFill = True
-          BorderSpacing.Left = 350
+          BorderSpacing.Left = 21
           Caption = ' Zip code is located '
           ChildSizing.LeftRightSpacing = 6
           ChildSizing.TopBottomSpacing = 6
@@ -7249,6 +7581,7 @@ object frmPreferences: TfrmPreferences
           ChildSizing.ControlsPerLine = 1
           ClientHeight = 45
           ClientWidth = 174
+          Constraints.MinWidth = 184
           Items.Strings = (
             'before town address'
             'after town address'
@@ -7266,6 +7599,7 @@ object frmPreferences: TfrmPreferences
           Width = 75
           BorderSpacing.Left = 14
           BorderSpacing.Top = 12
+          BorderSpacing.Bottom = 6
           ItemHeight = 18
           ItemIndex = 0
           Items.Strings = (

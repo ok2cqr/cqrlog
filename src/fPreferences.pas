@@ -3049,6 +3049,10 @@ begin
   try
     Fit(tabTRXcontrol);
     Fit(TabROTcontrol);
+    Fit(tabDXCluster);
+    Fit(tabBandMap);
+    Fit(tabXplanet);
+    Fit(tabZipCode);
     lbPreferences.Width := Round(lbPreferences.Width * Ratio);
     Panel1.Width        := Round(Panel1.Width * Ratio);
     for i := 0 to Panel1.ControlCount - 1 do
