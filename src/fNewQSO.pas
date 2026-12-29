@@ -887,7 +887,7 @@ uses Math, uSqlDialect, dUtils, fChangeLocator, fChangeOperator, dDXCC, dDXClust
      fQSODetails, fWAZITUStat, fDOKStat, fIOTAStat, fGraphStat, fImportProgress, fBandMap,
      fLongNote, fRefCall, fKeyTexts, fCWType, fExportProgress, fPropagation, fCallAttachment,
      fQSLViewer, fCWKeys, uMyIni, fDBConnect, fBackupProgress, uSqliteLogFile, uDebugLog, fAbout, uVersion, fChangelog,
-     fBigSquareStat, fSCP, fRotControl, fLogUploadStatus, fRbnMonitor, fRbnControl, fException, fCommentToCall,
+     fBigSquareStat, fSCP, fRotControl, fLogUploadStatus, fRbnMonitor, fRbnControl, fCommentToCall,
      fRemind, fContest, fXfldigi, dMembership, dSatellite, dSqlUserData, fCountyStat,
      fBandMapGfx, uSpotStore, uBandMapStore, uBandMapLayout, fNewVersion, uCtyVersion, fWelcome, uDbUtils;
 

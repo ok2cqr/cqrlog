@@ -19,9 +19,9 @@ program coretests;
 uses
   {$IFDEF UNIX}cthreads,{$ENDIF}
   Classes, SysUtils, consoletestrunner,
-  uScpIndex, uWinKeyerProtocol, uCWDevice, uCWWinKeyer, uCWMacros, uBandPlan, uLocator, uHamQTHApi, uQRZApi, uSunPosition, uAdifTag, uAdifProfile, uSqlDialect, uSqliteSchema, uSqliteConnection, uDbCopy, uSqliteLogFile, uLogRestore, uBatchInsert, uCallKeyList, uCommandLine, uTarGz, uUrlEncode, uCtyVersion, uLogDate, uSqlText, uZipCode, uProfileFilter,
+  uScpIndex, uWinKeyerProtocol, uCWDevice, uCWWinKeyer, uCWMacros, uBandPlan, uLocator, uHamQTHApi, uQRZApi, uSunPosition, uAdifTag, uAdifProfile, uSqlDialect, uSqliteSchema, uSqliteConnection, uDbCopy, uSqliteLogFile, uLogRestore, uBatchInsert, uCallKeyList, uCommandLine, uTarGz, uUrlEncode, uCtyVersion, uLogDate, uSqlText, uZipCode, uProfileFilter, uErrorReport, uDebugLog,
   tScpLookup, tWinKeyerProtocol, tCWMacroExpansion, tBandLookup, tLocatorMath, tHamQTHApi, tQRZApi, tSunPosition,
-  tAdifTag, tAdifProfile, tSqlDialect, tSqliteSchema, tSqliteLogFile, tLogRestore, tBatchRows, tSqliteTransactions, tSqliteDialectSql, tSqliteLogList, tCallKeyList, tCommandLine, tTarGz, tHamlibArgs, tUrlEncode, tCtyVersion, tLogDate, tSqlText, tZipCode, tProfileFilter;
+  tAdifTag, tAdifProfile, tSqlDialect, tSqliteSchema, tSqliteLogFile, tLogRestore, tBatchRows, tSqliteTransactions, tSqliteDialectSql, tSqliteLogList, tCallKeyList, tCommandLine, tTarGz, tHamlibArgs, tUrlEncode, tCtyVersion, tLogDate, tSqlText, tZipCode, tProfileFilter, tErrorReportText, tDebugLog;
 
 type
   TCoreTestRunner = class(TTestRunner)

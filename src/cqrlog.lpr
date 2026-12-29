@@ -98,6 +98,7 @@ begin
      end;
 
   Application.Initialize;
+  InstallExceptionWindow;
   Splash := TfrmSplash.create(application);
   Splash.show;
   Splash.Update;

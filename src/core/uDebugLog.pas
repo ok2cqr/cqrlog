@@ -25,7 +25,11 @@
 
   The file is opened and closed around every write.  That is slow, and it does
   not matter: this logs thread lifecycle and exceptions, not spot traffic.  The
-  point is that nothing is lost if the process dies immediately afterwards. }
+  point is that nothing is lost if the process dies immediately afterwards.
+
+  A file over cMaxLogSize is renamed to cqrlog-debug.old.log, replacing the
+  previous one, before the next record is written.  A record is written whole,
+  so an exception and its backtrace never end up in two files. }
 
 unit uDebugLog;
 
@@ -52,7 +56,27 @@ procedure DbgLogException(const Section, Context: string; E: Exception);
 { Full path of the log file, for showing the user where to look. }
 function DbgLogFileName: string;
 
+{ The last MaxLines lines, continued to the old file when the current one has
+  been started only recently. }
+function DbgLogTail(MaxLines: Integer): string;
+
+{ Where the older records are, for a log file of this name. }
+function OldLogFileName(const FileName: string): string;
+
+{ What DbgLog does with the file: starts a new one when it is over MaxSize and
+  appends the record.  Never raises. }
+procedure AppendToLog(const FileName, Text: string; MaxSize: Int64);
+
+{ The last MaxLines lines of a file and, when it has fewer, of its old file. }
+function LogTail(const FileName: string; MaxLines: Integer): string;
+
+const
+  cMaxLogSize = 1024 * 1024;
+
 implementation
+
+uses
+  Classes;
 
 var
   LogLock  : TRTLCriticalSection;
@@ -66,27 +90,119 @@ begin
   Result := LogPath;
 end;
 
-procedure WriteLine(const Line: string);
+function OldLogFileName(const FileName: string): string;
+begin
+  Result := ChangeFileExt(FileName, '.old' + ExtractFileExt(FileName));
+end;
+
+procedure StartNewFile(const FileName: string; MaxSize: Int64);
+var
+  Info: TSearchRec;
+  Size: Int64 = 0;
+begin
+  if FindFirst(FileName, faAnyFile, Info) = 0 then
+  begin
+    Size := Info.Size;
+    FindClose(Info);
+  end;
+  if Size <= MaxSize then
+    Exit;
+  { Windows does not rename over an existing file. }
+  DeleteFile(OldLogFileName(FileName));
+  RenameFile(FileName, OldLogFileName(FileName));
+end;
+
+procedure AppendToLog(const FileName, Text: string; MaxSize: Int64);
 var
   F: TextFile;
 begin
-  AssignFile(F, DbgLogFileName);
+  AssignFile(F, FileName);
   try
     //on a first run the config directory may not exist yet, and a Rewrite into
     //a missing directory would fail silently in the handler below
-    if not DirectoryExists(ExtractFilePath(DbgLogFileName)) then
-      ForceDirectories(ExtractFilePath(DbgLogFileName));
-    if FileExists(DbgLogFileName) then
+    if not DirectoryExists(ExtractFilePath(FileName)) then
+      ForceDirectories(ExtractFilePath(FileName));
+    StartNewFile(FileName, MaxSize);
+    if FileExists(FileName) then
       Append(F)
     else
       Rewrite(F);
     try
-      WriteLn(F, Line);
+      WriteLn(F, Text);
     finally
       CloseFile(F);
     end;
   except
     { A failed log write must never propagate. }
+  end;
+end;
+
+{ Only the end is read, a log from an older version can be huge. }
+procedure LoadTail(const FileName: string; Lines: TStringList);
+const
+  cMaxBytes = 64 * 1024;
+var
+  F: TFileStream;
+  Text: string = '';
+  Start: Int64;
+begin
+  if not FileExists(FileName) then
+    Exit;
+  F := TFileStream.Create(FileName, fmOpenRead or fmShareDenyNone);
+  try
+    Start := F.Size - cMaxBytes;
+    if Start < 0 then
+      Start := 0;
+    F.Position := Start;
+    SetLength(Text, F.Size - Start);
+    if Text <> '' then
+      SetLength(Text, F.Read(Text[1], Length(Text)));
+    if Start > 0 then //in the middle of a line
+      Delete(Text, 1, Pos(#10, Text));
+  finally
+    F.Free;
+  end;
+  Lines.Text := Text;
+end;
+
+function LogTail(const FileName: string; MaxLines: Integer): string;
+var
+  Lines, Older: TStringList;
+begin
+  Result := '';
+  Lines := TStringList.Create;
+  Older := TStringList.Create;
+  try
+    try
+      LoadTail(FileName, Lines);
+      if Lines.Count < MaxLines then
+      begin
+        LoadTail(OldLogFileName(FileName), Older);
+        Older.AddStrings(Lines);
+        Lines.Assign(Older);
+      end;
+      while Lines.Count > MaxLines do
+        Lines.Delete(0);
+      Result := Lines.Text;
+    except
+      { Whoever asks has to manage without the log. }
+    end;
+  finally
+    Older.Free;
+    Lines.Free;
+  end;
+end;
+
+function DbgLogTail(MaxLines: Integer): string;
+begin
+  Result := '';
+  if not Ready then
+    Exit;
+  EnterCriticalSection(LogLock);
+  try
+    Result := LogTail(DbgLogFileName, MaxLines);
+  finally
+    LeaveCriticalSection(LogLock);
   end;
 end;
 
@@ -101,7 +217,7 @@ begin
     Exit;
   EnterCriticalSection(LogLock);
   try
-    WriteLine(Line);
+    AppendToLog(DbgLogFileName, Line, cMaxLogSize);
   finally
     LeaveCriticalSection(LogLock);
   end;
