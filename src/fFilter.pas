@@ -182,7 +182,7 @@ implementation
 {$R *.lfm}
 
 { TfrmFilter }
-uses dData, dUtils,fSelectDXCC, dMembership, uMyini,dSatellite, dSqlRef;
+uses uFormFit, dData, dUtils,fSelectDXCC, dMembership, uMyini,dSatellite, dSqlRef;
 
 //An empty TDateEdit still has the separators of its mask in Text, and its Date
 //is NullDate, no longer 0 (Lazarus 3.0). NullDate was written to the filter
@@ -553,6 +553,7 @@ procedure TfrmFilter.FormShow(Sender: TObject);
 
 begin
   dmUtils.LoadFontSettings(self);
+  FitFormToFont(Self);
   dmUtils.InsertQSL_S(cmbQSL_S);
   cmbQSL_S.Items.Insert(9,'S');
   cmbQSL_S.Items.Add('Empty');

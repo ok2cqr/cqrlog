@@ -34,10 +34,13 @@ var
 
 implementation
 {$R *.lfm}
+
+uses uFormFit;
 { TfrmProgress }
 
 procedure TfrmProgress.FormShow(Sender: TObject);
 begin
+  FitFormToFont(Self);
   frmProgress.ShowOnTop;
 end;
 

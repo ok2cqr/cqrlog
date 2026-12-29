@@ -53,7 +53,7 @@ procedure TfrmQSLMgr.FormShow(Sender: TObject);
 begin
   dmUtils.LoadFontSettings(frmQSLMgr);
   dbgrdQSLMgr.DataSource := dmData.dsrQSLMgr;
-  dmUtils.LoadWindowPos(frmQSLMgr);
+  dmUtils.LoadWindowPosFitted(frmQSLMgr);
   dmUtils.LoadForm(frmQSLMgr);
   edtCallsign.SetFocus
 end;

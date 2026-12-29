@@ -140,7 +140,7 @@ end;
 
 procedure TfrmNewQSODefValues.FormShow(Sender : TObject);
 begin
-  dmUtils.LoadWindowPos(frmNewQSODefValues);
+  dmUtils.LoadWindowPosFitted(frmNewQSODefValues);
   Caption         := 'Change new QSO window default values - '+WhatChangeDesc;
   lblDesc.Caption := WhatChangeDesc;
   edtValue.Text   := '';

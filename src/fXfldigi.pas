@@ -402,7 +402,7 @@ end;
 
 procedure Tfrmxfldigi.FormShow(Sender: TObject);
 begin
-   dmUtils.LoadWindowPos(frmxfldigi);
+   dmUtils.LoadWindowPosFitted(frmxfldigi);
 end;
 
 procedure Tfrmxfldigi.btSaveQSOClick(Sender: TObject);

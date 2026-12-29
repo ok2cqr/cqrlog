@@ -101,7 +101,6 @@ object frmNewQTHProfile: TfrmNewQTHProfile
     Height = 74
     Top = 253
     Width = 376
-    Anchors = [akTop]
     BorderSpacing.Top = 2
     MaxLength = 250
     ScrollBars = ssAutoBoth

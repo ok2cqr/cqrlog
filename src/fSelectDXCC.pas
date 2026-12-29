@@ -56,13 +56,14 @@ var
 implementation
 {$R *.lfm}
 
-uses dData,dUtils, dDXCC, dSqlRef;
+uses uFormFit, dData,dUtils, dDXCC, dSqlRef;
 
 { TfrmSelectDXCC }
 
 procedure TfrmSelectDXCC.FormShow(Sender: TObject);
 begin
   dmUtils.LoadFontSettings(frmSelectDXCC);
+  FitFormToFont(Self);
   dmUtils.LoadForm(frmSelectDXCC);
 
   dbgrdDeleted.Columns[0].Visible := False;

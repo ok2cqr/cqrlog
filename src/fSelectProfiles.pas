@@ -109,7 +109,7 @@ end;
 
 procedure TfrmSelectProfiles.FormShow(Sender: TObject);
 begin
-  dmUtils.LoadWindowPos(self);
+  dmUtils.LoadWindowPosFitted(self);
   lstProfiles.SetFocus
 end;
 

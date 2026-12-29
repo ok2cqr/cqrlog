@@ -54,7 +54,7 @@ implementation
 {$R *.lfm}
 
 { TfrmCountyStat }
-uses dUtils,dData, uMyIni, uVersion, dSqlStat;
+uses uFormFit, dUtils,dData, uMyIni, uVersion, dSqlStat;
 
 procedure TfrmCountyStat.FormClose(Sender: TObject;
   var CloseAction: TCloseAction);
@@ -212,6 +212,7 @@ end;
 
 procedure TfrmCountyStat.FormShow(Sender: TObject);
 begin
+  FitFormToFont(Self);
   TmpFile := GetTempFileNameUTF8(dmData.HomeDir,'county');
   dmUtils.LoadForm(frmCountyStat);
   dmUtils.FillBandCombo(cmbBands);

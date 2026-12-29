@@ -44,7 +44,7 @@ uses dData, fChangeFreq, dUtils, dSqlRef;
 
 procedure TfrmFreq.FormShow(Sender: TObject);
 begin
-  dmUtils.LoadWindowPos(frmFreq);
+  dmUtils.LoadWindowPosFitted(frmFreq);
   RefreshData()
 end;
 

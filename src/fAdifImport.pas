@@ -213,7 +213,7 @@ var
 implementation
 {$R *.lfm}
 
-uses dData, dSqlUserData, dSqlImpExp, dSqlRef, dUtils, dDXCC, fMain, uMyIni, uVersion, uAdifTag,
+uses uFormFit, dData, dSqlUserData, dSqlImpExp, dSqlRef, dUtils, dDXCC, fMain, uMyIni, uVersion, uAdifTag,
   LConvEncoding;
 
 resourcestring
@@ -1253,6 +1253,7 @@ begin
   lblFilteredOut.Visible := chkFilterDateRange.Checked;
   lblFilteredOutCount.Visible := chkFilterDateRange.Checked;
   dmUtils.LoadFontSettings(self);
+  FitFormToFont(Self);
   Qasked:=false;
 end;
 

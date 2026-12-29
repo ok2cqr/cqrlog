@@ -82,11 +82,11 @@ implementation
 
 { TfrmDbSqlSel }
 
-uses fDBConnect, dUtils, dData;
+uses uFormFit, fDBConnect, dUtils, dData;
 
 function TfrmDbSqlSel.BaseHeight : Integer;
 begin
-  Result := C_HEIGHT;
+  Result := Round(C_HEIGHT * FittedRatio(Self));
   if rbSqlite.Visible then
     Inc(Result, rbSqlite.Height + rbFolder.BorderSpacing.Top);
   //Windows: no MySQL in the user folder, no local server set up by us
@@ -478,6 +478,7 @@ end;
 
 procedure TfrmDbSqlSel.FormShow(Sender: TObject);
 begin
+  FitFormToFont(Self);
   //SQLite is chosen before the connections are made; later (a MySQL
   //installation without a login yet) only the MySQL ways are left
   rbSqlite.Visible := Early;

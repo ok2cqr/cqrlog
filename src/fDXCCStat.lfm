@@ -169,13 +169,13 @@ object frmDXCCStat: TfrmDXCCStat
       AnchorSideBottom.Control = gbPhone
       AnchorSideBottom.Side = asrBottom
       Left = 117
-      Height = 61
-      Top = 12
+      Height = 70
+      Top = 3
       Width = 104
       Anchors = [akLeft, akBottom]
       BorderSpacing.Left = 6
       Caption = ' CW '
-      ClientHeight = 43
+      ClientHeight = 52
       ClientWidth = 102
       TabOrder = 2
       object lblCWWKD: TLabel
@@ -207,14 +207,14 @@ object frmDXCCStat: TfrmDXCCStat
       AnchorSideBottom.Control = pnlStatSum
       AnchorSideBottom.Side = asrBottom
       Left = 7
-      Height = 61
-      Top = 12
+      Height = 70
+      Top = 3
       Width = 104
       Anchors = [akLeft, akBottom]
       BorderSpacing.Left = 6
       BorderSpacing.Bottom = 6
       Caption = ' PHONE'
-      ClientHeight = 43
+      ClientHeight = 52
       ClientWidth = 102
       TabOrder = 3
       object lblFoneWKD: TLabel
@@ -247,13 +247,13 @@ object frmDXCCStat: TfrmDXCCStat
       AnchorSideBottom.Control = gbCW
       AnchorSideBottom.Side = asrBottom
       Left = 227
-      Height = 61
-      Top = 12
+      Height = 70
+      Top = 3
       Width = 104
       Anchors = [akLeft, akBottom]
       BorderSpacing.Left = 6
       Caption = ' DIGI '
-      ClientHeight = 43
+      ClientHeight = 52
       ClientWidth = 102
       TabOrder = 4
       object lblDIGIWKD: TLabel
@@ -286,13 +286,13 @@ object frmDXCCStat: TfrmDXCCStat
       AnchorSideBottom.Control = gbDigi
       AnchorSideBottom.Side = asrBottom
       Left = 337
-      Height = 61
-      Top = 12
+      Height = 70
+      Top = 3
       Width = 104
       Anchors = [akLeft, akBottom]
       BorderSpacing.Left = 6
       Caption = ' MIX '
-      ClientHeight = 43
+      ClientHeight = 52
       ClientWidth = 102
       TabOrder = 5
       object lblWkdMix: TLabel

@@ -49,7 +49,7 @@ uses dUtils, uMyIni, dData, fImportProgress, fPreferences, uUrlEncode;
 
 procedure TfrmeQSLDownload.FormShow(Sender : TObject);
 begin
-  dmUtils.LoadWindowPos(frmeQSLDownload);
+  dmUtils.LoadWindowPosFitted(frmeQSLDownload);
   edtDateFrom.Text   := cqrini.ReadString('eQSLImp','DateFrom',edtDateFrom.Text);
   edtQTH.Text        := cqrini.ReadString('eQSL','QTH','');
   chkShowNew.Checked := cqrini.ReadBool('eQSLImp','ShowNewQSOs',True);

@@ -41,6 +41,8 @@ type
   private
     { private declarations }
 
+  protected
+    procedure DoShow; override;
   public
     { public declarations }
   end; 
@@ -50,6 +52,8 @@ var
 
 implementation
 {$R *.lfm}
+
+uses uFormFit;
 
 { TfrmChangeFreq }
 
@@ -115,6 +119,11 @@ begin
   ModalResult := mrOK;
 end;
 
+procedure TfrmChangeFreq.DoShow;
+begin
+  FitFormToFont(Self);
+  inherited DoShow
+end;
 
 end.
 

@@ -42,11 +42,12 @@ implementation
 
 { TfrmAddRadioMemory }
 
-uses dUtils;
+uses uFormFit, dUtils;
 
 procedure TfrmAddRadioMemory.FormShow(Sender: TObject);
 begin
   dmUtils.LoadFontSettings(frmAddRadioMemory);
+  FitFormToFont(Self);
   edtFreq.SetFocus;
 end;
 

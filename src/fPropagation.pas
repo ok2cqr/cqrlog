@@ -327,7 +327,7 @@ const
   C_LOADING = 'Loading...';
 begin
   running := False;
-  dmUtils.LoadWindowPos(frmPropagation);
+  dmUtils.LoadWindowPosFitted(frmPropagation);
   lblAIndex.Caption  := '';
   lblKIndex.Caption  := '';
   lblSFI.Caption     := '';

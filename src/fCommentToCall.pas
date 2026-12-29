@@ -134,7 +134,7 @@ end;
 
 procedure TfrmCommentToCall.FormShow(Sender : TObject);
 begin
-  dmUtils.LoadWindowPos(frmCommentToCall);
+  dmUtils.LoadWindowPosFitted(frmCommentToCall);
   dmUtils.LoadForm(frmCommentToCall);
   RefreshData()
 end;

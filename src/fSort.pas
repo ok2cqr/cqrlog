@@ -45,7 +45,7 @@ implementation
 
 { TfrmSort }
 
-uses dData, dUtils, fMain, dSqlQso;
+uses uFormFit, dData, dUtils, fMain, dSqlQso;
 
 procedure TfrmSort.DisableFilter;
 begin
@@ -83,7 +83,8 @@ end;
 
 procedure TfrmSort.FormShow(Sender: TObject);
 begin
-  dmUtils.LoadFontSettings(self)
+  dmUtils.LoadFontSettings(self);
+  FitFormToFont(Self)
 end;
 
 end.

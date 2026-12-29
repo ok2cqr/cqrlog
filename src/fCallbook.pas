@@ -49,7 +49,7 @@ implementation
 
 { TfrmCallbook }
 
-uses dUtils, dData, uMyIni;
+uses uFormFit, dUtils, dData, uMyIni;
 
 procedure TfrmCallbook.ClearAll;
 Begin
@@ -110,6 +110,7 @@ end;
 procedure TfrmCallbook.FormShow(Sender: TObject);
 begin
   dmUtils.LoadFontSettings(frmCallbook);
+  FitFormToFont(Self);
   ClearAll;
   btnSearch.Click;
 end;

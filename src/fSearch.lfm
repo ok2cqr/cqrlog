@@ -1,6 +1,6 @@
 object frmSearch: TfrmSearch
   Left = 547
-  Height = 362
+  Height = 370
   Top = 243
   Width = 288
   HorzScrollBar.Page = 236
@@ -8,7 +8,7 @@ object frmSearch: TfrmSearch
   BorderIcons = [biSystemMenu]
   BorderStyle = bsDialog
   Caption = 'Search '
-  ClientHeight = 362
+  ClientHeight = 370
   ClientWidth = 288
   Icon.Data = {
     BE0C00000000010001002020000001001800A80C000016000000280000002000
@@ -121,12 +121,12 @@ object frmSearch: TfrmSearch
   LCLVersion = '0.9.30.2'
   object GroupBox1: TGroupBox
     Left = 0
-    Height = 136
+    Height = 144
     Top = 90
     Width = 288
     Align = alTop
     Caption = ' Search '
-    ClientHeight = 104
+    ClientHeight = 112
     ClientWidth = 284
     TabOrder = 0
     object cmbSearch: TComboBox
@@ -167,7 +167,7 @@ object frmSearch: TfrmSearch
   object grbOptions: TGroupBox
     Left = 0
     Height = 102
-    Top = 226
+    Top = 234
     Width = 288
     Align = alTop
     Caption = ' Options '
@@ -206,7 +206,7 @@ object frmSearch: TfrmSearch
   object Panel1: TPanel
     Left = 0
     Height = 34
-    Top = 328
+    Top = 336
     Width = 288
     Align = alBottom
     BevelOuter = bvNone

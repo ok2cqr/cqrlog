@@ -62,7 +62,7 @@ uses dData,dUtils, uMyIni, dSqlImpExp;
 
 procedure TfrmSOTAExport.FormShow(Sender : TObject);
 begin
-  dmUtils.LoadWindowPos(self);
+  dmUtils.LoadWindowPosFitted(self);
   edtFileName.Text  := cqrini.ReadString('SotaExport','FileName','');
   edtSota.Text      := cqrini.ReadString('SotaExport','Sota','');
   if cqrini.ReadBool('SotaExport','FromLog',True) then

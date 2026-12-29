@@ -1,13 +1,13 @@
 object frmCallbook: TfrmCallbook
   Left = 585
-  Height = 426
+  Height = 438
   Top = 223
   Width = 267
   ActiveControl = pnlCallsign
   BorderIcons = [biSystemMenu]
   BorderStyle = bsDialog
   Caption = 'Callbook'
-  ClientHeight = 426
+  ClientHeight = 438
   ClientWidth = 267
   Icon.Data = {
     BE0C00000000010001002020000001001800A80C000016000000280000002000
@@ -221,12 +221,12 @@ object frmCallbook: TfrmCallbook
     AnchorSideTop.Control = gbAddress
     AnchorSideTop.Side = asrBottom
     Left = 9
-    Height = 160
+    Height = 172
     Top = 255
     Width = 248
     BorderSpacing.Top = 3
     Caption = ' Other '
-    ClientHeight = 142
+    ClientHeight = 154
     ClientWidth = 246
     TabOrder = 2
     object lbGrid: TLabel

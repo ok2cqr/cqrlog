@@ -72,7 +72,7 @@ end;
 
 procedure TfrmCWKeys.FormShow(Sender: TObject);
 begin
-  dmUtils.LoadWindowPos(frmCWKeys)
+  dmUtils.LoadWindowPosFitted(frmCWKeys)
 end;
 
 end.

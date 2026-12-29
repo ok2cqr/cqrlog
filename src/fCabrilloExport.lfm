@@ -265,13 +265,13 @@ object frmCabrilloExport: TfrmCabrilloExport
     AnchorSideRight.Control = btnCabBrowse
     AnchorSideRight.Side = asrBottom
     Left = 6
-    Height = 80
+    Height = 88
     Top = 292
     Width = 504
     Anchors = [akTop, akLeft, akRight]
     BorderSpacing.Top = 6
     Caption = 'info sent'
-    ClientHeight = 62
+    ClientHeight = 70
     ClientWidth = 502
     TabOrder = 8
     object chkCabInfoSrst: TCheckBox
@@ -425,13 +425,13 @@ object frmCabrilloExport: TfrmCabrilloExport
     AnchorSideRight.Control = btnCabBrowse
     AnchorSideRight.Side = asrBottom
     Left = 6
-    Height = 80
+    Height = 88
     Top = 378
     Width = 504
     Anchors = [akTop, akLeft, akRight]
     BorderSpacing.Top = 6
     Caption = 'info rcvd'
-    ClientHeight = 62
+    ClientHeight = 70
     ClientWidth = 502
     TabOrder = 9
     object chkCabInfoRrst: TCheckBox

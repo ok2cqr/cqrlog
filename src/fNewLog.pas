@@ -36,12 +36,13 @@ var
 implementation
 {$R *.lfm}
 
-uses dUtils, dData, uSqlDialect, uSqliteLogFile;
+uses uFormFit, dUtils, dData, uSqlDialect, uSqliteLogFile;
 
 { TfrmNewLog }
 
 procedure TfrmNewLog.FormShow(Sender: TObject);
 begin
+  FitFormToFont(Self);
   //dmUtils.LoadWindowPos(self);
   if edtLogNR.Enabled then
     edtLogNR.Text := IntToStr(dmData.GetNewLogNumber);

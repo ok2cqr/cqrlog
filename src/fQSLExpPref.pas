@@ -63,12 +63,13 @@ var
 implementation
 {$R *.lfm}
 
-uses uMyIni;
+uses uFormFit, uMyIni;
 
 { TfrmQSLExpPref }
 
 procedure TfrmQSLExpPref.FormShow(Sender : TObject);
 begin
+  FitFormToFont(Self);
   //the same defaults as the export itself has: every field
   chkDate.Checked     := cqrini.ReadBool('QSLExport', 'Date', True);
   cbxDateFormat.ItemIndex:=cqrini.ReadInteger('QSLExport','DateFormat', 0);

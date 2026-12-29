@@ -49,7 +49,7 @@ implementation
 {$R *.lfm}
 
 { TfrmExportProgress }
-uses dUtils, dData, dSqlUserData, dSqlImpExp, uMyIni, dDXCC, uVersion, dSatellite, uTarGz, uAdifProfile;
+uses uFormFit, dUtils, dData, dSqlUserData, dSqlImpExp, uMyIni, dDXCC, uVersion, dSatellite, uTarGz, uAdifProfile;
 
 procedure TfrmExportProgress.FormCreate(Sender: TObject);
 begin
@@ -62,6 +62,8 @@ end;
 procedure TfrmExportProgress.FormShow(Sender: TObject);
 begin
   dmUtils.LoadFontSettings(self);
+  FitFormToFont(Self);
+
 end;
 
 procedure TfrmExportProgress.tmrExportTimer(Sender: TObject);

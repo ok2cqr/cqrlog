@@ -39,11 +39,13 @@ implementation
 {$R *.lfm}
 
 { TfrmNewDXCluster }
-uses dUtils;
+uses uFormFit, dUtils;
 
 procedure TfrmNewDXCluster.FormShow(Sender: TObject);
 begin
   dmUtils.LoadFontSettings(self);
+  FitFormToFont(Self);
+
 end;
 
 end.

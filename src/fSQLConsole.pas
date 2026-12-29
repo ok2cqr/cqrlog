@@ -82,7 +82,7 @@ uses dUtils, dData, uMyIni;
 
 procedure TfrmSQLConsole.FormShow(Sender: TObject);
 begin
-  dmUtils.LoadWindowPos(frmSQLConsole);
+  dmUtils.LoadWindowPosFitted(frmSQLConsole);
   mSQL.ClearAll;
   LoadSQLCommands
 end;

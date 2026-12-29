@@ -1,11 +1,11 @@
 object frmRbnFilter: TfrmRbnFilter
   Left = 433
-  Height = 641
+  Height = 647
   Top = 48
   Width = 684
   BorderStyle = bsDialog
   Caption = 'RBN filter criteria'
-  ClientHeight = 641
+  ClientHeight = 647
   ClientWidth = 684
   Position = poOwnerFormCenter
   LCLVersion = '4.6.0.0'
@@ -15,19 +15,17 @@ object frmRbnFilter: TfrmRbnFilter
     AnchorSideTop.Control = Owner
     AnchorSideRight.Control = Owner
     AnchorSideRight.Side = asrBottom
-    AnchorSideBottom.Control = Owner
-    AnchorSideBottom.Side = asrBottom
     Left = 3
-    Height = 635
+    Height = 641
     Top = 3
     Width = 678
-    Anchors = [akTop, akLeft, akRight, akBottom]
+    Anchors = [akTop, akLeft, akRight]
     BorderSpacing.Left = 3
     BorderSpacing.Top = 3
     BorderSpacing.Right = 3
     BorderSpacing.Bottom = 3
     Caption = 'DX station '
-    ClientHeight = 608
+    ClientHeight = 614
     ClientWidth = 668
     TabOrder = 0
     object grpCallisgn: TGroupBox
@@ -37,13 +35,13 @@ object frmRbnFilter: TfrmRbnFilter
       AnchorSideRight.Control = grpCallsignFrom
       AnchorSideRight.Side = asrBottom
       Left = 6
-      Height = 137
+      Height = 143
       Top = 165
       Width = 659
       Anchors = [akTop, akLeft, akRight]
       BorderSpacing.Top = 6
       Caption = ' Callsign '
-      ClientHeight = 110
+      ClientHeight = 116
       ClientWidth = 649
       TabOrder = 5
       object rbAllDx: TRadioButton

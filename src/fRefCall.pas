@@ -44,7 +44,7 @@ implementation
 {$R *.lfm}
 
 { TfrmRefCall }
-uses dUtils;
+uses uFormFit, dUtils;
 
 procedure TfrmRefCall.btnOKClick(Sender: TObject);
 begin
@@ -70,6 +70,8 @@ end;
 procedure TfrmRefCall.FormShow(Sender: TObject);
 begin
   dmUtils.LoadFontSettings(self);
+  FitFormToFont(Self);
+
 end;
 
 end.

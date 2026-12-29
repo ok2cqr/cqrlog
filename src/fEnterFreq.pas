@@ -48,13 +48,14 @@ implementation
 {$R *.lfm}
 
 { TfrmEnterFreq }
-uses dUtils, fTRXControl, dData;
+uses uFormFit, dUtils, fTRXControl, dData;
 
 procedure TfrmEnterFreq.FormShow(Sender: TObject);
 var
   mode : String;
   freq : String;
 begin
+  FitFormToFont(Self);
   ModeChanged := False;
   dmUtils.InsertModes(cmbMode);
   frmTRXControl.GetModeFreqNewQSO(mode,freq);

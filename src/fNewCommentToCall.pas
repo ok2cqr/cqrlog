@@ -33,7 +33,7 @@ var
 implementation
 {$R *.lfm}
 
-uses dData, dSqlUserData, dUtils;
+uses uFormFit, dData, dSqlUserData, dUtils;
 
 { TfrmNewCommentToCall }
 
@@ -68,7 +68,8 @@ end;
 
 procedure TfrmNewCommentToCall.FormShow(Sender : TObject);
 begin
-  dmUtils.LoadFontSettings(frmNewCommentToCall)
+  dmUtils.LoadFontSettings(frmNewCommentToCall);
+  FitFormToFont(Self)
 end;
 
 end.

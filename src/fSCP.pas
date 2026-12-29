@@ -34,7 +34,7 @@ uses dUtils, fNewQSO;
 
 procedure TfrmSCP.FormShow(Sender: TObject);
 begin
-  dmUtils.LoadWindowPos(frmSCP)
+  dmUtils.LoadWindowPosFitted(frmSCP)
 end;
 
 procedure TfrmSCP.FormClose(Sender: TObject; var CloseAction: TCloseAction);

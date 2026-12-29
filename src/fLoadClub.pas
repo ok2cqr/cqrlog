@@ -55,7 +55,7 @@ var
 implementation
 {$R *.lfm}
 
-uses dUtils, dData, uMyIni, dMembership, dSqlRef, uSqlDialect;
+uses uFormFit, dUtils, dData, uMyIni, dMembership, dSqlRef, uSqlDialect;
 
 { TfrmLoadClub }
 
@@ -67,6 +67,7 @@ end;
 procedure TfrmLoadClub.FormShow(Sender: TObject);
 begin
   dmUtils.LoadFontSettings(self);
+  FitFormToFont(Self);
   tmrLoad.Enabled := True
 end;
 

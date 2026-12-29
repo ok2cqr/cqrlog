@@ -231,7 +231,6 @@ object frmFilter: TfrmFilter
     Height = 26
     Top = 634
     Width = 75
-    Anchors = [akTop]
     BorderSpacing.Left = 6
     BorderSpacing.InnerBorder = 4
     Caption = 'OK'
@@ -359,12 +358,12 @@ object frmFilter: TfrmFilter
     AnchorSideLeft.Side = asrBottom
     AnchorSideTop.Control = gbCallsign
     Left = 492
-    Height = 56
+    Height = 60
     Top = 4
     Width = 154
     BorderSpacing.Left = 6
     Caption = ' Mode '
-    ClientHeight = 38
+    ClientHeight = 42
     ClientWidth = 152
     TabOrder = 5
     object cmbMode: TComboBox
@@ -402,7 +401,7 @@ object frmFilter: TfrmFilter
       Width = 39
       Anchors = [akTop, akLeft, akRight]
       BorderSpacing.Left = 6
-      BorderSpacing.Top = 6
+      BorderSpacing.Top = 1
       BorderSpacing.Right = 6
       Caption = 'from:'
       ParentColor = False
@@ -434,7 +433,7 @@ object frmFilter: TfrmFilter
       DateFormat = 'YMD'
       ButtonWidth = 23
       Anchors = [akTop, akRight]
-      BorderSpacing.Top = 13
+      BorderSpacing.Top = 17
       BorderSpacing.Right = 6
       NumGlyphs = 1
       MaxLength = 10
@@ -456,7 +455,7 @@ object frmFilter: TfrmFilter
       DateFormat = 'YMD'
       ButtonWidth = 23
       Anchors = [akTop, akRight]
-      BorderSpacing.Top = 6
+      BorderSpacing.Top = 2
       BorderSpacing.Right = 6
       NumGlyphs = 1
       MaxLength = 10
@@ -838,12 +837,12 @@ object frmFilter: TfrmFilter
     AnchorSideLeft.Side = asrBottom
     AnchorSideTop.Control = gbLoc
     Left = 652
-    Height = 56
+    Height = 60
     Top = 128
     Width = 154
     BorderSpacing.Left = 6
     Caption = ' Continent '
-    ClientHeight = 38
+    ClientHeight = 42
     ClientWidth = 152
     TabOrder = 10
     object edtCont: TEdit
@@ -878,7 +877,7 @@ object frmFilter: TfrmFilter
       Top = 6
       Width = 142
       BorderSpacing.Left = 6
-      BorderSpacing.Top = 6
+      BorderSpacing.Top = 0
       CharCase = ecUppercase
       TabOrder = 0
     end
@@ -966,7 +965,7 @@ object frmFilter: TfrmFilter
       Height = 33
       Top = 13
       Width = 142
-      BorderSpacing.Top = 13
+      BorderSpacing.Top = 8
       TabOrder = 2
     end
   end
@@ -1294,12 +1293,12 @@ object frmFilter: TfrmFilter
     AnchorSideTop.Control = gbContinent
     AnchorSideTop.Side = asrBottom
     Left = 652
-    Height = 56
-    Top = 184
+    Height = 60
+    Top = 188
     Width = 154
     BorderSpacing.Left = 6
     Caption = ' State '
-    ClientHeight = 38
+    ClientHeight = 42
     ClientWidth = 152
     TabOrder = 23
     object edtState: TEdit
@@ -1430,7 +1429,7 @@ object frmFilter: TfrmFilter
       Top = 6
       Width = 100
       BorderSpacing.Left = 6
-      BorderSpacing.Top = 6
+      BorderSpacing.Top = 0
       ItemHeight = 0
       OnChange = cmbBandSelectorChange
       TabOrder = 0
@@ -1443,7 +1442,7 @@ object frmFilter: TfrmFilter
       Height = 45
       Top = 45
       Width = 134
-      BorderSpacing.Top = 6
+      BorderSpacing.Top = 0
       Caption = 'Select band for Freq'#10'FROM and TO preset'#10'values.'
       ParentColor = False
     end
@@ -1483,7 +1482,7 @@ object frmFilter: TfrmFilter
       Top = 6
       Width = 60
       BorderSpacing.Left = 6
-      BorderSpacing.Top = 6
+      BorderSpacing.Top = 1
       ParentShowHint = False
       ShowHint = True
       TabOrder = 0
@@ -1593,12 +1592,12 @@ object frmFilter: TfrmFilter
     AnchorSideTop.Control = gbMode
     AnchorSideTop.Side = asrBottom
     Left = 492
-    Height = 56
-    Top = 60
+    Height = 60
+    Top = 64
     Width = 154
     BorderSpacing.Left = 6
     Caption = 'Contest name'
-    ClientHeight = 38
+    ClientHeight = 42
     ClientWidth = 152
     TabOrder = 29
     object cmbContestName: TComboBox

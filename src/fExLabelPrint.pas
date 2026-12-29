@@ -63,7 +63,7 @@ var
 implementation
 {$R *.lfm}
 
-uses dUtils, dData, uMyIni, fQSLExpPref, dDXCC,fMain, dLOgUpload, dSqlQsl;
+uses uFormFit, dUtils, dData, uMyIni, fQSLExpPref, dDXCC,fMain, dLOgUpload, dSqlQsl;
 { TfrmExLabelPrint }
 
 procedure TfrmExLabelPrint.edtQSOsToLabelExit(Sender: TObject);
@@ -80,6 +80,7 @@ end;
 
 procedure TfrmExLabelPrint.FormShow(Sender: TObject);
 begin
+  FitFormToFont(Self);
   edtFile.Text := cqrini.ReadString('QslExport', dmUtils.PlatformKey('Path'), dmData.DataDir+'qsl.csv');
   dlgSave.InitialDir := ExtractFilePath(edtFile.Text);
   gchkExport.Checked[0] := True;

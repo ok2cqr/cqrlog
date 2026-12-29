@@ -37,7 +37,7 @@ var
 implementation
 {$R *.lfm}
 
-uses dUtils, uSqlDialect, uSqliteConnection;
+uses uFormFit, dUtils, uSqlDialect, uSqliteConnection;
 
 { TfrmNewCallAlert }
 
@@ -73,6 +73,7 @@ end;
 
 procedure TfrmNewCallAlert.FormShow(Sender: TObject);
 begin
+  FitFormToFont(Self);
   edtCall.SetFocus
 end;
 

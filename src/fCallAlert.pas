@@ -44,12 +44,13 @@ var
 implementation
 {$R *.lfm}
 
-uses dUtils, dData, dSqlUserData, fNewCallAlert;
+uses uFormFit, dUtils, dData, dSqlUserData, fNewCallAlert;
 
 { TfrmCallAlert }
 
 procedure TfrmCallAlert.FormShow(Sender: TObject);
 begin
+  FitFormToFont(Self);
   dmUtils.LoadForm(self);
   dsrCallAlert.DataSet := dmData.Q2;
   RefreshCallsignList();

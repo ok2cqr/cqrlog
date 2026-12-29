@@ -41,13 +41,14 @@ var
 implementation
 {$R *.lfm}
 
-uses dData, dUtils, dDXCC, dSqlQso;
+uses uFormFit, dData, dUtils, dDXCC, dSqlQso;
 
 { TfrmEditDetails }
 
 procedure TfrmEditDetails.FormShow(Sender: TObject);
 begin
   dmUtils.LoadFontSettings(frmEditDetails);
+  FitFormToFont(Self);
   edtQSLSDate.Text     := dmData.qCQRLOG.FieldByName('qsls_date').AsString;
   edtQSLRDate.Text     := dmData.qCQRLOG.FieldByName('qslr_date').AsString;
   edtLoTWQSLSDate.Text := dmData.qCQRLOG.FieldByName('lotw_qslsdate').AsString;

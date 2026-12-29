@@ -64,7 +64,7 @@ implementation
 {$R *.lfm}
 
 { TfrmSendSpot }
-uses dUtils, uMyIni,fDXCluster;
+uses uFormFit, dUtils, uMyIni,fDXCluster;
 
 
 
@@ -129,6 +129,7 @@ end;
 
 procedure TfrmSendSpot.FormShow(Sender: TObject);
 begin
+  FitFormToFont(Self);
   if not (frmDXCluster.ConTelnet) then
    Begin
      ShowMessage('You must connect to telnet DXCluster first!');

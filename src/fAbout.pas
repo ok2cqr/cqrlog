@@ -45,7 +45,7 @@ implementation
 {$R *.lfm}
 
 { TfrmAbout }
-uses fChangelog, uVersion;
+uses uFormFit, fChangelog, uVersion;
 
 procedure TfrmAbout.lblLinkMouseEnter(Sender: TObject);
 begin
@@ -69,6 +69,7 @@ end;
 
 procedure TfrmAbout.FormShow(Sender: TObject);
 begin
+  FitFormToFont(Self);
   lblVerze.Caption := cVERSION + '  ' + cBUILD_DATE
 end;
 

@@ -64,11 +64,12 @@ type
 implementation
 {$R *.lfm}
 
-uses dUtils;
+uses uFormFit, dUtils;
 
 procedure TfrmBandMapGfxFilter.FormShow(Sender: TObject);
 begin
   dmUtils.LoadFontSettings(Self);
+  FitFormToFont(Self);
   lblGlobal.Caption := 'Currently: ' + GlobalRuleText;
   case FInst.QsoRule of
     qrGlobal : rbGlobal.Checked := True;

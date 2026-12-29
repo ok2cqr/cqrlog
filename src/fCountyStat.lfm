@@ -15,12 +15,12 @@ object frmCountyStat: TfrmCountyStat
     AnchorSideRight.Control = Owner
     AnchorSideRight.Side = asrBottom
     Left = 0
-    Height = 80
+    Height = 84
     Top = 0
     Width = 653
     Align = alTop
     BevelOuter = bvNone
-    ClientHeight = 80
+    ClientHeight = 84
     ClientWidth = 653
     TabOrder = 0
     object cmbBands: TComboBox
@@ -47,7 +47,6 @@ object frmCountyStat: TfrmCountyStat
       Height = 17
       Top = 17
       Width = 37
-      AutoSize = False
       BorderSpacing.Left = 12
       Caption = 'Band:'
       ParentColor = False
@@ -57,12 +56,12 @@ object frmCountyStat: TfrmCountyStat
       AnchorSideLeft.Side = asrBottom
       AnchorSideTop.Control = cmbBands
       Left = 231
-      Height = 42
+      Height = 48
       Top = 9
       Width = 244
       BorderSpacing.Left = 12
       Caption = ' Confirmed '
-      ClientHeight = 24
+      ClientHeight = 30
       ClientWidth = 242
       TabOrder = 1
       object chkQSL: TCheckBox

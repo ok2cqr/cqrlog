@@ -1,11 +1,11 @@
 object frmReminder: TfrmReminder
   Left = 545
-  Height = 128
+  Height = 134
   Top = 222
   Width = 599
   BorderStyle = bsDialog
   Caption = 'Reminder'
-  ClientHeight = 128
+  ClientHeight = 134
   ClientWidth = 599
   OnClose = FormClose
   OnKeyDown = FormKeyDown
@@ -35,7 +35,7 @@ object frmReminder: TfrmReminder
     AnchorSideTop.Side = asrBottom
     Left = 222
     Height = 24
-    Top = 30
+    Top = 38
     Width = 159
     BorderSpacing.Top = 5
     Caption = 'Remind again after '
@@ -75,6 +75,7 @@ object frmReminder: TfrmReminder
     AnchorSideLeft.Control = chRemi
     AnchorSideLeft.Side = asrBottom
     AnchorSideTop.Control = chRemi
+    AnchorSideTop.Side = asrCenter
     Left = 381
     Height = 27
     Top = 30
@@ -104,13 +105,17 @@ object frmReminder: TfrmReminder
   object chUTRemi: TCheckBox
     Left = 222
     Height = 24
-    Top = 64
+    Top = 70
     Width = 155
     Caption = 'Remind time (UTC) '
     OnChange = chUTRemiChange
     TabOrder = 4
   end
   object RemindUThour: TMaskEdit
+    AnchorSideLeft.Control = chUTRemi
+    AnchorSideLeft.Side = asrBottom
+    AnchorSideTop.Control = chUTRemi
+    AnchorSideTop.Side = asrCenter
     Left = 376
     Height = 27
     Top = 57

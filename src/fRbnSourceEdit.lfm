@@ -81,7 +81,7 @@ object frmRbnSourceEdit: TfrmRbnSourceEdit
     Top = 112
     Width = 282
     Anchors = [akTop, akLeft, akRight]
-    Caption = 'usually your own callsign; no password is needed'
+    Caption = 'usually your callsign; no password needed'
     ParentColor = False
   end
   object btnOK: TButton

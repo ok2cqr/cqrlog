@@ -98,7 +98,7 @@ implementation
 
 { TfrmLoTWExport }
 
-uses dData, dUtils, uMyIni, dLogUpload, dSqlQsl, uUrlEncode, uHttpProxy, uQslAdif;
+uses uFormFit, dData, dUtils, uMyIni, dLogUpload, dSqlQsl, uUrlEncode, uHttpProxy, uQslAdif;
 
 procedure TfrmLoTWExport.btnFileBrowseClick(Sender: TObject);
 begin
@@ -377,11 +377,13 @@ end;
 
 procedure TfrmLoTWExport.FormShow(Sender: TObject);
 begin
+  FitFormToFont(Self);
   dlgSave.InitialDir := dmData.HomeDir;
   if not cqrini.ReadBool('LoTWExp','Max',False) then
   begin
     Height := cqrini.ReadInteger('LoTWExp','Height',Height);
     Width  := cqrini.ReadInteger('LoTWExp','Width',Width);
+    KeepFittedSize(Self);
     Top    := cqrini.ReadInteger('LoTWExp','Top',top);
     Left   := cqrini.ReadInteger('LoTWExp','Left',left)
   end

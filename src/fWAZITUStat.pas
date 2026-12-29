@@ -297,7 +297,7 @@ end;
 
 procedure TfrmWAZITUStat.FormCreate(Sender: TObject);
 begin
-  dmUtils.LoadWindowPos(self);
+  dmUtils.LoadWindowPosFitted(self);
   dmUtils.LoadFontSettings(self);
   FProfiles := TProfileFilter.Create(self, cmbProfiles, @btnRefreshClick)
 end;

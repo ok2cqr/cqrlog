@@ -433,7 +433,7 @@ begin
   LoadUsrButtonCaptions;
   LoadButtonCaptions;
   LoadBandButtons;
-  dmUtils.LoadWindowPos(frmTRXControl);
+  dmUtils.LoadWindowPosFitted(frmTRXControl);
   cmbRigGetItems(nil);
   //These two are needed here othewise rig selector has "None" even if rig is initialized at startup
   cmbRig.ItemIndex:=cqrini.ReadInteger('TRX', dmUtils.PlatformKey('RigInUse'), 1);

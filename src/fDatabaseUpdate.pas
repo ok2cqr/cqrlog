@@ -52,7 +52,7 @@ implementation
 {$R *.lfm}
 
 { TfrmDatabaseUpdate }
-uses dUtils, dData, uMyIni, fMain, dSqlQso, uDbUtils;
+uses uFormFit, dUtils, dData, uMyIni, fMain, dSqlQso, uDbUtils;
 
 var
   CanCancelAtStart  : boolean;
@@ -383,6 +383,7 @@ begin
   CancelUpdate := False;
   CanCancelAtStart:=false;
   dmUtils.LoadFontSettings(self);
+  FitFormToFont(Self);
   // I have to do this horrible workaround because sometimes window after show
   // doesn't get focus. Why??
   if dmUtils.SelectedCallbook = 'QRZ' then

@@ -52,7 +52,7 @@ uses dUtils, uMyIni;
 
 procedure TfrmBandMapFilter.FormShow(Sender: TObject);
 begin
-  dmUtils.LoadWindowPos(self);
+  dmUtils.LoadWindowPosFitted(self);
   rbShowAll.Checked   := cqrini.ReadBool('BandMapFilter','ShowAll',True);
   rbNoWkdHour.Checked := cqrini.ReadBool('BandMapFilter','NoWkdHour',False);
   rbNoWkdDate.Checked := cqrini.ReadBool('BandMapFilter','NoWkdDate',False);

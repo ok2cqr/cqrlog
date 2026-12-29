@@ -1,12 +1,12 @@
 object frmAdifImport: TfrmAdifImport
   Left = 1000
-  Height = 420
+  Height = 432
   Top = 389
   Width = 507
   BorderIcons = [biSystemMenu]
   BorderStyle = bsDialog
   Caption = 'Importing ADIF file'
-  ClientHeight = 420
+  ClientHeight = 432
   ClientWidth = 507
   Icon.Data = {
     BE0C00000000010001002020000001001800A80C000016000000280000002000
@@ -125,7 +125,7 @@ object frmAdifImport: TfrmAdifImport
     AnchorSideRight.Side = asrBottom
     Left = 0
     Height = 45
-    Top = 328
+    Top = 340
     Width = 507
     Alignment = taLeftJustify
     Anchors = [akTop, akLeft, akRight]
@@ -202,11 +202,11 @@ object frmAdifImport: TfrmAdifImport
     AnchorSideRight.Control = Owner
     AnchorSideRight.Side = asrBottom
     Left = 0
-    Height = 328
+    Height = 340
     Top = 0
     Width = 507
     Anchors = [akTop, akLeft, akRight]
-    ClientHeight = 328
+    ClientHeight = 340
     ClientWidth = 507
     TabOrder = 1
     object lbFile: TLabel
@@ -290,7 +290,7 @@ object frmAdifImport: TfrmAdifImport
       Height = 16
       Top = 165
       Width = 127
-      BorderSpacing.Top = 6
+      BorderSpacing.Top = 2
       Caption = 'Comment to QSO(s):'
       ParentColor = False
     end
@@ -365,6 +365,7 @@ object frmAdifImport: TfrmAdifImport
       Top = 181
       Width = 228
       AutoSize = False
+      BorderSpacing.Top = 4
       TabOrder = 1
     end
     object lblEncoding: TLabel
@@ -521,7 +522,7 @@ object frmAdifImport: TfrmAdifImport
     AnchorSideBottom.Control = Owner
     Left = 0
     Height = 25
-    Top = 395
+    Top = 407
     Width = 507
     AutoSize = False
     BorderSpacing.InnerBorder = 3

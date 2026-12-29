@@ -267,7 +267,7 @@ end;
 
 procedure TfrmRadioMemories.FormShow(Sender: TObject);
 begin
-  dmUtils.LoadWindowPos(frmRadioMemories);
+  dmUtils.LoadWindowPosFitted(frmRadioMemories);
   ShowMode := False;
   lblLines.Caption:=IntToStr(sgrdMem.RowCount-1);
   LastSearchLine := 1;

@@ -54,7 +54,7 @@ implementation
 {$R *.lfm}
 
 { TfrmBigSquareStat }
-uses dUtils,dData, uMyIni, uVersion, dSqlStat;
+uses uFormFit, dUtils,dData, uMyIni, uVersion, dSqlStat;
 
 procedure TfrmBigSquareStat.FormClose(Sender: TObject;
   var CloseAction: TCloseAction);
@@ -227,6 +227,7 @@ end;
 
 procedure TfrmBigSquareStat.FormShow(Sender: TObject);
 begin
+  FitFormToFont(Self);
   TmpFile := GetTempFileNameUTF8(dmData.HomeDir,'square');
   dmUtils.LoadForm(frmBigSquareStat);
   dmUtils.FillBandCombo(cmbBands);

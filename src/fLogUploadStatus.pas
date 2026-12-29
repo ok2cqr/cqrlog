@@ -448,7 +448,7 @@ end;
 
 procedure TfrmLogUploadStatus.FormShow(Sender: TObject);
 begin
-  dmUtils.LoadWindowPos(frmLogUploadStatus);
+  dmUtils.LoadWindowPosFitted(frmLogUploadStatus);
   LoadFonts
 end;
 

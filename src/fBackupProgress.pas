@@ -53,7 +53,7 @@ implementation
 {$R *.lfm}
 
 uses
-  LCLType, dData, uSqliteLogFile, uDebugLog;
+  uFormFit, LCLType, dData, uSqliteLogFile, uDebugLog;
 
 function BackupLogWithProgress(LogNr : Integer; const DestFile, SecondFile : String;
                                Compress : Boolean) : Boolean;
@@ -83,6 +83,7 @@ end;
 
 procedure TfrmBackupProgress.FormShow(Sender: TObject);
 begin
+  FitFormToFont(Self);
   //once the window is on the screen
   Application.QueueAsyncCall(@Run, 0)
 end;

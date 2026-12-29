@@ -210,7 +210,7 @@ end;
 
 procedure TfrmQSODetails.FormShow(Sender: TObject);
 begin
-  dmUtils.LoadWindowPos(frmQSODetails);
+  dmUtils.LoadWindowPosFitted(frmQSODetails);
   Details             := TColorMemo.Create(pnlDetails);
   Details.parent      := pnlDetails;
   Details.AutoScroll  := True;

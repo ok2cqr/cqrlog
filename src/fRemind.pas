@@ -53,7 +53,7 @@ implementation
 
 { TfrmReminder }
 
-uses dData,dUtils,uMyini,fNewQSO;
+uses uFormFit, dData,dUtils,uMyini,fNewQSO;
 
 Procedure TfrmReminder.OpenReminder;
 
@@ -85,6 +85,7 @@ end;
 
 procedure TfrmReminder.FormShow(Sender: TObject);
 begin
+  FitFormToFont(Self);
   //dmUtils.LoadWindowPos(frmReminder);    // this breaks big fonts and positions used in this form !!!!
 end;
 

@@ -647,7 +647,7 @@ begin
     f.Free
   end;
   dmUtils.LoadFontSettings(frmDXCluster);
-  dmUtils.LoadWindowPos(frmDXCluster);
+  dmUtils.LoadWindowPosFitted(frmDXCluster);
   ReloadSettings;
   pgDXCluster.ActivePageIndex :=  cqrini.ReadInteger('DXCluster','Tab',1);;
   telDesc := cqrini.ReadString('DXCluster','Desc','');

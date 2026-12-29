@@ -82,7 +82,7 @@ end;
 
 procedure TfrmQTHProfiles.FormShow(Sender: TObject);
 begin
-  dmUtils.LoadWindowPos(self);
+  dmUtils.LoadWindowPosFitted(self);
   RefreshGrid
 end;
 

@@ -38,7 +38,7 @@ var
 implementation
   {$R *.lfm}
 
-uses dUtils, dData;
+uses uFormFit, dUtils, dData;
 
 { TfrmDbError }
 
@@ -54,6 +54,7 @@ procedure TfrmDbError.FormShow(Sender : TObject);
 var
   s : String;
 begin
+  FitFormToFont(Self);
   if Pos(PathDelim, ServerPath) = 0 then
     s := 'No MariaDB/MySQL server was found in the usual places, CQRLOG tried "' +
          ServerPath + '" from PATH.'

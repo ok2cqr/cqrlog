@@ -98,7 +98,7 @@ var
 implementation
 {$R *.lfm}
 
-uses dData, dUtils, fNewQSO, fNewLog, fDbSqlSel, dSqlSchema, uSqlDialect, fCopyToSqlite, fBackupProgress, fRestoreLog, uSqliteLogFile;
+uses uFormFit, dData, dUtils, fNewQSO, fNewLog, fDbSqlSel, dSqlSchema, uSqlDialect, fCopyToSqlite, fBackupProgress, fRestoreLog, uSqliteLogFile;
 
 { TfrmDBConnect }
 
@@ -561,6 +561,7 @@ var
   ini : TIniFile;
   StartMysql : Boolean;
 begin
+  FitFormToFont(Self);
   ini := TIniFile.Create(GetAppConfigDir(False)+'cqrlog_login.cfg');
   try
     if ini.ReadBool(Name,'Max',False) then
@@ -568,6 +569,7 @@ begin
     else begin
       Height := ini.ReadInteger(Name,'Height',Height);
       Width  := ini.ReadInteger(Name,'Width',Width);
+      KeepFittedSize(Self);
       Top    := ini.ReadInteger(Name,'Top',20);
       Left   := ini.ReadInteger(Name,'Left',20);
     end;

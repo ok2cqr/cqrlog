@@ -31,7 +31,7 @@ var
 implementation
 {$R *.lfm}
 
-uses dUtils;
+uses uFormFit, dUtils;
 
 { TfrmFindCommentToCall }
 
@@ -47,7 +47,8 @@ end;
 
 procedure TfrmFindCommentToCall.FormShow(Sender : TObject);
 begin
-  dmUtils.LoadFontSettings(frmFindCommentToCall)
+  dmUtils.LoadFontSettings(frmFindCommentToCall);
+  FitFormToFont(Self)
 end;
 
 end.

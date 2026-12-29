@@ -33,6 +33,8 @@ type
     lblPort: TLabel;
     lblUserName: TLabel;
     procedure btnOKClick(Sender: TObject);
+  protected
+    procedure DoShow; override;
   public
     Source : TRbnSource;
     //True with Source filled in when the user pressed OK
@@ -42,6 +44,8 @@ type
 implementation
 
 {$R *.lfm}
+
+uses uFormFit;
 
 function TfrmRbnSourceEdit.Edit : Boolean;
 begin
@@ -71,6 +75,12 @@ begin
   Source.Port        := Port;
   Source.UserName    := Trim(UpperCase(edtUserName.Text));
   ModalResult := mrOK
+end;
+
+procedure TfrmRbnSourceEdit.DoShow;
+begin
+  FitFormToFont(Self);
+  inherited DoShow
 end;
 
 end.

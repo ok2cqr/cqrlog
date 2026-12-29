@@ -14,12 +14,12 @@ object frmBigSquareStat: TfrmBigSquareStat
     AnchorSideTop.Control = Owner
     AnchorSideRight.Control = Owner
     Left = 0
-    Height = 80
+    Height = 84
     Top = 0
     Width = 655
     Align = alTop
     BevelOuter = bvNone
-    ClientHeight = 80
+    ClientHeight = 84
     ClientWidth = 655
     TabOrder = 0
     object cmbBands: TComboBox
@@ -56,14 +56,14 @@ object frmBigSquareStat: TfrmBigSquareStat
       AnchorSideTop.Control = cmbBands
       AnchorSideRight.Control = btnRefresh
       Left = 231
-      Height = 42
+      Height = 48
       Top = 9
       Width = 244
       Anchors = [akTop, akLeft, akRight]
       BorderSpacing.Left = 12
       BorderSpacing.Right = 12
       Caption = ' Confirmed '
-      ClientHeight = 24
+      ClientHeight = 30
       ClientWidth = 242
       TabOrder = 1
       object chkQSL: TCheckBox

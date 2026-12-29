@@ -1,23 +1,23 @@
 object frmBandMapWatch: TfrmBandMapWatch
   Left = 586
-  Height = 335
+  Height = 358
   Top = 332
   Width = 399
   HorzScrollBar.Page = 398
   VertScrollBar.Page = 334
   ActiveControl = edtDXCC
   Caption = 'Band map watch'
-  ClientHeight = 335
+  ClientHeight = 358
   ClientWidth = 399
   Position = poMainFormCenter
   LCLVersion = '1.2.4.0'
   object GroupBox1: TGroupBox
     Left = 16
-    Height = 65
+    Height = 72
     Top = 6
     Width = 361
     Caption = ' DXCC (use ; as delimiter)'
-    ClientHeight = 46
+    ClientHeight = 53
     ClientWidth = 357
     TabOrder = 0
     object edtDXCC: TEdit
@@ -30,11 +30,11 @@ object frmBandMapWatch: TfrmBandMapWatch
   end
   object GroupBox2: TGroupBox
     Left = 16
-    Height = 64
-    Top = 73
+    Height = 72
+    Top = 81
     Width = 361
     Caption = ' WAZ zones (use ; as delimiter)'
-    ClientHeight = 45
+    ClientHeight = 53
     ClientWidth = 357
     TabOrder = 1
     object edtWAZ: TEdit
@@ -47,11 +47,11 @@ object frmBandMapWatch: TfrmBandMapWatch
   end
   object GroupBox3: TGroupBox
     Left = 16
-    Height = 65
-    Top = 141
+    Height = 72
+    Top = 156
     Width = 361
     Caption = ' ITU zones (use ; as delimiter)'
-    ClientHeight = 46
+    ClientHeight = 53
     ClientWidth = 357
     TabOrder = 2
     object edtITU: TEdit
@@ -65,7 +65,7 @@ object frmBandMapWatch: TfrmBandMapWatch
   object GroupBox4: TGroupBox
     Left = 16
     Height = 56
-    Top = 208
+    Top = 231
     Width = 361
     Caption = ' Continets '
     ClientHeight = 37
@@ -131,7 +131,7 @@ object frmBandMapWatch: TfrmBandMapWatch
   object chkIOTA: TCheckBox
     Left = 16
     Height = 24
-    Top = 272
+    Top = 295
     Width = 99
     Caption = 'Watch iota'
     TabOrder = 4
@@ -139,7 +139,7 @@ object frmBandMapWatch: TfrmBandMapWatch
   object btnOK: TButton
     Left = 88
     Height = 25
-    Top = 304
+    Top = 327
     Width = 75
     Caption = 'OK'
     ModalResult = 1
@@ -148,7 +148,7 @@ object frmBandMapWatch: TfrmBandMapWatch
   object btnCancel: TButton
     Left = 218
     Height = 25
-    Top = 304
+    Top = 327
     Width = 75
     Cancel = True
     Caption = 'Cancel'

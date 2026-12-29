@@ -98,7 +98,7 @@ implementation
 {$R *.lfm}
 { TfrmImportProgress }
 
-uses dData, dUtils, fImportTest, dDXCC, uMyini, dLogUpload, dMembership, dSatellite, fAdifImport,
+uses uFormFit, dData, dUtils, fImportTest, dDXCC, uMyini, dLogUpload, dMembership, dSatellite, fAdifImport,
      uInternalConnection, uDbUtils, dSqlImpExp, dSqlRef, dSqlQso, uHttpProxy, uCtyVersion;
 
 type
@@ -270,6 +270,7 @@ procedure TfrmImportProgress.FormShow(Sender: TObject);
 begin
   running := False;
   dmUtils.LoadFontSettings(self);
+  FitFormToFont(Self);
   tmrImport.Enabled := True
 end;
 

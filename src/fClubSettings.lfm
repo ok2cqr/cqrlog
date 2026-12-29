@@ -1,32 +1,32 @@
 object frmClubSettings: TfrmClubSettings
   Left = 338
-  Height = 411
+  Height = 479
   Top = 244
   Width = 821
   HelpType = htKeyword
   HelpKeyword = 'help/h1.html#ah15'
   ActiveControl = edtNewInfo
   Caption = 'Club settings'
-  ClientHeight = 411
+  ClientHeight = 479
   ClientWidth = 821
   OnShow = FormShow
   LCLVersion = '1.8.0.6'
   object GroupBox1: TGroupBox
     Left = 9
-    Height = 392
+    Height = 460
     Top = 8
     Width = 447
     Caption = ' Info '
-    ClientHeight = 373
+    ClientHeight = 441
     ClientWidth = 443
     TabOrder = 0
     object GroupBox2: TGroupBox
       Left = 13
-      Height = 71
+      Height = 83
       Top = 4
       Width = 416
       Caption = ' New '
-      ClientHeight = 52
+      ClientHeight = 64
       ClientWidth = 412
       TabOrder = 0
       object Label7: TLabel
@@ -56,11 +56,11 @@ object frmClubSettings: TfrmClubSettings
     end
     object GroupBox3: TGroupBox
       Left = 13
-      Height = 70
-      Top = 75
+      Height = 83
+      Top = 90
       Width = 416
       Caption = ' New band'
-      ClientHeight = 51
+      ClientHeight = 64
       ClientWidth = 412
       TabOrder = 1
       object Label8: TLabel
@@ -90,11 +90,11 @@ object frmClubSettings: TfrmClubSettings
     end
     object GroupBox4: TGroupBox
       Left = 13
-      Height = 70
-      Top = 146
+      Height = 83
+      Top = 176
       Width = 416
       Caption = ' New mode '
-      ClientHeight = 51
+      ClientHeight = 64
       ClientWidth = 412
       TabOrder = 2
       object Label9: TLabel
@@ -124,11 +124,11 @@ object frmClubSettings: TfrmClubSettings
     end
     object GroupBox5: TGroupBox
       Left = 13
-      Height = 71
-      Top = 219
+      Height = 83
+      Top = 262
       Width = 416
       Caption = ' QSL needed  '
-      ClientHeight = 52
+      ClientHeight = 64
       ClientWidth = 412
       TabOrder = 3
       object Label10: TLabel
@@ -158,11 +158,11 @@ object frmClubSettings: TfrmClubSettings
     end
     object GroupBox6: TGroupBox
       Left = 13
-      Height = 70
-      Top = 294
+      Height = 83
+      Top = 348
       Width = 416
       Caption = ' Already confirmed  '
-      ClientHeight = 51
+      ClientHeight = 64
       ClientWidth = 412
       TabOrder = 4
       object Label11: TLabel
@@ -318,7 +318,7 @@ object frmClubSettings: TfrmClubSettings
   object btnOK: TButton
     Left = 504
     Height = 25
-    Top = 368
+    Top = 430
     Width = 75
     BorderSpacing.InnerBorder = 4
     Caption = 'OK'
@@ -329,7 +329,7 @@ object frmClubSettings: TfrmClubSettings
   object Button2: TButton
     Left = 608
     Height = 25
-    Top = 368
+    Top = 430
     Width = 75
     BorderSpacing.InnerBorder = 4
     Cancel = True
@@ -340,7 +340,7 @@ object frmClubSettings: TfrmClubSettings
   object btnHelp: TButton
     Left = 696
     Height = 25
-    Top = 368
+    Top = 430
     Width = 75
     BorderSpacing.InnerBorder = 4
     Caption = 'Help'

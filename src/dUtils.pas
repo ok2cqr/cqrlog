@@ -226,6 +226,8 @@ type
     procedure RunOnBackground(path: string);
     procedure SaveWindowPos(a: TForm);
     procedure LoadWindowPos(a: TForm);
+    //the same for a window which has to grow with the font
+    procedure LoadWindowPosFitted(a: TForm);
     //same routing (log or local.cfg) under an explicit section, for windows
     //that exist more than once and so cannot use their form name
     procedure SaveWindowPosAs(a: TForm; const Section: string);
@@ -387,7 +389,7 @@ implementation
 { TdmUtils }
 uses dData, dDXCC, fEnterFreq, fTRXControl, uMyini, fNewQSO, uVersion, fContest, dSqlRef, dSqlStat, uHamQTHApi, uQRZApi,
   uCommandLine, LCLIntf, uUrlEncode, uHttpProxy,
-  uCWMacros, uSqlDialect, uCtyVersion, uTarGz, uLogDate, uZipCode{$IFDEF WINDOWS}, uWinComPorts{$ENDIF};
+  uCWMacros, uSqlDialect, uCtyVersion, uTarGz, uLogDate, uZipCode, uFormFit{$IFDEF WINDOWS}, uWinComPorts{$ENDIF};
 
 function TdmUtils.LetterFromMode(mode: string): string;
 begin
@@ -1555,26 +1557,11 @@ begin
   end;
 end;
 
-//how many times wider the widest of the fonts is than the one the windows are
-//designed for; 1 for the default fonts, never less
 function TdmUtils.FontWidthRatio(ACanvas: TCanvas; const AFonts: array of TFont): Double;
-const
-  cSample      = 'ABCabc 0123456789';
-  cSampleWidth = 124; //its width in Noto Sans 10 pt
-var
-  i : Integer;
 begin
-  Result := 1;
-  for i := 0 to High(AFonts) do
-  begin
-    ACanvas.Font.Assign(AFonts[i]);
-    Result := Max(Result, ACanvas.TextWidth(cSample) / cSampleWidth)
-  end;
+  Result := uFormFit.FontWidthRatio(ACanvas, AFonts);
   if dmData.DebugLevel >= 1 then
-    Writeln('Font width ratio: ', Result:0:2);
-  //the default fonts of the platforms differ a bit and need no change
-  if Result < 1.07 then
-    Result := 1
+    Writeln('Font width ratio: ', Result:0:2)
 end;
 
 procedure TdmUtils.LoadFontSettings(aForm: TForm);
@@ -2963,6 +2950,7 @@ begin
   begin
     cqrini.WriteInteger(section, 'Height', a.Height, cqrini.LocalOnly('WindowSize'));
     cqrini.WriteInteger(section, 'Width', a.Width, cqrini.LocalOnly('WindowSize'));
+    cqrini.WriteInteger(section, 'FontPercent', Round(100 * FittedRatio(a)), cqrini.LocalOnly('WindowSize'));
     cqrini.WriteInteger(section, 'Top', a.Top, cqrini.LocalOnly('WindowSize'));
     cqrini.WriteInteger(section, 'Left', a.Left, cqrini.LocalOnly('WindowSize'));
     cqrini.WriteBool(section, 'Max', False, cqrini.LocalOnly('WindowSize'));
@@ -2975,9 +2963,17 @@ begin
   end;
 end;
 
+procedure TdmUtils.LoadWindowPosFitted(a: TForm);
+begin
+  LoadFontSettings(a);
+  FitFormToFont(a);
+  LoadWindowPos(a)
+end;
+
 procedure TdmUtils.LoadWindowPosAs(a: TForm; const Section: string; AKeepOnScreen: Boolean);
 var
   r: TRect;
+  Change: Double;
 begin
   LoadFontSettings(a);
   if cqrini.ReadBool(section, 'Max', False, cqrini.LocalOnly('WindowSize')) then
@@ -2988,6 +2984,16 @@ begin
     begin
       a.Height := cqrini.ReadInteger(section, 'Height', a.Height, cqrini.LocalOnly('WindowSize'));
       a.Width := cqrini.ReadInteger(section, 'Width', a.Width, cqrini.LocalOnly('WindowSize'));
+      //the size was saved with another font
+      if cqrini.ReadInteger(section, 'Width', 0, cqrini.LocalOnly('WindowSize')) > 0 then
+      begin
+        Change := 100 * FittedRatio(a) / cqrini.ReadInteger(section, 'FontPercent', 100, cqrini.LocalOnly('WindowSize'));
+        if Abs(Change - 1) > 0.02 then
+        begin
+          a.Height := Min(Round(a.Height * Change), a.Monitor.WorkareaRect.Height);
+          a.Width := Min(Round(a.Width * Change), a.Monitor.WorkareaRect.Width)
+        end
+      end;
     end;
     a.Top := cqrini.ReadInteger(section, 'Top', 20, cqrini.LocalOnly('WindowSize'));
     a.Left := cqrini.ReadInteger(section, 'Left', 20, cqrini.LocalOnly('WindowSize'));

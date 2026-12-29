@@ -150,7 +150,7 @@ end;
 
 procedure TfrmCopyToSqlite.FormShow(Sender: TObject);
 begin
-  dmUtils.LoadWindowPos(self);
+  dmUtils.LoadWindowPosFitted(self);
   lblInfo.Caption := 'The checked logs are copied into SQLite log files in' + LineEnding +
                      dmData.SqliteLogDir + LineEnding +
                      'The MySQL logs stay as they are.';

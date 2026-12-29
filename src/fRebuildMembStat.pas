@@ -57,7 +57,7 @@ uses dUtils, dData, uMyIni, dLogUpload, dMembership, uSqlDialect;
 
 procedure TfrmRebuildMembStat.FormShow(Sender: TObject);
 begin
-  dmUtils.LoadWindowPos(frmRebuildMembStat);
+  dmUtils.LoadWindowPosFitted(frmRebuildMembStat);
   chkRebClub1.Caption := dmMembership.Club1.LongName;
   chkRebClub2.Caption := dmMembership.Club2.LongName;
   chkRebClub3.Caption := dmMembership.Club3.LongName;

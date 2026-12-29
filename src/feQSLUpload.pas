@@ -158,7 +158,7 @@ end;
 
 procedure TfrmeQSLUpload.FormShow(Sender : TObject);
 begin
-  dmUtils.LoadWindowPos(frmeQSLUpload);
+  dmUtils.LoadWindowPosFitted(frmeQSLUpload);
   edtQTH.Text := cqrini.ReadString('eQSL','QTH','');
   if dmData.IsFilter then
     begin

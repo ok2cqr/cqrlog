@@ -53,7 +53,7 @@ implementation
 {$R *.lfm}
 
 { TfrmGroupEdit }
-uses dUtils, dData, dDXCC, fMain,dSatellite, dSqlQso, db;
+uses uFormFit, dUtils, dData, dDXCC, fMain,dSatellite, dSqlQso, db;
 
 procedure TfrmGroupEdit.cmbFieldChange(Sender: TObject);
 begin
@@ -137,6 +137,7 @@ end;
 procedure TfrmGroupEdit.FormShow(Sender: TObject);
 begin
   dmUtils.LoadFontSettings(self);
+  FitFormToFont(Self);
   pnlGrpEdt.Color:=clDefault;
   lblInfo.Font.Color:=clDefault;
   if Selected then

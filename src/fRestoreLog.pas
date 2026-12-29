@@ -82,7 +82,7 @@ begin
     dlgOpen.InitialDir := dmData.UsrHomeDir
   end
   else begin
-    dmUtils.LoadWindowPos(self);
+    dmUtils.LoadWindowPosFitted(self);
     dlgOpen.InitialDir := dmData.HomeDir
   end;
   ForceDirectories(dmData.HomeDir + 'tmp');

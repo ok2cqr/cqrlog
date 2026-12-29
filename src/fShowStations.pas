@@ -32,6 +32,8 @@ type
     procedure btnSaveClick(Sender: TObject);
   private
     { private declarations }
+  protected
+    procedure DoShow; override;
   public
     { public declarations }
   end; 
@@ -42,12 +44,20 @@ var
 implementation
 {$R *.lfm}
 
+uses uFormFit;
+
 { TfrmShowStations }
 
 procedure TfrmShowStations.btnSaveClick(Sender: TObject);
 begin
   if dlgSave.Execute then
     m.Lines.SaveToFile(dlgSave.FileName);
+end;
+
+procedure TfrmShowStations.DoShow;
+begin
+  FitFormToFont(Self);
+  inherited DoShow
 end;
 
 end.

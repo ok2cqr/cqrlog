@@ -65,7 +65,7 @@ var
 implementation
 {$R *.lfm}
 
-uses dData, uMyIni;
+uses uFormFit, dData, uMyIni;
 
 { TfrmSplitSettings }
 
@@ -112,6 +112,7 @@ end;
 
 procedure TfrmSplitSettings.FormShow(Sender: TObject);
 begin
+  FitFormToFont(Self);
   if cqrini.ReadInteger('Split','1',0) >= 0 then
     edtSplit1.Value := cqrini.ReadInteger('Split','1',0)
   else begin

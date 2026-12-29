@@ -126,7 +126,7 @@ uses dData,dUtils,dDXCC,fWorkedGrids, uMyIni;
 
 procedure TfrmCabrilloExport.FormShow(Sender : TObject);
 begin
-  dmUtils.LoadWindowPos(self);
+  dmUtils.LoadWindowPosFitted(self);
   lblCabError.Visible := False;
   edtCabFileName.Text  := cqrini.ReadString('CabrilloExport','FileName','');
   if edtCabFileName.Text='' then

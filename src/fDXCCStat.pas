@@ -455,7 +455,7 @@ begin
 end;
 procedure TfrmDXCCStat.FormCreate(Sender: TObject);
 begin
-  dmUtils.LoadWindowPos(self)
+  dmUtils.LoadWindowPosFitted(self)
 end;
 
 function TfrmDXCCStat.GetFieldText(fone,cw,digi : String) : String;

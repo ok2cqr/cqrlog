@@ -31,6 +31,8 @@ type
     GroupBox4: TGroupBox;
   private
     { private declarations }
+  protected
+    procedure DoShow; override;
   public
     { public declarations }
   end; 
@@ -41,7 +43,15 @@ var
 implementation
 {$R *.lfm}
 
+uses uFormFit;
+
 { TfrmBandMapWatch }
+
+procedure TfrmBandMapWatch.DoShow;
+begin
+  FitFormToFont(Self);
+  inherited DoShow
+end;
 
 end.
 

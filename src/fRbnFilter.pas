@@ -83,7 +83,7 @@ var
 
 implementation
 
-uses uMyIni, dUtils, dDXCC, fSelectDXCC;
+uses uFormFit, uMyIni, dUtils, dDXCC, fSelectDXCC;
 
 {$R *.lfm}
 
@@ -92,6 +92,7 @@ uses uMyIni, dUtils, dDXCC, fSelectDXCC;
 procedure TfrmRbnFilter.FormShow(Sender: TObject);
 begin
   dmUtils.LoadFontSettings(self);
+  FitFormToFont(Self);
 
   edtSrcCont.Text      := cqrini.ReadString('RBNFilter','SrcCont',C_RBN_CONT);
   edtSrcCall.Text      := cqrini.ReadString('RBNFilter','SrcCall','');

@@ -1196,8 +1196,7 @@ end;
 
 procedure TfrmMonWsjtx.FormShow(Sender: TObject);
 begin
-  dmUtils.LoadWindowPos(frmMonWsjtx);
-  dmUtils.LoadFontSettings(frmMonWsjtx);
+  dmUtils.LoadWindowPosFitted(frmMonWsjtx);
   //overrides font loading
   sgMonitor.Font.Name := cqrini.ReadString('MonWsjtx', 'Font', cDefaultMonoFont);
   sgMonitor.Font.Size := cqrini.ReadInteger('MonWsjtx', 'FontSize', 10);

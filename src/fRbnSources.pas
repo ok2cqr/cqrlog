@@ -48,7 +48,7 @@ implementation
 {$R *.lfm}
 
 uses
-  fRbnSourceEdit;
+  uFormFit, fRbnSourceEdit;
 
 function RbnSourceCaption(const Source : TRbnSource) : String;
 begin
@@ -57,6 +57,7 @@ end;
 
 procedure TfrmRbnSources.FormShow(Sender: TObject);
 begin
+  FitFormToFont(Self);
   Reload(SelectedId)
 end;
 

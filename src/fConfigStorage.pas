@@ -84,7 +84,7 @@ implementation
 
 { TfrmConfigStorage }
 
-uses dUtils, uMyIni;
+uses uFormFit, dUtils, uMyIni;
 
 procedure TfrmConfigStorage.FormShow(Sender: TObject);
 
@@ -100,6 +100,7 @@ var
   Sections : String;
 begin
   dmUtils.LoadFontSettings(self);
+  FitFormToFont(Self);
   Sections := cqrini.ReadString('ConfigStorage','Items','');
   if (Sections='') then exit;
 

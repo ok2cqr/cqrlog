@@ -42,7 +42,7 @@ implementation
 {$R *.lfm}
 
 { TfrmWorking }
-uses dData, fMain, dUtils;
+uses uFormFit, dData, fMain, dUtils;
 
 procedure TfrmWorking.Reload;
 begin
@@ -68,6 +68,7 @@ end;
 procedure TfrmWorking.FormShow(Sender: TObject);
 begin
   dmUtils.LoadFontSettings(self);
+  FitFormToFont(Self);
   tmrWorking.Enabled := True // I have to do this horrible workaround because sometimes window after show
                              // doesn't get focus. Why??
 end;

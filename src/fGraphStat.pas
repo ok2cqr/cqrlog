@@ -32,10 +32,11 @@ var
 implementation
   {$R *.lfm}
 
-uses dData, dSqlStat;
+uses uFormFit, dData, dSqlStat;
 
 procedure TfrmGraphStat.FormShow(Sender: TObject);
 begin
+  FitFormToFont(Self);
 
 end;
 

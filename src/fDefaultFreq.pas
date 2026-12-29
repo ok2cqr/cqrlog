@@ -109,10 +109,11 @@ var
 implementation
 {$R *.lfm}
 
-uses dData, uMyIni;
+uses uFormFit, dData, uMyIni;
 
 procedure TfrmDefaultFreq.FormShow(Sender: TObject);
 begin
+  FitFormToFont(Self);
   edt160btn.Text  := cqrini.ReadString('DefFreq','160btn','160m');
   edt160cw.Text   := cqrini.ReadString('DefFreq','160cw','1830');
   edt160ssb.Text  := cqrini.ReadString('DefFreq','160ssb','1845');

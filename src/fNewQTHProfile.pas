@@ -47,7 +47,7 @@ implementation
 {$R *.lfm}
 
 { TfrmNewQTHProfile }
-uses dUtils, dQTHProfile;
+uses uFormFit, dUtils, dQTHProfile;
 
 procedure TfrmNewQTHProfile.btnSaveClick(Sender: TObject);
 begin
@@ -90,6 +90,7 @@ end;
 
 procedure TfrmNewQTHProfile.FormShow(Sender: TObject);
 begin
+  FitFormToFont(Self);
   if Editing then
     OldProf := edtProfNr.Text;
   edtProfNr.SetFocus

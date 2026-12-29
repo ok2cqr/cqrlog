@@ -40,7 +40,7 @@ implementation
 {$R *.lfm}
 
 { TfrmDXClusterList }
-uses dData, dUtils, fNewDXCluster, dSqlRef;
+uses uFormFit, dData, dUtils, fNewDXCluster, dSqlRef;
 
 procedure TfrmDXClusterList.RefreshData(const id:Integer=0);
 begin
@@ -72,6 +72,7 @@ end;
 procedure TfrmDXClusterList.FormShow(Sender: TObject);
 begin
   dmUtils.LoadFontSettings(frmDXClusterList);
+  FitFormToFont(Self);
   dbgrdDXClusterList.DataSource := dmData.dsrDXCluster;
   RefreshData();
   if OldDesc <> '' then

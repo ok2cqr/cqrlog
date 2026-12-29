@@ -184,7 +184,7 @@ procedure TfrmCWType.FormShow(Sender: TObject);
 var
    n:string;
 begin
-  dmUtils.LoadWindowPos(frmCWType);
+  dmUtils.LoadWindowPosFitted(frmCWType);
   rgMode.ItemIndex := cqrini.ReadInteger('CW','Mode',1);
   fraCWKeys1.UpdateFKeyLabels;
   m.SetFocus;

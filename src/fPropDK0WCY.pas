@@ -269,7 +269,7 @@ const
   C_LOADING = 'Loading...';
 begin
   running := False;
-  dmUtils.LoadWindowPos(frmPropDK0WCY);
+  dmUtils.LoadWindowPosFitted(frmPropDK0WCY);
   dmUtils.LoadFontSettings(frmPropDK0WCY);
   DBoulAidx.Caption := C_LOADING;
   DKielAidx.Caption := C_LOADING;

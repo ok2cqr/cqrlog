@@ -289,12 +289,12 @@ object frmDXCluster: TfrmDXCluster
       end
       object Panel2: TPanel
         Left = 0
-        Height = 30
+        Height = 36
         Top = 0
         Width = 699
         Align = alTop
         BevelOuter = bvNone
-        ClientHeight = 30
+        ClientHeight = 36
         ClientWidth = 699
         TabOrder = 1
         object edtTelAddress: TEdit

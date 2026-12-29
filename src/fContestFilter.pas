@@ -47,7 +47,7 @@ implementation
 {$R *.lfm}
 
 { TfrmContestFilter }
-uses dData, dUtils, fContest, dSqlQso;
+uses uFormFit, dData, dUtils, fContest, dSqlQso;
 
 procedure TfrmContestFilter.btnOKClick(Sender: TObject);
 begin
@@ -83,6 +83,7 @@ procedure TfrmContestFilter.FormShow(Sender: TObject);
 
 begin
   dmUtils.LoadFontSettings(self);
+  FitFormToFont(Self);
    if frmContest.Showing and (frmContest.cmbContestName.Text<>'') then
     cmbContestName.Text:=frmContest.cmbContestName.Text;
 end;

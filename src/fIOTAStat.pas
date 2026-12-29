@@ -100,7 +100,7 @@ begin
   aIOTA[4] := 'NA';
   aIOTA[5] := 'OC';
   aIOTA[6] := 'SA';
-  dmUtils.LoadWindowPos(self)
+  dmUtils.LoadWindowPosFitted(self)
 end;
 
 procedure TfrmIOTAStat.FormCloseQuery(Sender: TObject; var CanClose: boolean);

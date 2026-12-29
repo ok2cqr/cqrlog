@@ -54,11 +54,12 @@ var
 implementation
 
 { TfrmSearch }
-uses dData, fMain, dUtils, uMyIni;
+uses uFormFit, dData, fMain, dUtils, uMyIni;
 
 procedure TfrmSearch.FormShow(Sender: TObject);
 begin
   dmUtils.LoadFontSettings(self);
+  FitFormToFont(Self);
   cmbSearch.Items.Add('QSO Date');
   cmbSearch.Items.Add('Callsign');
   cmbSearch.Items.Add('Name');
@@ -72,7 +73,7 @@ begin
   if dmData.IsFilter and (not dmData.IsSFilter) then
   begin
     mHelp.Visible := False;
-    Height := Height-90;
+    Height := Height-mHelp.Height;
     grbOptions.Enabled := False
   end
 end;

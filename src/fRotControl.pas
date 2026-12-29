@@ -84,11 +84,11 @@ implementation
 
 { TfrmRotControl }
 
-uses dUtils, dData, fGrayline;
+uses uFormFit, dUtils, dData, fGrayline;
 
 procedure TfrmRotControl.FormShow(Sender: TObject);
 begin
-  dmUtils.LoadWindowPos(frmRotControl);
+  dmUtils.LoadWindowPosFitted(frmRotControl);
   rbRotor1.Caption := cqrini.ReadString('ROT1',dmUtils.PlatformKey('Desc'),'Rotor 1');
   rbRotor2.Caption := cqrini.ReadString('ROT2',dmUtils.PlatformKey('Desc'),'Rotor 2');
   btnLeft.Visible:=cqrini.ReadBool('ROT',dmUtils.PlatformKey('DirBtns'),False);
@@ -98,7 +98,7 @@ begin
   mnuMinMax.Checked:=cqrini.ReadBool('ROT',dmUtils.PlatformKey('MinMax'),False);;
   btnStop.Visible:=cqrini.ReadBool('ROT',dmUtils.PlatformKey('Stopbtn'),False);
   mnuStopbtn.Checked:=cqrini.ReadBool('ROT',dmUtils.PlatformKey('Stopbtn'),False);
-  if pnlMinMax.Visible then gbAzimuth.Height:=70;
+  if pnlMinMax.Visible then gbAzimuth.Height:=Round(70*FittedRatio(Self));
   Beamdir:=-1;
 end;
 
@@ -129,7 +129,7 @@ end;
 procedure TfrmRotControl.mnuMinMaxClick(Sender: TObject);
 begin
   mnuMinMax.Checked:= not mnuMinMax.Checked;
-  if mnuMinMax.Checked then gbAzimuth.Height:=70 else gbAzimuth.Height:=50;
+  if mnuMinMax.Checked then gbAzimuth.Height:=Round(70*FittedRatio(Self)) else gbAzimuth.Height:=Round(50*FittedRatio(Self));
   pnlMinMax.Visible:=mnuMinMax.Checked;
   cqrini.WriteBool('ROT',dmUtils.PlatformKey('MinMax'),pnlMinMax.Visible);
 end;

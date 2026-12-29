@@ -21,6 +21,7 @@ object frmBandMapGfx: TfrmBandMapGfx
     Top = 0
     Width = 300
     Align = alTop
+    AutoSize = True
     BevelOuter = bvNone
     ClientHeight = 28
     ClientWidth = 300
@@ -40,11 +41,14 @@ object frmBandMapGfx: TfrmBandMapGfx
       OnClick = btnMenuClick
     end
     object cmbSpan: TComboBox
+      AnchorSideTop.Control = pnlTop
       Left = 3
       Height = 19
       Hint = 'How much of the band is visible. Mouse wheel over the map zooms too'
       Top = 2
       Width = 78
+      BorderSpacing.Top = 2
+      BorderSpacing.Bottom = 2
       Constraints.MinWidth = 78
       ItemHeight = 15
       ParentShowHint = False

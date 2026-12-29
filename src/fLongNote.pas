@@ -33,15 +33,17 @@ implementation
 {$R *.lfm}
 
 { TfrmLongNote }
-uses dData, dUtils, uMyIni;
+uses uFormFit, dData, dUtils, uMyIni;
 
 procedure TfrmLongNote.FormCreate(Sender: TObject);
 begin
+  dmUtils.LoadFontSettings(self);
+  FitFormToFont(Self);
   Height := cqrini.ReadInteger('LongNote','Height',ClientHeight);
   Width  := cqrini.ReadInteger('LongNote','Width',ClientWidth);
+  KeepFittedSize(Self);
   Top    := cqrini.ReadInteger('LongNote','Top',10);
-  Left   := cqrini.ReadInteger('LongNote','Left',10);
-  dmUtils.LoadFontSettings(self)
+  Left   := cqrini.ReadInteger('LongNote','Left',10)
 end;
 
 procedure TfrmLongNote.FormShow(Sender: TObject);

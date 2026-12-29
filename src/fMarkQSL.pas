@@ -46,10 +46,11 @@ var
 implementation
 {$R *.lfm}
 
-uses dUtils, dData, dDXCC, UMyIni, dLogUpload, dSqlQsl, uSqlText;
+uses uFormFit, dUtils, dData, dDXCC, UMyIni, dLogUpload, dSqlQsl, uSqlText;
 
 procedure TfrmMarkQSL.FormShow(Sender: TObject);
 begin
+  FitFormToFont(Self);
   dmUtils.InsertQSL_S(cmbQSLS);
   cmbQSLS.Text := 'SB';
 end;

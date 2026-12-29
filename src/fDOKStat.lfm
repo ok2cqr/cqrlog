@@ -217,8 +217,8 @@ object frmDOKStat: TfrmDOKStat
       Left = 264
       Height = 27
       Top = 5
-      Width = 280
-      Constraints.MinWidth = 280
+      Width = 180
+      Constraints.MinWidth = 180
       ItemHeight = 0
       Style = csDropDownList
       TabOrder = 0
@@ -242,10 +242,10 @@ object frmDOKStat: TfrmDOKStat
       TabOrder = 2
     end
     object btnRefresh: TButton
-      Left = 424
+      Left = 380
       Height = 25
       Top = 44
-      Width = 176
+      Width = 130
       Caption = 'Refresh statistics'
       OnClick = btnRefreshClick
       TabOrder = 3
@@ -254,7 +254,7 @@ object frmDOKStat: TfrmDOKStat
       Left = 140
       Height = 25
       Top = 44
-      Width = 260
+      Width = 230
       ItemHeight = 17
       ItemIndex = 6
       Items.Strings = (
@@ -279,7 +279,7 @@ object frmDOKStat: TfrmDOKStat
       ParentColor = False
     end
     object cbHideEmpty: TCheckBox
-      Left = 552
+      Left = 456
       Height = 23
       Top = 8
       Width = 105
@@ -290,7 +290,7 @@ object frmDOKStat: TfrmDOKStat
     object cbChoosingDokType: TComboBox
       AnchorSideLeft.Control = btnRefresh
       AnchorSideLeft.Side = asrBottom
-      Left = 609
+      Left = 519
       Height = 32
       Top = 44
       Width = 143

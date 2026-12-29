@@ -69,7 +69,7 @@ uses dData,dUtils,dDXCC,fWorkedGrids, uMyIni, dSqlRef, dSqlImpExp;
 procedure TfrmEDIExport.FormShow(Sender : TObject);
 begin
   btnResultFile.Visible:=false;
-  dmUtils.LoadWindowPos(self);
+  dmUtils.LoadWindowPosFitted(self);
   lblError.Visible := False;
   edtFileName.Text  := cqrini.ReadString('EdiExport','FileName','');
   if edtFileName.Text='' then

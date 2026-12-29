@@ -76,7 +76,7 @@ var
 implementation
 {$R *.lfm}
 
-uses dUtils, dData, uMyini, dMembership;
+uses uFormFit, dUtils, dData, uMyini, dMembership;
 { TfrmClubSettings }
 
 procedure TfrmClubSettings.btnOKClick(Sender: TObject);
@@ -119,6 +119,7 @@ begin
   cmbQSLColor.Selected     := cqrini.ReadInteger(Clubstr+'Club', 'QSLColor', C_CLUB_COLOR_QSL);
   cmbAlreadyColor.Selected := cqrini.ReadInteger(Clubstr+'Club', 'AlreadyColor', C_CLUB_COLOR_CFM);
   dmUtils.LoadFontSettings(self);
+  FitFormToFont(Self);
   if cmbClubFields.Text = '' then
     cmbClubFields.ItemIndex := 0;
   if cmbMainFields.Text = '' then

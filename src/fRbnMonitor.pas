@@ -763,7 +763,7 @@ begin
   for i:=0 to sgRbn.ColCount-1 do
     sgRbn.ColWidths[i] := cqrini.ReadInteger('WindowSize','RbnCol'+IntToStr(i),70);
 
-  dmUtils.LoadWindowPos(self);
+  dmUtils.LoadWindowPosFitted(self);
 
   sgRbn.Options   := sgRbn.Options + [goColSizing] - [goRowSelect, goRangeSelect];
   sgRbn.Font.Name := cqrini.ReadString('RBNMonitor','Font',cDefaultMonoFont);
