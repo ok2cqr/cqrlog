@@ -49,15 +49,20 @@ object frmPreferences: TfrmPreferences
       object gbInternet: TGroupBox
         AnchorSideLeft.Control = tabProgram
         AnchorSideTop.Control = tabProgram
+        AnchorSideBottom.Control = edtWebBrowser
+        AnchorSideBottom.Side = asrBottom
         Left = 6
         Height = 129
         Top = 3
         Width = 341
+        Anchors = [akTop, akLeft, akBottom]
+        AutoSize = True
         BorderSpacing.Left = 6
         BorderSpacing.Top = 3
         Caption = ' Internet connection '
         ClientHeight = 102
         ClientWidth = 331
+        Constraints.MinWidth = 341
         TabOrder = 0
         object lblintProxy: TLabel
           AnchorSideLeft.Control = gbInternet
@@ -94,15 +99,15 @@ object frmPreferences: TfrmPreferences
           ParentColor = False
         end
         object lblIntPasswd: TLabel
+          AnchorSideLeft.Control = edtUser
+          AnchorSideLeft.Side = asrBottom
           AnchorSideTop.Control = edtPasswd
           AnchorSideTop.Side = asrCenter
-          AnchorSideRight.Control = edtPasswd
           Left = 169
           Height = 16
           Top = 47
           Width = 62
-          Anchors = [akTop, akRight]
-          BorderSpacing.Right = 6
+          BorderSpacing.Left = 18
           Caption = 'Password:'
           ParentColor = False
         end
@@ -119,14 +124,12 @@ object frmPreferences: TfrmPreferences
           TabOrder = 0
         end
         object edtPort: TEdit
+          AnchorSideLeft.Control = edtPasswd
           AnchorSideTop.Control = edtProxy
-          AnchorSideRight.Control = gbInternet
-          AnchorSideRight.Side = asrBottom
           Left = 237
           Height = 21
           Top = 15
           Width = 88
-          Anchors = [akTop, akRight]
           BorderSpacing.Right = 6
           TabOrder = 1
         end
@@ -139,30 +142,35 @@ object frmPreferences: TfrmPreferences
           Top = 45
           Width = 100
           BorderSpacing.Top = 9
+          BorderSpacing.Bottom = 6
           TabOrder = 2
         end
         object edtPasswd: TEdit
+          AnchorSideLeft.Control = lblIntPasswd
+          AnchorSideLeft.Side = asrBottom
           AnchorSideTop.Control = edtPort
           AnchorSideTop.Side = asrBottom
-          AnchorSideRight.Control = edtPort
-          AnchorSideRight.Side = asrBottom
           Left = 237
           Height = 21
           Top = 45
           Width = 88
-          Anchors = [akTop, akRight]
+          BorderSpacing.Left = 6
           BorderSpacing.Top = 9
+          BorderSpacing.Right = 6
+          BorderSpacing.Bottom = 6
           TabOrder = 3
         end
       end
       object rgStatistics: TRadioGroup
         AnchorSideLeft.Control = gbInternet
         AnchorSideLeft.Side = asrBottom
-        AnchorSideTop.Control = gbInternet
+        AnchorSideTop.Control = tabProgram
         Left = 350
         Height = 72
         Top = 3
         Width = 136
+        AutoSize = True
+        BorderSpacing.Top = 3
         AutoFill = True
         BorderSpacing.Left = 3
         Caption = ' Show statistics in '
@@ -176,6 +184,8 @@ object frmPreferences: TfrmPreferences
         ChildSizing.ControlsPerLine = 1
         ClientHeight = 45
         ClientWidth = 126
+        Constraints.MinWidth = 136
+        Constraints.MinHeight = 72
         Items.Strings = (
           'MHz'
           'meters'
@@ -203,7 +213,7 @@ object frmPreferences: TfrmPreferences
         Height = 18
         Top = 135
         Width = 371
-        BorderSpacing.Top = 3
+        BorderSpacing.Top = 6
         Caption = 'Check for newer version of dxcc tables after program startup'
         TabOrder = 3
       end
@@ -248,10 +258,12 @@ object frmPreferences: TfrmPreferences
         Height = 230
         Top = 316
         Width = 666
+        AutoSize = True
         BorderSpacing.Top = 9
         Caption = ' Offsets and colors'
         ClientHeight = 203
         ClientWidth = 656
+        Constraints.MinWidth = 666
         TabOrder = 7
         object lblUtc: TLabel
           AnchorSideLeft.Control = edtOffset
@@ -289,14 +301,15 @@ object frmPreferences: TfrmPreferences
           ParentColor = False
         end
         object edtOffset: TEdit
-          AnchorSideLeft.Control = gbOffsets
+          AnchorSideLeft.Control = chkSysUTC
+          AnchorSideLeft.Side = asrBottom
           AnchorSideTop.Control = chkSysUTC
           AnchorSideTop.Side = asrCenter
           Left = 153
           Height = 21
           Top = 45
           Width = 60
-          BorderSpacing.Left = 153
+          BorderSpacing.Left = 40
           TabOrder = 0
           Text = '0'
         end
@@ -348,6 +361,7 @@ object frmPreferences: TfrmPreferences
           Top = 125
           Width = 208
           BorderSpacing.Top = 3
+          BorderSpacing.Bottom = 6
           Caption = 'Correction of the grayline shadow '#10'in hours, normally 0'
           ParentColor = False
         end
@@ -424,6 +438,8 @@ object frmPreferences: TfrmPreferences
           Top = 125
           Width = 274
           BorderSpacing.Top = 3
+          BorderSpacing.Right = 6
+          BorderSpacing.Bottom = 6
           Caption = 'Great circle plotting steps in decimal degrees'#10'Step divisor is used in  N and S polar areas'#10'where distance/degree is smaller'
           ParentColor = False
         end
@@ -439,13 +455,14 @@ object frmPreferences: TfrmPreferences
           ParentColor = False
         end
         object edtGCLineWidth: TEdit
-          AnchorSideLeft.Control = gbOffsets
+          AnchorSideLeft.Control = lblGraylineHint
+          AnchorSideLeft.Side = asrBottom
           AnchorSideTop.Control = edtGrayLineOffset
           Left = 342
           Height = 21
           Top = 101
           Width = 55
-          BorderSpacing.Left = 342
+          BorderSpacing.Left = 128
           MaxLength = 2
           NumbersOnly = True
           TabOrder = 6
@@ -531,7 +548,7 @@ object frmPreferences: TfrmPreferences
           ParentColor = False
         end
         object edtGCBeamLength: TEdit
-          AnchorSideLeft.Control = lblGCBeamWidth
+          AnchorSideLeft.Control = edtGCBeamWidth
           AnchorSideLeft.Side = asrBottom
           AnchorSideTop.Control = edtGrayLineOffset
           AnchorSideTop.Side = asrCenter
@@ -541,6 +558,7 @@ object frmPreferences: TfrmPreferences
           Top = 101
           Width = 55
           BorderSpacing.Left = 9
+          BorderSpacing.Right = 6
           MaxLength = 4
           NumbersOnly = True
           TabOrder = 8
@@ -566,6 +584,7 @@ object frmPreferences: TfrmPreferences
           Top = 45
           Width = 90
           BorderSpacing.Left = 12
+          Constraints.MinWidth = 90
           BorderWidth = 1
           ButtonColorAutoSize = False
           ButtonColorSize = 20
@@ -582,6 +601,7 @@ object frmPreferences: TfrmPreferences
           Top = 45
           Width = 90
           BorderSpacing.Left = 12
+          Constraints.MinWidth = 90
           BorderWidth = 1
           ButtonColorAutoSize = False
           ButtonColorSize = 20
@@ -598,6 +618,8 @@ object frmPreferences: TfrmPreferences
           Top = 45
           Width = 90
           BorderSpacing.Left = 12
+          BorderSpacing.Right = 6
+          Constraints.MinWidth = 90
           BorderWidth = 1
           ButtonColorAutoSize = False
           ButtonColorSize = 20
@@ -696,11 +718,13 @@ object frmPreferences: TfrmPreferences
         AnchorSideLeft.Control = lblDiffColor
         AnchorSideLeft.Side = asrBottom
         AnchorSideTop.Control = edtQSOColorDate
+        AnchorSideTop.Side = asrCenter
         Left = 391
         Height = 34
         Top = 286
         Width = 90
         BorderSpacing.Left = 12
+        Constraints.MinWidth = 90
         BorderWidth = 1
         ButtonColorAutoSize = False
         ButtonColorSize = 20
@@ -907,11 +931,13 @@ object frmPreferences: TfrmPreferences
         Height = 170
         Top = 3
         Width = 636
+        AutoSize = True
         BorderSpacing.Left = 20
         BorderSpacing.Top = 3
         Caption = ' Default values '
         ClientHeight = 143
         ClientWidth = 626
+        Constraints.MinWidth = 636
         TabOrder = 0
         object Label5: TLabel
           AnchorSideLeft.Control = edtRST_S
@@ -967,24 +993,24 @@ object frmPreferences: TfrmPreferences
         end
         object Label11: TLabel
           AnchorSideLeft.Control = edtComments
-          AnchorSideBottom.Control = edtComments
+          AnchorSideTop.Control = Label13
           Left = 5
           Height = 16
           Top = 101
           Width = 111
-          Anchors = [akLeft, akBottom]
           Caption = 'Comment for QSO'
           ParentColor = False
         end
         object edtRST_S: TEdit
           AnchorSideLeft.Control = GroupBox1
-          AnchorSideTop.Control = GroupBox1
+          AnchorSideTop.Control = Label5
+          AnchorSideTop.Side = asrBottom
           Left = 5
           Height = 21
           Top = 30
           Width = 64
           BorderSpacing.Left = 5
-          BorderSpacing.Top = 30
+          BorderSpacing.Top = 4
           TabOrder = 0
         end
         object edtRST_R: TEdit
@@ -1010,29 +1036,29 @@ object frmPreferences: TfrmPreferences
           TabOrder = 2
         end
         object cmbMode: TComboBox
-          AnchorSideLeft.Control = cmbFreq
+          AnchorSideLeft.Control = btnChangeDefFreq
           AnchorSideLeft.Side = asrBottom
           AnchorSideTop.Control = cmbFreq
           Left = 433
           Height = 20
           Top = 30
           Width = 100
-          BorderSpacing.Left = 70
+          BorderSpacing.Left = 11
           Constraints.MinWidth = 100
           ItemHeight = 18
           TabOrder = 3
         end
         object edtComments: TEdit
           AnchorSideLeft.Control = GroupBox1
-          AnchorSideBottom.Control = GroupBox1
-          AnchorSideBottom.Side = asrBottom
+          AnchorSideTop.Control = Label11
+          AnchorSideTop.Side = asrBottom
           Left = 5
           Height = 21
           Top = 117
           Width = 216
-          Anchors = [akLeft, akBottom]
           BorderSpacing.Left = 5
-          BorderSpacing.Bottom = 5
+          BorderSpacing.Top = 2
+          BorderSpacing.Bottom = 6
           TabOrder = 4
         end
         object cmbFreq: TComboBox
@@ -1056,8 +1082,10 @@ object frmPreferences: TfrmPreferences
           Height = 25
           Top = 55
           Width = 159
+          AutoSize = True
           BorderSpacing.Top = 5
           Caption = 'Change default values'
+          Constraints.MinWidth = 159
           TabOrder = 6
           OnClick = btnChangeDefFreqClick
         end
@@ -1069,32 +1097,37 @@ object frmPreferences: TfrmPreferences
           Height = 25
           Top = 55
           Width = 159
+          AutoSize = True
           BorderSpacing.Top = 5
+          BorderSpacing.Right = 6
           Caption = 'Change default values'
+          Constraints.MinWidth = 159
           TabOrder = 7
           OnClick = btnChangeDefModeClick
         end
         object edtOperator: TEdit
           AnchorSideLeft.Control = cmbFreq
-          AnchorSideBottom.Control = GroupBox1
-          AnchorSideBottom.Side = asrBottom
+          AnchorSideTop.Control = Label13
+          AnchorSideTop.Side = asrBottom
           Left = 263
           Height = 21
           Top = 117
           Width = 216
-          Anchors = [akLeft, akBottom]
-          BorderSpacing.Bottom = 5
+          BorderSpacing.Top = 2
+          BorderSpacing.Bottom = 6
           TabOrder = 8
           OnExit = edtOperatorExit
         end
         object Label13: TLabel
           AnchorSideLeft.Control = edtOperator
-          AnchorSideBottom.Control = edtComments
+          AnchorSideTop.Control = btnChangeDefFreq
+          AnchorSideTop.Side = asrBottom
           Left = 263
           Height = 16
           Top = 101
           Width = 255
-          Anchors = [akLeft, akBottom]
+          BorderSpacing.Top = 8
+          BorderSpacing.Right = 6
           Caption = 'Operator (if different than station callsign)'
           ParentColor = False
         end
@@ -5440,188 +5473,306 @@ object frmPreferences: TfrmPreferences
       ClientHeight = 687
       ClientWidth = 864
       object GroupBox7: TGroupBox
+        AnchorSideLeft.Control = tabFont
+        AnchorSideTop.Control = tabFont
         Left = 14
         Height = 352
         Top = 3
         Width = 496
+        AutoSize = True
+        BorderSpacing.Left = 14
+        BorderSpacing.Top = 3
         Caption = ' Font settings '
         ClientHeight = 325
         ClientWidth = 486
+        Constraints.MinWidth = 496
         TabOrder = 0
         object lblButtons: TLabel
+          AnchorSideLeft.Control = GroupBox7
+          AnchorSideTop.Control = btnSelbFont
+          AnchorSideTop.Side = asrCenter
           Left = 12
           Height = 16
           Top = 39
           Width = 269
+          BorderSpacing.Left = 12
           Caption = 'Buttons, labels, radiobuttons, checkboxes ...'
           ParentColor = False
         end
         object lblbFont: TLabel
+          AnchorSideLeft.Control = GroupBox7
+          AnchorSideTop.Control = btnSelbFont
+          AnchorSideTop.Side = asrBottom
           Left = 12
           Height = 16
           Top = 71
           Width = 49
+          BorderSpacing.Left = 12
+          BorderSpacing.Top = 7
           Caption = 'lblbFont'
           ParentColor = False
         end
         object Bevel2: TBevel
+          AnchorSideLeft.Control = GroupBox7
+          AnchorSideTop.Control = lblbFont
+          AnchorSideTop.Side = asrBottom
+          AnchorSideRight.Control = btnSelbFont
+          AnchorSideRight.Side = asrBottom
           Left = 12
           Height = 3
           Top = 103
           Width = 466
+          Anchors = [akTop, akLeft, akRight]
+          BorderSpacing.Left = 12
+          BorderSpacing.Top = 12
         end
         object lblEdits: TLabel
+          AnchorSideLeft.Control = GroupBox7
+          AnchorSideTop.Control = btnSeleFont
+          AnchorSideTop.Side = asrCenter
           Left = 12
           Height = 16
           Top = 119
           Width = 210
+          BorderSpacing.Left = 12
           Caption = 'Edits, comboboxes, memoboxes ...'
           ParentColor = False
         end
         object lbleFont: TLabel
+          AnchorSideLeft.Control = GroupBox7
+          AnchorSideTop.Control = btnSeleFont
+          AnchorSideTop.Side = asrBottom
           Left = 12
           Height = 16
           Top = 151
           Width = 49
+          BorderSpacing.Left = 12
+          BorderSpacing.Top = 7
           Caption = 'lbleFont'
           ParentColor = False
         end
         object Bevel3: TBevel
+          AnchorSideLeft.Control = GroupBox7
+          AnchorSideTop.Control = lbleFont
+          AnchorSideTop.Side = asrBottom
+          AnchorSideRight.Control = btnSelbFont
+          AnchorSideRight.Side = asrBottom
           Left = 12
           Height = 3
           Top = 183
           Width = 466
+          Anchors = [akTop, akLeft, akRight]
+          BorderSpacing.Left = 12
+          BorderSpacing.Top = 12
         end
         object lblStatistics: TLabel
+          AnchorSideLeft.Control = GroupBox7
+          AnchorSideTop.Control = btnSelsFont
+          AnchorSideTop.Side = asrCenter
           Left = 12
           Height = 16
           Top = 199
           Width = 56
+          BorderSpacing.Left = 12
           Caption = 'Statistics'
           ParentColor = False
         end
         object lblgFont: TLabel
+          AnchorSideLeft.Control = GroupBox7
+          AnchorSideTop.Control = btnSelsFont
+          AnchorSideTop.Side = asrBottom
           Left = 12
           Height = 16
           Top = 231
           Width = 49
+          BorderSpacing.Left = 12
+          BorderSpacing.Top = 7
           Caption = 'lblgFont'
           ParentColor = False
         end
         object Bevel4: TBevel
+          AnchorSideLeft.Control = GroupBox7
+          AnchorSideTop.Control = lblgFont
+          AnchorSideTop.Side = asrBottom
+          AnchorSideRight.Control = btnSelbFont
+          AnchorSideRight.Side = asrBottom
           Left = 12
           Height = 3
           Top = 263
           Width = 466
+          Anchors = [akTop, akLeft, akRight]
+          BorderSpacing.Left = 12
+          BorderSpacing.Top = 12
         end
         object lblQSOList: TLabel
+          AnchorSideLeft.Control = GroupBox7
+          AnchorSideTop.Control = btnSelqFont
+          AnchorSideTop.Side = asrCenter
           Left = 12
           Height = 16
           Top = 279
           Width = 56
+          BorderSpacing.Left = 12
           Caption = 'QSO lists'
           ParentColor = False
         end
         object lblqFont: TLabel
+          AnchorSideLeft.Control = GroupBox7
+          AnchorSideTop.Control = btnSelqFont
+          AnchorSideTop.Side = asrBottom
           Left = 12
           Height = 16
           Top = 311
           Width = 49
+          BorderSpacing.Left = 12
+          BorderSpacing.Top = 7
+          BorderSpacing.Bottom = 8
           Caption = 'lblqFont'
           ParentColor = False
         end
         object btnSelbFont: TButton
+          AnchorSideLeft.Control = lblButtons
+          AnchorSideLeft.Side = asrBottom
+          AnchorSideTop.Control = chkUseDefaultSEttings
+          AnchorSideTop.Side = asrBottom
           Left = 382
           Height = 25
           Top = 39
           Width = 96
-          BorderSpacing.InnerBorder = 4
+          AutoSize = True
+          BorderSpacing.Left = 100
+          BorderSpacing.Top = 14
+          BorderSpacing.Right = 18
+          Constraints.MinWidth = 96
           Caption = 'Select font'
           TabOrder = 0
           OnClick = btnSelbFontClick
         end
         object btnSeleFont: TButton
+          AnchorSideLeft.Control = btnSelbFont
+          AnchorSideTop.Control = Bevel2
+          AnchorSideTop.Side = asrBottom
           Left = 382
           Height = 25
           Top = 119
           Width = 96
-          BorderSpacing.InnerBorder = 4
+          AutoSize = True
+          BorderSpacing.Top = 12
+          BorderSpacing.Right = 18
+          Constraints.MinWidth = 96
           Caption = 'Select font'
           TabOrder = 1
           OnClick = btnSeleFontClick
         end
         object btnSelsFont: TButton
+          AnchorSideLeft.Control = btnSelbFont
+          AnchorSideTop.Control = Bevel3
+          AnchorSideTop.Side = asrBottom
           Left = 382
           Height = 25
           Top = 199
           Width = 96
-          BorderSpacing.InnerBorder = 4
+          AutoSize = True
+          BorderSpacing.Top = 12
+          BorderSpacing.Right = 18
+          Constraints.MinWidth = 96
           Caption = 'Select font'
           TabOrder = 2
           OnClick = btnSelsFontClick
         end
         object btnSelqFont: TButton
+          AnchorSideLeft.Control = btnSelbFont
+          AnchorSideTop.Control = Bevel4
+          AnchorSideTop.Side = asrBottom
           Left = 382
           Height = 25
           Top = 279
           Width = 96
-          BorderSpacing.InnerBorder = 4
+          AutoSize = True
+          BorderSpacing.Top = 12
+          BorderSpacing.Right = 18
+          Constraints.MinWidth = 96
           Caption = 'Select font'
           TabOrder = 3
           OnClick = btnSelqFontClick
         end
         object chkUseDefaultSEttings: TCheckBox
+          AnchorSideLeft.Control = GroupBox7
+          AnchorSideTop.Control = GroupBox7
           Left = 12
           Height = 18
           Top = 7
           Width = 140
+          BorderSpacing.Left = 12
+          BorderSpacing.Top = 7
           Caption = 'Use default settings'
           TabOrder = 4
         end
       end
       object GroupBox48: TGroupBox
+        AnchorSideLeft.Control = GroupBox7
+        AnchorSideTop.Control = GroupBox7
+        AnchorSideTop.Side = asrBottom
         Left = 14
         Height = 88
         Top = 363
         Width = 497
+        AutoSize = True
+        BorderSpacing.Top = 8
         Caption = 'Gridlist settings'
         ClientHeight = 61
         ClientWidth = 487
+        Constraints.MinWidth = 497
         TabOrder = 1
         object chkgridgreenbar: TCheckBox
+          AnchorSideLeft.Control = GroupBox48
+          AnchorSideTop.Control = GroupBox48
           Left = 12
           Height = 18
           Hint = 'Set every second line of grid lists to other color'
           Top = 7
           Width = 124
+          BorderSpacing.Left = 12
+          BorderSpacing.Top = 7
           Caption = '''green bar'' paper'
           ParentShowHint = False
           ShowHint = True
           TabOrder = 0
         end
         object chkgridsmallrows: TCheckBox
+          AnchorSideLeft.Control = chkgridgreenbar
+          AnchorSideTop.Control = chkgridgreenbar
+          AnchorSideTop.Side = asrBottom
           Left = 12
           Height = 18
           Hint = 'Set the row height to 8 pixel + font size'#10'(Not with default settings checked!)'
           Top = 31
           Width = 87
+          BorderSpacing.Top = 6
+          BorderSpacing.Bottom = 6
           Caption = 'Small rows'
           ParentShowHint = False
           ShowHint = True
           TabOrder = 1
         end
         object chkgridboldtitle: TCheckBox
+          AnchorSideLeft.Control = chkgridgreenbar
+          AnchorSideLeft.Side = asrBottom
+          AnchorSideTop.Control = chkgridgreenbar
           Left = 169
           Height = 18
           Hint = 'Set title line of gridlists to bold'
           Top = 7
           Width = 100
+          BorderSpacing.Left = 33
           Caption = 'Bold title line'
           ParentShowHint = False
           ShowHint = True
           TabOrder = 2
         end
         object chkgridshowhint: TCheckBox
+          AnchorSideLeft.Control = chkgridboldtitle
+          AnchorSideTop.Control = chkgridsmallrows
           Left = 169
           Height = 18
           Hint = 'Show hints in gridlists or cells'
@@ -5634,11 +5785,16 @@ object frmPreferences: TfrmPreferences
           Visible = False
         end
         object chkgriddotsinsteadspaces: TCheckBox
+          AnchorSideLeft.Control = chkgridboldtitle
+          AnchorSideLeft.Side = asrBottom
+          AnchorSideTop.Control = chkgridgreenbar
           Left = 297
           Height = 18
           Hint = 'Set dots instead spaces in DXCC stat grid'
           Top = 7
           Width = 162
+          BorderSpacing.Left = 28
+          BorderSpacing.Right = 6
           Caption = 'Set dots instead spaces'
           ParentShowHint = False
           ShowHint = True
@@ -7982,11 +8138,13 @@ object frmPreferences: TfrmPreferences
         Height = 141
         Top = 95
         Width = 497
+        AutoSize = True
         BorderSpacing.Left = 18
         BorderSpacing.Top = 12
         Caption = ' WinKeyer'
         ClientHeight = 114
         ClientWidth = 487
+        Constraints.MinWidth = 497
         TabOrder = 3
         object lblWinPort: TLabel
           AnchorSideLeft.Control = gbWinkeyer
@@ -8071,6 +8229,7 @@ object frmPreferences: TfrmPreferences
           Height = 20
           Top = 61
           Width = 50
+          BorderSpacing.Bottom = 6
           MaxValue = 99
           MinValue = 5
           TabOrder = 2
@@ -8103,6 +8262,7 @@ object frmPreferences: TfrmPreferences
           Top = 64
           Width = 50
           BorderSpacing.Top = 3
+          BorderSpacing.Bottom = 6
           MaxValue = 99
           MinValue = 5
           TabOrder = 3
@@ -8117,6 +8277,7 @@ object frmPreferences: TfrmPreferences
           Top = 64
           Width = 50
           BorderSpacing.Left = 6
+          BorderSpacing.Bottom = 6
           MaxValue = 99
           MinValue = 5
           TabOrder = 4
@@ -8132,10 +8293,12 @@ object frmPreferences: TfrmPreferences
         Height = 138
         Top = 242
         Width = 497
+        AutoSize = True
         BorderSpacing.Top = 6
         Caption = ' cwdaemon '
         ClientHeight = 111
         ClientWidth = 487
+        Constraints.MinWidth = 497
         TabOrder = 4
         object lblCWAddr: TLabel
           AnchorSideLeft.Control = gbCwkeyer
@@ -8216,6 +8379,7 @@ object frmPreferences: TfrmPreferences
           Height = 20
           Top = 62
           Width = 50
+          BorderSpacing.Bottom = 6
           MaxValue = 99
           MinValue = 5
           TabOrder = 2
@@ -8227,13 +8391,16 @@ object frmPreferences: TfrmPreferences
         AnchorSideLeft.Control = cmbIfaceType
         AnchorSideLeft.Side = asrBottom
         AnchorSideTop.Control = cmbCWRadio
+        AnchorSideTop.Side = asrCenter
         AnchorSideRight.Side = asrBottom
         Left = 273
         Height = 29
         Top = 25
         Width = 120
+        AutoSize = True
         BorderSpacing.Left = 18
         Caption = 'CW Messages'
+        Constraints.MinWidth = 120
         TabOrder = 7
         OnClick = btnKeyMacrosClick
       end
@@ -8245,10 +8412,12 @@ object frmPreferences: TfrmPreferences
         Height = 144
         Top = 386
         Width = 497
+        AutoSize = True
         BorderSpacing.Top = 6
         Caption = 'K3NG Key'
         ClientHeight = 117
         ClientWidth = 487
+        Constraints.MinWidth = 497
         TabOrder = 5
         object lblK3NGPort: TLabel
           AnchorSideLeft.Control = gbK3NGkey
@@ -8277,6 +8446,8 @@ object frmPreferences: TfrmPreferences
         object lblK3NGWPM: TLabel
           AnchorSideLeft.Control = edtK3NGSpeed
           AnchorSideLeft.Side = asrBottom
+          AnchorSideTop.Control = edtK3NGSpeed
+          AnchorSideTop.Side = asrCenter
           Left = 62
           Height = 16
           Top = 31
@@ -8306,6 +8477,7 @@ object frmPreferences: TfrmPreferences
           Height = 20
           Top = 61
           Width = 50
+          BorderSpacing.Bottom = 6
           MaxValue = 99
           MinValue = 5
           TabOrder = 2
@@ -8344,10 +8516,12 @@ object frmPreferences: TfrmPreferences
         Height = 100
         Top = 536
         Width = 497
+        AutoSize = True
         BorderSpacing.Top = 6
         Caption = 'HamLib'
         ClientHeight = 73
         ClientWidth = 487
+        Constraints.MinWidth = 497
         TabOrder = 6
         object lblHamLibSpeed: TLabel
           AnchorSideLeft.Control = gbHamlib
@@ -8369,6 +8543,7 @@ object frmPreferences: TfrmPreferences
           Height = 20
           Top = 22
           Width = 50
+          BorderSpacing.Bottom = 6
           MaxValue = 99
           MinValue = 5
           TabOrder = 0
@@ -8389,17 +8564,16 @@ object frmPreferences: TfrmPreferences
           ParentColor = False
         end
         object lblHamlib: TLabel
+          AnchorSideLeft.Control = chkUseHLBuffer
           AnchorSideLeft.Side = asrBottom
           AnchorSideTop.Control = lblHamLibSpeed
-          AnchorSideRight.Control = gbHamlib
-          AnchorSideRight.Side = asrBottom
           Left = 382
           Height = 64
           Top = 6
           Width = 93
-          Anchors = [akTop, akRight]
-          BorderSpacing.Left = 81
+          BorderSpacing.Left = 70
           BorderSpacing.Right = 12
+          BorderSpacing.Bottom = 6
           Caption = 'Hamlib keyer'#10'uses selected'#10'radio''s address'#10'and port'
           ParentColor = False
         end
@@ -8429,7 +8603,7 @@ object frmPreferences: TfrmPreferences
         Top = 65
         Width = 469
         BorderSpacing.Left = 18
-        BorderSpacing.Top = 21
+        BorderSpacing.Top = 25
         Caption = 'Do not reset keyer when switching radios (Same keyer for all, and not HamLib)'
         TabOrder = 2
         OnChange = cbNoKeyerResetChange
