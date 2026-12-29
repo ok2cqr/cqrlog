@@ -966,6 +966,8 @@ object frmContest: TfrmContest
       TabStop = False
     end
     object lblCqFreq: TLabel
+      AnchorSideLeft.Control = btnCQstart
+      AnchorSideLeft.Side = asrBottom
       AnchorSideTop.Control = btnCQstart
       AnchorSideTop.Side = asrCenter
       Left = 297

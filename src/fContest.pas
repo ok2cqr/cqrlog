@@ -155,6 +155,8 @@ type
       QsoRate60       : integer;
       FLastQsoTick    : QWord;   //0 - no QSO saved from this window yet
       tmrQsoSince     : TTimer;  //the seconds only, no query
+      FFontRatio      : Double;  //what the widths are scaled by now
+    procedure FitToFont;
     procedure tmrQsoSinceTimer(Sender: TObject);
     procedure SetActualReportForModeFromRadio;
     procedure InitInput;
@@ -208,7 +210,7 @@ implementation
 
 {$R *.lfm}
 
-uses dData, dUtils, dDXCC, fNewQSO, fMain, fWorkedGrids, fTRXControl, fCWKeys, fCWType, uMyIni, dSqlQso;
+uses Math, dData, dUtils, dDXCC, fNewQSO, fMain, fWorkedGrids, fTRXControl, fCWKeys, fCWType, uMyIni, dSqlQso;
 
 procedure TfrmContest.FormKeyDown(Sender: TObject; var Key: word; Shift: TShiftState);
 var
@@ -794,6 +796,7 @@ end;
 procedure TfrmContest.FormCreate(Sender: TObject);
 begin
   frmContest.KeyPreview := True;
+  FFontRatio := 1;
   dmUtils.InsertContests(cmbContestName);
   tmrQsoSince:=TTimer.Create(self);
   tmrQsoSince.Interval:=1000;
@@ -854,6 +857,58 @@ begin
   frmContest.Hide;
 end;
 
+//the controls are anchored one after another, but have a fixed width; the
+//window is only hidden, not freed, so this runs more than once
+procedure TfrmContest.FitToFont;
+const
+  cDesignWidth  = 685;
+  cDesignHeight = 367;
+var
+  Ratio  : Double;
+  Change : Double;
+
+  procedure Fit(AParent: TWinControl);
+  var
+    i : Integer;
+    c : TControl;
+  begin
+    for i := 0 to AParent.ControlCount - 1 do
+    begin
+      c := AParent.Controls[i];
+      if (c is TCustomMemo) or (c is TSpeedButton) then
+        Continue;
+      if (c is TCustomEdit) or (c is TCustomComboBox) or (c is TButton) or
+         ((c is TLabel) and not c.AutoSize) then
+        c.Width := Round(c.Width * Change);
+      if ((c is TButton) or (c is TLabel) or (c is TCustomPanel)) and not c.AutoSize then
+        c.Height := Round(c.Height * Change);
+      if c is TCustomPanel then
+        Fit(TWinControl(c))
+    end
+  end;
+
+begin
+  Ratio := dmUtils.FontWidthRatio(Canvas, [edtCall.Font, lblCall.Font]);
+  if Ratio <> FFontRatio then
+  begin
+    Change := Ratio / FFontRatio;
+    DisableAutoSizing;
+    try
+      btDupChkStart.Constraints.MaxWidth  := Round(btDupChkStart.Constraints.MaxWidth * Change);
+      btDupChkStart.Constraints.MaxHeight := Round(btDupChkStart.Constraints.MaxHeight * Change);
+      Fit(Self)
+    finally
+      EnableAutoSizing
+    end;
+    FFontRatio := Ratio
+  end;
+  if Ratio > 1 then
+  begin
+    Width  := Max(Width,  Min(Round(cDesignWidth * Ratio),  Monitor.WorkareaRect.Width));
+    Height := Max(Height, Min(Round(cDesignHeight * Ratio), Monitor.WorkareaRect.Height))
+  end
+end;
+
 procedure TfrmContest.FormShow(Sender: TObject);
 var
   f: integer;
@@ -863,6 +918,7 @@ begin
   //it needs a wider New QSO window when the font is big
   Application.QueueAsyncCall(@frmNewQSO.FitPanelsToFontAsync, 0);
   dmUtils.LoadWindowPos(frmContest);
+  FitToFont;
 
   chkTabAll.Checked := cqrini.ReadBool('frmContest', 'TabAll', False);
   chkHint.Checked := cqrini.ReadBool('frmContest', 'ShowHint', True);
@@ -892,11 +948,11 @@ begin
 
   InitInput;
 
-  sbContest.Panels[0].Width := 450;
-  sbContest.Panels[1].Width := 65;
-  sbContest.Panels[2].Width := 65;
-  sbContest.Panels[3].Width := 65;
-  sbContest.Panels[4].Width := 20;
+  sbContest.Panels[0].Width := Round(450 * FFontRatio);
+  sbContest.Panels[1].Width := Round(65 * FFontRatio);
+  sbContest.Panels[2].Width := Round(65 * FFontRatio);
+  sbContest.Panels[3].Width := Round(65 * FFontRatio);
+  sbContest.Panels[4].Width := Round(20 * FFontRatio);
   lblSpeed.Caption:= frmNewQSO.sbNewQSO.Panels[4].Text;
   cmbContestName.Text := cqrini.ReadString('frmContest', 'ContestName','');
   btDupChkStart.Caption := 'from '+DupeFromDate;

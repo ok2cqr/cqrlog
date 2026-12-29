@@ -23,7 +23,7 @@ type
     procedure chkAutoColumnChange(Sender: TObject);
     procedure FormShow(Sender : TObject);
   private
-    { private declarations }
+    procedure FitToFont;
   public
     { public declarations }
     Procedure HideWidths(Hid:Boolean);
@@ -37,7 +37,7 @@ var
 implementation
 {$R *.lfm}
 
-uses dUtils,fMain;
+uses dUtils,fMain,Math;
 
 { TfrmExportPref }
 Procedure TfrmExportPref.HideAll(Hid:Boolean);
@@ -56,9 +56,37 @@ Begin
           tedit(fraExportPref1.Components[i]).Visible := not Hid;
 end;
 
+//the window is created again for every export, so this runs once
+procedure TfrmExportPref.FitToFont;
+var
+  Ratio : Double;
+  Area  : TRect;
+  Grow  : Integer;
+begin
+  Ratio := dmUtils.FontWidthRatio(Canvas, [fraExportPref1.edtWDate.Font, fraExportPref1.lblField1.Font]);
+  if Ratio = 1 then
+    exit;
+  fraExportPref1.FitToFont(Ratio);
+  btnOK.Width     := Round(btnOK.Width * Ratio);
+  btnCancel.Width := btnOK.Width;
+  btnReSet.Width  := btnOK.Width;
+  btnOK.Height     := Round(btnOK.Height * Ratio);
+  btnCancel.Height := btnOK.Height;
+  btnReSet.Height  := btnOK.Height;
+
+  Area := Monitor.WorkareaRect;
+  Grow := Round(Width * Ratio) - Width;
+  Left := Max(Area.Left, Left - Grow div 2);
+  Width := Width + Grow;
+  Grow := Round(Height * Ratio) - Height;
+  Top  := Max(Area.Top, Top - Grow div 2);
+  Height := Height + Grow
+end;
+
 procedure TfrmExportPref.FormShow(Sender : TObject);
 begin
   dmUtils.LoadFontSettings(frmExportPref);
+  FitToFont;
   fraExportPref1.LoadExportPref;
   if  not frmMain.ShowWidths then //this is ADIF export case
      Begin
