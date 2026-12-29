@@ -169,6 +169,7 @@ type
   public
     procedure SaveExportPref;
     procedure LoadExportPref;
+    procedure FitToFont(Ratio: Double);
   end;
 {
 NOTE !!!
@@ -483,6 +484,28 @@ begin
   edtWContestMsg1.Text := cqrini.ReadString('Export', 'WContestMsg1', 'Cont Msg');
   edtWDarcDok1.Text := cqrini.ReadString('Export', 'WDarcDok1', 'DarcDok');
 
+end;
+
+//everything here is a table with a fixed size of the cells
+procedure TfraExportPref.FitToFont(Ratio: Double);
+var
+  i : Integer;
+  c : TControl;
+begin
+  DisableAutoSizing;
+  try
+    for i := 0 to ControlCount - 1 do
+    begin
+      c := Controls[i];
+      c.Width  := Round(c.Width * Ratio);
+      c.Height := Round(c.Height * Ratio);
+      c.BorderSpacing.Left := Round(c.BorderSpacing.Left * Ratio)
+    end;
+    Width  := Round(Width * Ratio);
+    Height := Round(Height * Ratio)
+  finally
+    EnableAutoSizing
+  end
 end;
 
 end.

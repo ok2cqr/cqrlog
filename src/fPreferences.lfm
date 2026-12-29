@@ -750,156 +750,248 @@ object frmPreferences: TfrmPreferences
       ClientHeight = 687
       ClientWidth = 864
       object GroupBox5: TGroupBox
+        AnchorSideLeft.Control = tabStation
+        AnchorSideTop.Control = tabStation
         Left = 16
         Height = 176
         Top = 16
         Width = 520
+        AutoSize = True
+        BorderSpacing.Left = 16
+        BorderSpacing.Top = 12
         Caption = 'General'
         ClientHeight = 149
         ClientWidth = 510
+        Constraints.MinWidth = 520
         TabOrder = 0
         object Label4: TLabel
+          AnchorSideLeft.Control = GroupBox5
+          AnchorSideTop.Control = edtLoc
+          AnchorSideTop.Side = asrCenter
           Left = 24
           Height = 16
           Top = 112
           Width = 26
+          BorderSpacing.Left = 24
           Caption = 'Loc:'
           ParentColor = False
         end
         object Label3: TLabel
+          AnchorSideLeft.Control = GroupBox5
+          AnchorSideTop.Control = edtCall
+          AnchorSideTop.Side = asrCenter
           Left = 24
           Height = 16
           Top = 16
           Width = 27
+          BorderSpacing.Left = 24
           Caption = 'Call:'
           ParentColor = False
         end
         object edtCall: TEdit
+          AnchorSideLeft.Control = Label1
+          AnchorSideLeft.Side = asrBottom
+          AnchorSideTop.Control = GroupBox5
           Left = 88
           Height = 21
           Top = 11
           Width = 128
+          BorderSpacing.Left = 25
+          BorderSpacing.Top = 8
           CharCase = ecUppercase
           TabOrder = 0
         end
         object Label1: TLabel
+          AnchorSideLeft.Control = GroupBox5
+          AnchorSideTop.Control = edtName
+          AnchorSideTop.Side = asrCenter
           Left = 24
           Height = 16
           Top = 48
           Width = 39
+          BorderSpacing.Left = 24
           Caption = 'Name:'
           ParentColor = False
         end
         object edtName: TEdit
+          AnchorSideLeft.Control = edtCall
+          AnchorSideTop.Control = edtCall
+          AnchorSideTop.Side = asrBottom
           Left = 88
           Height = 21
           Top = 43
           Width = 184
+          BorderSpacing.Top = 6
           TabOrder = 1
         end
         object Label2: TLabel
+          AnchorSideLeft.Control = GroupBox5
+          AnchorSideTop.Control = edtQTH
+          AnchorSideTop.Side = asrCenter
           Left = 24
           Height = 16
           Top = 80
           Width = 31
+          BorderSpacing.Left = 24
           Caption = 'QTH:'
           ParentColor = False
         end
         object edtQTH: TEdit
+          AnchorSideLeft.Control = edtCall
+          AnchorSideTop.Control = edtName
+          AnchorSideTop.Side = asrBottom
           Left = 88
           Height = 21
           Top = 75
           Width = 184
+          BorderSpacing.Top = 6
           TabOrder = 2
         end
         object edtLoc: TEdit
+          AnchorSideLeft.Control = edtCall
+          AnchorSideTop.Control = edtQTH
+          AnchorSideTop.Side = asrBottom
           Left = 88
           Height = 21
           Top = 107
           Width = 128
+          BorderSpacing.Top = 6
+          BorderSpacing.Bottom = 8
           TabOrder = 3
           OnChange = edtLocChange
           OnExit = edtLocExit
         end
       end
       object GroupBox6: TGroupBox
+        AnchorSideLeft.Control = GroupBox5
+        AnchorSideTop.Control = GroupBox5
+        AnchorSideTop.Side = asrBottom
         Left = 16
         Height = 212
         Top = 232
         Width = 520
+        AutoSize = True
+        BorderSpacing.Top = 24
         Caption = 'Contest Info'
         ClientHeight = 185
         ClientWidth = 510
+        Constraints.MinWidth = 520
         TabOrder = 1
         object Label10: TLabel
+          AnchorSideTop.Control = edtMailingAddress
+          AnchorSideTop.Side = asrCenter
+          AnchorSideRight.Control = Label81
+          AnchorSideRight.Side = asrBottom
           Left = 20
           Height = 16
           Top = 45
           Width = 100
+          Anchors = [akTop, akRight]
           Caption = 'Mailing Address:'
           ParentColor = False
         end
         object edtMailingAddress: TEdit
+          AnchorSideLeft.Control = Label81
+          AnchorSideLeft.Side = asrBottom
+          AnchorSideTop.Control = Label108
+          AnchorSideTop.Side = asrBottom
           Left = 147
           Height = 21
           Top = 40
           Width = 349
+          BorderSpacing.Left = 20
+          BorderSpacing.Top = 10
+          BorderSpacing.Right = 12
           TabOrder = 0
           OnChange = edtLocChange
         end
         object Label26: TLabel
+          AnchorSideTop.Control = edtZipCity
+          AnchorSideTop.Side = asrCenter
+          AnchorSideRight.Control = Label81
+          AnchorSideRight.Side = asrBottom
           Left = 76
           Height = 16
           Top = 77
           Width = 51
+          Anchors = [akTop, akRight]
           Caption = 'ZIP City:'
           ParentColor = False
         end
         object edtZipCity: TEdit
+          AnchorSideLeft.Control = edtMailingAddress
+          AnchorSideTop.Control = edtMailingAddress
+          AnchorSideTop.Side = asrBottom
           Left = 147
           Height = 21
           Top = 72
           Width = 349
+          BorderSpacing.Top = 6
+          BorderSpacing.Right = 12
           TabOrder = 1
           OnChange = edtLocChange
         end
         object Label80: TLabel
+          AnchorSideTop.Control = edtEmail
+          AnchorSideTop.Side = asrCenter
+          AnchorSideRight.Control = Label81
+          AnchorSideRight.Side = asrBottom
           Left = 86
           Height = 16
           Top = 109
           Width = 42
+          Anchors = [akTop, akRight]
           Caption = 'E-Mail:'
           ParentColor = False
         end
         object edtEmail: TEdit
+          AnchorSideLeft.Control = edtMailingAddress
+          AnchorSideTop.Control = edtZipCity
+          AnchorSideTop.Side = asrBottom
           Left = 147
           Height = 21
           Top = 104
           Width = 349
+          BorderSpacing.Top = 6
+          BorderSpacing.Right = 12
           TabOrder = 2
           OnChange = edtLocChange
         end
         object Label81: TLabel
+          AnchorSideLeft.Control = GroupBox6
+          AnchorSideTop.Control = edtClub
+          AnchorSideTop.Side = asrCenter
           Left = 8
           Height = 16
           Top = 141
           Width = 110
+          BorderSpacing.Left = 8
           Caption = 'Club Membership:'
           ParentColor = False
         end
         object edtClub: TEdit
+          AnchorSideLeft.Control = edtMailingAddress
+          AnchorSideTop.Control = edtEmail
+          AnchorSideTop.Side = asrBottom
           Left = 147
           Height = 21
           Top = 136
           Width = 349
+          BorderSpacing.Top = 6
+          BorderSpacing.Right = 12
+          BorderSpacing.Bottom = 8
           TabOrder = 3
           OnChange = edtLocChange
         end
         object Label108: TLabel
+          AnchorSideLeft.Control = GroupBox6
+          AnchorSideTop.Control = GroupBox6
           Left = 8
           Height = 16
           Top = 8
           Width = 133
+          BorderSpacing.Left = 8
+          BorderSpacing.Top = 8
           Caption = '(used for EDI exports)'
           ParentColor = False
         end
@@ -1564,13 +1656,14 @@ object frmPreferences: TfrmPreferences
         TabOrder = 11
       end
       object chkQSL_VIA: TCheckBox
-        AnchorSideLeft.Control = chkDate
+        AnchorSideLeft.Control = chkRST_R
+        AnchorSideLeft.Side = asrBottom
         AnchorSideTop.Control = chkDate
         Left = 163
         Height = 18
         Top = 6
         Width = 103
-        BorderSpacing.Left = 145
+        BorderSpacing.Left = 36
         Caption = 'QSL manager'
         TabOrder = 12
       end
@@ -1707,13 +1800,14 @@ object frmPreferences: TfrmPreferences
         TabOrder = 23
       end
       object chkLoTWQSLSDate: TCheckBox
-        AnchorSideLeft.Control = chkQSL_VIA
+        AnchorSideLeft.Control = chkRemarks
+        AnchorSideLeft.Side = asrBottom
         AnchorSideTop.Control = chkDate
         Left = 308
         Height = 18
         Top = 6
         Width = 145
-        BorderSpacing.Left = 145
+        BorderSpacing.Left = 19
         Caption = 'LoTW QSL send date'
         TabOrder = 24
       end
@@ -1982,6 +2076,7 @@ object frmPreferences: TfrmPreferences
         TabOrder = 45
       end
       object chkDarcDok: TCheckBox
+        AnchorSideLeft.Control = chkLoTWQSLSDate
         AnchorSideTop.Control = chkSRX_str
         AnchorSideTop.Side = asrBottom
         Left = 307
@@ -2000,6 +2095,7 @@ object frmPreferences: TfrmPreferences
         Height = 18
         Top = 66
         Width = 77
+        BorderSpacing.Top = 3
         Caption = 'Operator'
         TabOrder = 47
       end
@@ -4302,6 +4398,7 @@ object frmPreferences: TfrmPreferences
         Top = 328
         Width = 524
         Anchors = [akTop, akLeft, akRight]
+        AutoSize = True
         BorderSpacing.Left = 12
         BorderSpacing.Top = 24
         Caption = ' User defined digital modes (use , as delimitter)'
@@ -4311,12 +4408,17 @@ object frmPreferences: TfrmPreferences
         object edtDigiModes: TEdit
           AnchorSideLeft.Control = grpUsrDigitalModes
           AnchorSideTop.Control = grpUsrDigitalModes
+          AnchorSideRight.Control = grpUsrDigitalModes
+          AnchorSideRight.Side = asrBottom
           Left = 6
           Height = 21
           Top = 6
           Width = 536
+          Anchors = [akTop, akLeft, akRight]
           BorderSpacing.Left = 6
           BorderSpacing.Top = 6
+          BorderSpacing.Right = 6
+          BorderSpacing.Bottom = 6
           CharCase = ecUppercase
           TabOrder = 0
           OnExit = edtDigiModesExit
@@ -4329,11 +4431,13 @@ object frmPreferences: TfrmPreferences
         Height = 292
         Top = 12
         Width = 524
+        AutoSize = True
         BorderSpacing.Left = 12
         BorderSpacing.Top = 12
         Caption = ' Radio'
         ClientHeight = 265
         ClientWidth = 514
+        Constraints.MinWidth = 524
         TabOrder = 1
         object lblMode: TLabel
           AnchorSideLeft.Control = grbRigBandWidths
@@ -4381,6 +4485,7 @@ object frmPreferences: TfrmPreferences
           Top = 42
           Width = 90
           AutoSize = False
+          Constraints.MinHeight = 34
           Increment = 50
           MaxValue = 100000
           MinValue = -1
@@ -4421,6 +4526,7 @@ object frmPreferences: TfrmPreferences
           Top = 76
           Width = 90
           AutoSize = False
+          Constraints.MinHeight = 34
           Increment = 50
           MaxValue = 100000
           MinValue = -1
@@ -4459,6 +4565,7 @@ object frmPreferences: TfrmPreferences
           Top = 110
           Width = 90
           AutoSize = False
+          Constraints.MinHeight = 34
           Increment = 50
           MaxValue = 100000
           MinValue = -1
@@ -4473,7 +4580,6 @@ object frmPreferences: TfrmPreferences
           Height = 16
           Top = 119
           Width = 11
-          Anchors = [akTop, akLeft, akRight]
           Caption = 'Hz'
           ParentColor = False
         end
@@ -4498,6 +4604,7 @@ object frmPreferences: TfrmPreferences
           Top = 144
           Width = 90
           AutoSize = False
+          Constraints.MinHeight = 34
           Increment = 100
           MaxValue = 100000
           MinValue = -1
@@ -4536,6 +4643,8 @@ object frmPreferences: TfrmPreferences
           Top = 178
           Width = 90
           AutoSize = False
+          BorderSpacing.Bottom = 6
+          Constraints.MinHeight = 34
           Increment = 100
           MaxValue = 100000
           MinValue = -1
@@ -4604,14 +4713,14 @@ object frmPreferences: TfrmPreferences
           ParentColor = False
         end
         object lblDataMode1: TLabel
-          AnchorSideLeft.Control = lblDataMode
+          AnchorSideLeft.Control = lblLogDataMode
           AnchorSideLeft.Side = asrBottom
           AnchorSideTop.Control = lblMode
           Left = 275
           Height = 16
           Top = 26
           Width = 38
-          BorderSpacing.Left = 42
+          BorderSpacing.Left = 10
           Caption = 'Mode '
           ParentColor = False
         end
@@ -4625,6 +4734,7 @@ object frmPreferences: TfrmPreferences
           Top = 76
           Width = 100
           AutoSize = False
+          Constraints.MinHeight = 34
           ParentShowHint = False
           ShowHint = True
           TabOrder = 8
@@ -4640,6 +4750,7 @@ object frmPreferences: TfrmPreferences
           Top = 2
           Width = 172
           BorderSpacing.Left = 12
+          BorderSpacing.Right = 6
           Caption = 'There is no radio definition'
           Font.Color = clRed
           Font.Style = [fsBold]
@@ -4657,6 +4768,7 @@ object frmPreferences: TfrmPreferences
           Top = 118
           Width = 181
           BorderSpacing.Top = 5
+          BorderSpacing.Right = 6
           Caption = 'Use also reverse (cat->log)'
           ParentShowHint = False
           ShowHint = True
@@ -4682,56 +4794,79 @@ object frmPreferences: TfrmPreferences
       ClientHeight = 687
       ClientWidth = 864
       object chkUseProfiles: TCheckBox
+        AnchorSideLeft.Control = tabQTHProfiles
+        AnchorSideTop.Control = tabQTHProfiles
         Left = 9
         Height = 18
         Top = 12
         Width = 123
+        BorderSpacing.Left = 9
+        BorderSpacing.Top = 12
         Caption = 'Use QTH Profiles'
         TabOrder = 0
         OnChange = chkUseProfilesChange
       end
       object gbProfiles: TGroupBox
+        AnchorSideLeft.Control = tabQTHProfiles
+        AnchorSideTop.Control = chkUseProfiles
+        AnchorSideTop.Side = asrBottom
         Left = 8
         Height = 265
         Top = 48
         Width = 622
+        AutoSize = True
+        BorderSpacing.Left = 8
+        BorderSpacing.Top = 12
         Caption = 'Profiles'
         ClientHeight = 238
         ClientWidth = 612
+        Constraints.MinWidth = 622
         TabOrder = 1
         object Bevel1: TBevel
+          AnchorSideLeft.Control = gbProfiles
           AnchorSideTop.Control = btnDefineProfile
           AnchorSideTop.Side = asrBottom
+          AnchorSideRight.Control = cmbProfiles
+          AnchorSideRight.Side = asrBottom
           Left = 9
           Height = 15
           Top = 81
           Width = 543
+          Anchors = [akTop, akLeft, akRight]
+          BorderSpacing.Left = 9
           BorderSpacing.Top = 10
           Shape = bsTopLine
           Style = bsRaised
         end
         object Label40: TLabel
+          AnchorSideLeft.Control = gbProfiles
           AnchorSideTop.Control = Bevel1
           AnchorSideTop.Side = asrBottom
           Left = 14
           Height = 16
           Top = 101
           Width = 225
+          BorderSpacing.Left = 14
           BorderSpacing.Top = 5
           Caption = 'Description of the profile will include:'
           ParentColor = False
         end
         object cmbProfiles: TComboBox
+          AnchorSideLeft.Control = gbProfiles
+          AnchorSideTop.Control = gbProfiles
           Left = 9
           Height = 19
           Top = 12
           Width = 539
+          BorderSpacing.Left = 9
+          BorderSpacing.Top = 12
           Constraints.MinWidth = 539
           ItemHeight = 18
           Style = csDropDownList
           TabOrder = 0
         end
         object btnDefineProfile: TButton
+          AnchorSideLeft.Control = gbProfiles
           AnchorSideTop.Control = cmbProfiles
           AnchorSideTop.Side = asrBottom
           Left = 9
@@ -4739,6 +4874,7 @@ object frmPreferences: TfrmPreferences
           Top = 41
           Width = 153
           AutoSize = True
+          BorderSpacing.Left = 9
           BorderSpacing.Top = 10
           BorderSpacing.InnerBorder = 2
           Caption = 'Define/Modify profile'
@@ -4746,37 +4882,44 @@ object frmPreferences: TfrmPreferences
           OnClick = btnDefineProfileClick
         end
         object chkProfileLocator: TCheckBox
+          AnchorSideLeft.Control = gbProfiles
           AnchorSideTop.Control = Label40
           AnchorSideTop.Side = asrBottom
           Left = 14
           Height = 18
           Top = 127
           Width = 69
+          BorderSpacing.Left = 14
           BorderSpacing.Top = 10
           Caption = 'Locator'
           TabOrder = 2
           OnClick = chkProfileLocatorClick
         end
         object chkProfileQTH: TCheckBox
+          AnchorSideLeft.Control = gbProfiles
           AnchorSideTop.Control = chkProfileLocator
           AnchorSideTop.Side = asrBottom
           Left = 14
           Height = 18
           Top = 155
           Width = 52
+          BorderSpacing.Left = 14
           BorderSpacing.Top = 10
           Caption = 'QTH'
           TabOrder = 3
           OnClick = chkProfileQTHClick
         end
         object chkProfileRig: TCheckBox
+          AnchorSideLeft.Control = gbProfiles
           AnchorSideTop.Control = chkProfileQTH
           AnchorSideTop.Side = asrBottom
           Left = 14
           Height = 18
           Top = 183
           Width = 45
+          BorderSpacing.Left = 14
           BorderSpacing.Top = 10
+          BorderSpacing.Bottom = 8
           Caption = 'Rig'
           TabOrder = 4
           OnClick = chkProfileRigClick
@@ -5807,140 +5950,233 @@ object frmPreferences: TfrmPreferences
       ClientHeight = 687
       ClientWidth = 864
       object GroupBox8: TGroupBox
+        AnchorSideLeft.Control = tabWazItu
+        AnchorSideTop.Control = tabWazItu
         Left = 14
         Height = 230
         Top = 11
         Width = 233
+        AutoSize = True
+        BorderSpacing.Left = 14
+        BorderSpacing.Top = 11
         Caption = 'WAZ colors '
         ClientHeight = 203
         ClientWidth = 223
+        Constraints.MinWidth = 233
         TabOrder = 0
         object Label23: TLabel
+          AnchorSideLeft.Control = GroupBox8
+          AnchorSideTop.Control = GroupBox8
           Left = 13
           Height = 16
           Top = 15
           Width = 100
+          BorderSpacing.Left = 13
+          BorderSpacing.Top = 12
+          BorderSpacing.Right = 13
           Caption = 'New WAZ zone: '
           ParentColor = False
         end
         object Label52: TLabel
+          AnchorSideLeft.Control = GroupBox8
+          AnchorSideTop.Control = clboxNewWaz
+          AnchorSideTop.Side = asrBottom
           Left = 13
           Height = 16
           Top = 78
           Width = 134
+          BorderSpacing.Left = 13
+          BorderSpacing.Top = 14
+          BorderSpacing.Right = 13
           Caption = 'New band WAZ zone: '
           ParentColor = False
         end
         object Label53: TLabel
+          AnchorSideLeft.Control = GroupBox8
+          AnchorSideTop.Control = clBoxBandWAZ
+          AnchorSideTop.Side = asrBottom
           Left = 13
           Height = 16
           Top = 139
           Width = 168
+          BorderSpacing.Left = 13
+          BorderSpacing.Top = 14
+          BorderSpacing.Right = 13
           Caption = 'QSL needed for WAZ zone: '
           ParentColor = False
         end
         object clboxNewWaz: TColorBox
+          AnchorSideLeft.Control = GroupBox8
+          AnchorSideTop.Control = Label23
+          AnchorSideTop.Side = asrBottom
           Left = 13
           Height = 19
           Top = 39
           Width = 187
+          BorderSpacing.Left = 13
+          BorderSpacing.Top = 6
+          BorderSpacing.Right = 13
           Style = [cbStandardColors, cbExtendedColors, cbSystemColors, cbPrettyNames]
           ItemHeight = 28
           TabOrder = 0
         end
         object clBoxBandWAZ: TColorBox
+          AnchorSideLeft.Control = GroupBox8
+          AnchorSideTop.Control = Label52
+          AnchorSideTop.Side = asrBottom
           Left = 13
           Height = 19
           Top = 103
           Width = 187
+          BorderSpacing.Left = 13
+          BorderSpacing.Top = 6
+          BorderSpacing.Right = 13
           Style = [cbStandardColors, cbExtendedColors, cbSystemColors, cbPrettyNames]
           ItemHeight = 28
           TabOrder = 1
         end
         object clBoxQSLWAZ: TColorBox
+          AnchorSideLeft.Control = GroupBox8
+          AnchorSideTop.Control = Label53
+          AnchorSideTop.Side = asrBottom
           Left = 13
           Height = 19
           Top = 164
           Width = 187
+          BorderSpacing.Left = 13
+          BorderSpacing.Top = 6
+          BorderSpacing.Right = 13
+          BorderSpacing.Bottom = 12
           Style = [cbStandardColors, cbExtendedColors, cbSystemColors, cbPrettyNames]
           ItemHeight = 28
           TabOrder = 2
         end
       end
       object GroupBox9: TGroupBox
+        AnchorSideLeft.Control = GroupBox8
+        AnchorSideLeft.Side = asrBottom
+        AnchorSideTop.Control = tabWazItu
         Left = 262
         Height = 230
         Top = 11
         Width = 233
+        AutoSize = True
+        BorderSpacing.Left = 15
+        BorderSpacing.Top = 11
         Caption = 'ITU colors '
         ClientHeight = 203
         ClientWidth = 223
+        Constraints.MinWidth = 233
         TabOrder = 1
         object Label54: TLabel
+          AnchorSideLeft.Control = GroupBox9
+          AnchorSideTop.Control = GroupBox9
           Left = 13
           Height = 16
           Top = 15
           Width = 92
+          BorderSpacing.Left = 13
+          BorderSpacing.Top = 12
+          BorderSpacing.Right = 13
           Caption = 'New ITU zone: '
           ParentColor = False
         end
         object Label55: TLabel
+          AnchorSideLeft.Control = GroupBox9
+          AnchorSideTop.Control = clboxNewITU
+          AnchorSideTop.Side = asrBottom
           Left = 13
           Height = 16
           Top = 78
           Width = 126
+          BorderSpacing.Left = 13
+          BorderSpacing.Top = 14
+          BorderSpacing.Right = 13
           Caption = 'New band ITU zone: '
           ParentColor = False
         end
         object Label56: TLabel
+          AnchorSideLeft.Control = GroupBox9
+          AnchorSideTop.Control = clBoxBandITU
+          AnchorSideTop.Side = asrBottom
           Left = 13
           Height = 16
           Top = 139
           Width = 160
+          BorderSpacing.Left = 13
+          BorderSpacing.Top = 14
+          BorderSpacing.Right = 13
           Caption = 'QSL needed for ITU zone: '
           ParentColor = False
         end
         object clboxNewITU: TColorBox
+          AnchorSideLeft.Control = GroupBox9
+          AnchorSideTop.Control = Label54
+          AnchorSideTop.Side = asrBottom
           Left = 13
           Height = 19
           Top = 39
           Width = 187
+          BorderSpacing.Left = 13
+          BorderSpacing.Top = 6
+          BorderSpacing.Right = 13
           Style = [cbStandardColors, cbExtendedColors, cbSystemColors, cbPrettyNames]
           ItemHeight = 28
           TabOrder = 0
         end
         object clBoxBandITU: TColorBox
+          AnchorSideLeft.Control = GroupBox9
+          AnchorSideTop.Control = Label55
+          AnchorSideTop.Side = asrBottom
           Left = 13
           Height = 19
           Top = 103
           Width = 187
+          BorderSpacing.Left = 13
+          BorderSpacing.Top = 6
+          BorderSpacing.Right = 13
           Style = [cbStandardColors, cbExtendedColors, cbSystemColors, cbPrettyNames]
           ItemHeight = 28
           TabOrder = 1
         end
         object clBoxQSLITU: TColorBox
+          AnchorSideLeft.Control = GroupBox9
+          AnchorSideTop.Control = Label56
+          AnchorSideTop.Side = asrBottom
           Left = 13
           Height = 19
           Top = 164
           Width = 187
+          BorderSpacing.Left = 13
+          BorderSpacing.Top = 6
+          BorderSpacing.Right = 13
+          BorderSpacing.Bottom = 12
           Style = [cbStandardColors, cbExtendedColors, cbSystemColors, cbPrettyNames]
           ItemHeight = 28
           TabOrder = 2
         end
       end
       object chkShowWAZInfo: TCheckBox
+        AnchorSideLeft.Control = GroupBox8
+        AnchorSideTop.Control = GroupBox8
+        AnchorSideTop.Side = asrBottom
         Left = 14
         Height = 18
         Top = 251
         Width = 82
+        BorderSpacing.Top = 10
         Caption = 'Show info'
         TabOrder = 2
       end
       object chkShowITUInfo: TCheckBox
+        AnchorSideLeft.Control = GroupBox9
+        AnchorSideTop.Control = GroupBox9
+        AnchorSideTop.Side = asrBottom
         Left = 262
         Height = 18
         Top = 251
         Width = 82
+        BorderSpacing.Top = 10
         Caption = 'Show info'
         TabOrder = 3
       end
@@ -5950,54 +6186,88 @@ object frmPreferences: TfrmPreferences
       ClientHeight = 687
       ClientWidth = 864
       object GroupBox10: TGroupBox
+        AnchorSideLeft.Control = tabIOTA
+        AnchorSideTop.Control = tabIOTA
         Left = 22
         Height = 168
         Top = 19
         Width = 249
+        AutoSize = True
+        BorderSpacing.Left = 22
+        BorderSpacing.Top = 19
         Caption = 'IOTA colors'
         ClientHeight = 141
         ClientWidth = 239
+        Constraints.MinWidth = 249
         TabOrder = 0
         object Label57: TLabel
+          AnchorSideLeft.Control = GroupBox10
+          AnchorSideTop.Control = GroupBox10
           Left = 13
           Height = 16
           Top = 13
           Width = 63
+          BorderSpacing.Left = 13
+          BorderSpacing.Top = 12
+          BorderSpacing.Right = 13
           Caption = 'New IOTA:'
           ParentColor = False
         end
         object Label58: TLabel
+          AnchorSideLeft.Control = GroupBox10
+          AnchorSideTop.Control = clboxNewIOTA
+          AnchorSideTop.Side = asrBottom
           Left = 13
           Height = 16
           Top = 80
           Width = 135
+          BorderSpacing.Left = 13
+          BorderSpacing.Top = 14
+          BorderSpacing.Right = 13
           Caption = 'QSL needed for IOTA: '
           ParentColor = False
         end
         object clboxNewIOTA: TColorBox
+          AnchorSideLeft.Control = GroupBox10
+          AnchorSideTop.Control = Label57
+          AnchorSideTop.Side = asrBottom
           Left = 13
           Height = 19
           Top = 39
           Width = 187
+          BorderSpacing.Left = 13
+          BorderSpacing.Top = 6
+          BorderSpacing.Right = 13
           Style = [cbStandardColors, cbExtendedColors, cbSystemColors, cbPrettyNames]
           ItemHeight = 28
           TabOrder = 0
         end
         object clboxQSLIOTA: TColorBox
+          AnchorSideLeft.Control = GroupBox10
+          AnchorSideTop.Control = Label58
+          AnchorSideTop.Side = asrBottom
           Left = 13
           Height = 19
           Top = 103
           Width = 187
+          BorderSpacing.Left = 13
+          BorderSpacing.Top = 6
+          BorderSpacing.Right = 13
+          BorderSpacing.Bottom = 12
           Style = [cbStandardColors, cbExtendedColors, cbSystemColors, cbPrettyNames]
           ItemHeight = 28
           TabOrder = 1
         end
       end
       object chkShowIOTAInfo: TCheckBox
+        AnchorSideLeft.Control = GroupBox10
+        AnchorSideTop.Control = GroupBox10
+        AnchorSideTop.Side = asrBottom
         Left = 22
         Height = 18
         Top = 203
         Width = 82
+        BorderSpacing.Top = 14
         Caption = 'Show info'
         TabOrder = 1
       end
@@ -7817,57 +8087,62 @@ object frmPreferences: TfrmPreferences
         Height = 72
         Top = 3
         Width = 516
+        AutoSize = True
         BorderSpacing.Left = 12
         BorderSpacing.Top = 3
         Caption = ' Data for access to ARRL LoTW website '
         ClientHeight = 45
         ClientWidth = 506
+        Constraints.MinWidth = 516
         TabOrder = 2
         object lblLoUsr: TLabel
           AnchorSideLeft.Control = gbLoTW
-          AnchorSideTop.Control = gbLoTW
+          AnchorSideTop.Control = edtLoTWName
+          AnchorSideTop.Side = asrCenter
           Left = 6
           Height = 16
           Top = 6
           Width = 69
           BorderSpacing.Left = 6
-          BorderSpacing.Top = 6
           Caption = 'User name:'
           ParentColor = False
         end
         object lblLoTWpass: TLabel
-          AnchorSideTop.Control = lblLoUsr
-          AnchorSideRight.Control = edtLoTWPass
+          AnchorSideLeft.Control = edtLoTWName
+          AnchorSideLeft.Side = asrBottom
+          AnchorSideTop.Control = edtLoTWName
+          AnchorSideTop.Side = asrCenter
           Left = 316
           Height = 16
           Top = 6
           Width = 65
-          Anchors = [akTop, akRight]
-          BorderSpacing.Right = 6
+          BorderSpacing.Left = 147
           Caption = 'Password: '
           ParentColor = False
         end
         object edtLoTWName: TEdit
           AnchorSideLeft.Control = lblLoUsr
           AnchorSideLeft.Side = asrBottom
-          AnchorSideTop.Control = lblLoUsr
+          AnchorSideTop.Control = gbLoTW
           Left = 81
           Height = 21
           Top = 6
           Width = 88
           BorderSpacing.Left = 6
+          BorderSpacing.Top = 6
+          BorderSpacing.Bottom = 6
           TabOrder = 0
         end
         object edtLoTWPass: TEdit
-          AnchorSideTop.Control = lblLoUsr
-          AnchorSideRight.Control = gbLoTW
-          AnchorSideRight.Side = asrBottom
+          AnchorSideLeft.Control = lblLoTWpass
+          AnchorSideLeft.Side = asrBottom
+          AnchorSideTop.Control = edtLoTWName
           Left = 387
           Height = 21
           Top = 6
           Width = 104
-          Anchors = [akTop, akRight]
-          BorderSpacing.Right = 15
+          BorderSpacing.Left = 6
+          BorderSpacing.Right = 12
           EchoMode = emPassword
           PasswordChar = '*'
           TabOrder = 1
@@ -7922,55 +8197,59 @@ object frmPreferences: TfrmPreferences
         Height = 260
         Top = 81
         Width = 516
+        AutoSize = True
         BorderSpacing.Top = 6
         Caption = ' Data for access to eQSL website '
         ClientHeight = 233
         ClientWidth = 506
+        Constraints.MinWidth = 516
         TabOrder = 6
         object lbleQSLUsr: TLabel
           AnchorSideLeft.Control = gbeQSL
-          AnchorSideTop.Control = gbeQSL
+          AnchorSideTop.Control = edteQSLName
+          AnchorSideTop.Side = asrCenter
           Left = 6
           Height = 16
           Top = 6
           Width = 69
           BorderSpacing.Left = 6
-          BorderSpacing.Top = 6
           Caption = 'User name:'
           ParentColor = False
         end
         object lbleQSLPass: TLabel
-          AnchorSideTop.Control = lbleQSLUsr
-          AnchorSideRight.Control = edteQSLPass
+          AnchorSideLeft.Control = edteQSLName
+          AnchorSideLeft.Side = asrBottom
+          AnchorSideTop.Control = edteQSLName
+          AnchorSideTop.Side = asrCenter
           Left = 319
           Height = 16
           Top = 6
           Width = 65
-          Anchors = [akTop, akRight]
-          BorderSpacing.Right = 6
+          BorderSpacing.Left = 147
           Caption = 'Password: '
           ParentColor = False
         end
         object edteQSLName: TEdit
           AnchorSideLeft.Control = lbleQSLUsr
           AnchorSideLeft.Side = asrBottom
-          AnchorSideTop.Control = lbleQSLUsr
+          AnchorSideTop.Control = gbeQSL
           Left = 81
           Height = 21
           Top = 6
           Width = 88
           BorderSpacing.Left = 6
+          BorderSpacing.Top = 6
           TabOrder = 0
         end
         object edteQSLPass: TEdit
-          AnchorSideTop.Control = lbleQSLUsr
-          AnchorSideRight.Control = gbeQSL
-          AnchorSideRight.Side = asrBottom
+          AnchorSideLeft.Control = lbleQSLPass
+          AnchorSideLeft.Side = asrBottom
+          AnchorSideTop.Control = edteQSLName
           Left = 390
           Height = 21
           Top = 6
           Width = 104
-          Anchors = [akTop, akRight]
+          BorderSpacing.Left = 6
           BorderSpacing.Right = 12
           EchoMode = emPassword
           PasswordChar = '*'
@@ -7985,6 +8264,7 @@ object frmPreferences: TfrmPreferences
           Top = 33
           Width = 429
           BorderSpacing.Top = 6
+          BorderSpacing.Right = 6
           Caption = 'eQSL download start address prefix. Your user data is added  as suffix.'
           ParentColor = False
         end
@@ -7992,7 +8272,7 @@ object frmPreferences: TfrmPreferences
           AnchorSideLeft.Control = lbleQSLUsr
           AnchorSideTop.Control = lbleQSLStartAddr
           AnchorSideTop.Side = asrBottom
-          AnchorSideRight.Control = gbeQSL
+          AnchorSideRight.Control = edteQSLPass
           AnchorSideRight.Side = asrBottom
           Left = 6
           Height = 21
@@ -8000,7 +8280,6 @@ object frmPreferences: TfrmPreferences
           Width = 488
           Anchors = [akTop, akLeft, akRight]
           BorderSpacing.Top = 6
-          BorderSpacing.Right = 12
           TabOrder = 2
         end
         object lbleQSLDnlAddr: TLabel
@@ -8012,6 +8291,7 @@ object frmPreferences: TfrmPreferences
           Top = 82
           Width = 402
           BorderSpacing.Top = 6
+          BorderSpacing.Right = 6
           Caption = 'eQSL download file address prefix. Adi filename is added as suffix.'
           ParentColor = False
         end
@@ -8019,7 +8299,7 @@ object frmPreferences: TfrmPreferences
           AnchorSideLeft.Control = lbleQSLUsr
           AnchorSideTop.Control = lbleQSLDnlAddr
           AnchorSideTop.Side = asrBottom
-          AnchorSideRight.Control = gbeQSL
+          AnchorSideRight.Control = edteQSLPass
           AnchorSideRight.Side = asrBottom
           Left = 6
           Height = 21
@@ -8027,7 +8307,6 @@ object frmPreferences: TfrmPreferences
           Width = 488
           Anchors = [akTop, akLeft, akRight]
           BorderSpacing.Top = 6
-          BorderSpacing.Right = 12
           TabOrder = 3
         end
         object lbleQSLViewAddr: TLabel
@@ -8039,6 +8318,7 @@ object frmPreferences: TfrmPreferences
           Top = 131
           Width = 366
           BorderSpacing.Top = 6
+          BorderSpacing.Right = 6
           Caption = 'eQSL view address prefix. Your user data is added  as suffix.'
           ParentColor = False
         end
@@ -8046,7 +8326,7 @@ object frmPreferences: TfrmPreferences
           AnchorSideLeft.Control = lbleQSLUsr
           AnchorSideTop.Control = lbleQSLViewAddr
           AnchorSideTop.Side = asrBottom
-          AnchorSideRight.Control = gbeQSL
+          AnchorSideRight.Control = edteQSLPass
           AnchorSideRight.Side = asrBottom
           Left = 6
           Height = 21
@@ -8054,19 +8334,19 @@ object frmPreferences: TfrmPreferences
           Width = 488
           Anchors = [akTop, akLeft, akRight]
           BorderSpacing.Top = 6
-          BorderSpacing.Right = 12
+          BorderSpacing.Bottom = 6
           TabOrder = 4
         end
       end
       object chkShowBckEQSL: TCheckBox
         AnchorSideLeft.Control = chkShowBckLoTW
-        AnchorSideTop.Control = chkShowBckLoTW
+        AnchorSideTop.Control = lblLoTWBkg
         AnchorSideTop.Side = asrBottom
         Left = 12
         Height = 18
         Top = 449
         Width = 76
-        BorderSpacing.Top = 12
+        BorderSpacing.Top = 6
         Caption = 'Use this '
         TabOrder = 7
       end
@@ -8101,13 +8381,13 @@ object frmPreferences: TfrmPreferences
       end
       object chkExpCommet: TCheckBox
         AnchorSideLeft.Control = chkShowBckEQSL
-        AnchorSideTop.Control = chkShowBckEQSL
+        AnchorSideTop.Control = lbleQSLBkg
         AnchorSideTop.Side = asrBottom
         Left = 12
         Height = 18
         Top = 479
         Width = 281
-        BorderSpacing.Top = 12
+        BorderSpacing.Top = 6
         Caption = 'Upload to eQSL also data in COMMENT field '
         TabOrder = 9
       end
@@ -8684,11 +8964,13 @@ object frmPreferences: TfrmPreferences
         Height = 328
         Top = 6
         Width = 790
+        AutoSize = True
         BorderSpacing.Left = 6
         BorderSpacing.Top = 6
         Caption = ' Reading data from fldigi'
         ClientHeight = 301
         ClientWidth = 780
+        Constraints.MinWidth = 790
         TabOrder = 0
         object Label91: TLabel
           AnchorSideLeft.Control = GroupBox31
@@ -8726,6 +9008,7 @@ object frmPreferences: TfrmPreferences
           Top = 268
           Width = 50
           BorderSpacing.Left = 10
+          BorderSpacing.Bottom = 6
           MinValue = 1
           TabOrder = 9
           Value = 2
@@ -8738,6 +9021,7 @@ object frmPreferences: TfrmPreferences
           Height = 114
           Top = 130
           Width = 209
+          AutoSize = True
           AutoFill = True
           BorderSpacing.Top = 12
           Caption = ' Frequency from '
@@ -8751,6 +9035,8 @@ object frmPreferences: TfrmPreferences
           ChildSizing.ControlsPerLine = 1
           ClientHeight = 87
           ClientWidth = 199
+          Constraints.MinWidth = 209
+          Constraints.MinHeight = 114
           ItemIndex = 0
           Items.Strings = (
             'CQRLOG'
@@ -8782,6 +9068,7 @@ object frmPreferences: TfrmPreferences
           Height = 114
           Top = 130
           Width = 224
+          AutoSize = True
           AutoFill = True
           BorderSpacing.Left = 18
           BorderSpacing.Top = 12
@@ -8796,6 +9083,8 @@ object frmPreferences: TfrmPreferences
           ChildSizing.ControlsPerLine = 1
           ClientHeight = 87
           ClientWidth = 214
+          Constraints.MinWidth = 224
+          Constraints.MinHeight = 114
           Items.Strings = (
             'CQRLOG'
             'fldigi'
@@ -8824,10 +9113,13 @@ object frmPreferences: TfrmPreferences
           AnchorSideLeft.Side = asrBottom
           AnchorSideTop.Control = GroupBox34
           AnchorSideTop.Side = asrBottom
+          AnchorSideBottom.Control = rgFreqFrom
+          AnchorSideBottom.Side = asrBottom
           Left = 481
           Height = 114
           Top = 130
           Width = 185
+          Anchors = [akTop, akLeft, akBottom]
           AutoFill = True
           BorderSpacing.Left = 18
           BorderSpacing.Top = 12
@@ -8842,6 +9134,7 @@ object frmPreferences: TfrmPreferences
           ChildSizing.ControlsPerLine = 1
           ClientHeight = 87
           ClientWidth = 175
+          Constraints.MinWidth = 185
           Items.Strings = (
             'fldigi'
             'default'
@@ -8869,46 +9162,47 @@ object frmPreferences: TfrmPreferences
           Height = 112
           Top = 6
           Width = 543
+          AutoSize = True
           BorderSpacing.Left = 12
           BorderSpacing.Top = 6
           ClientHeight = 85
           ClientWidth = 533
+          Constraints.MinWidth = 543
           TabOrder = 0
           object Label95: TLabel
             AnchorSideLeft.Control = edtFldigiPath
-            AnchorSideBottom.Control = edtFldigiPath
+            AnchorSideTop.Control = chkRunFldigi
+            AnchorSideTop.Side = asrBottom
             Left = 20
             Height = 16
             Top = 38
             Width = 80
-            Anchors = [akLeft, akBottom]
-            BorderSpacing.Bottom = 5
+            BorderSpacing.Top = 10
             Caption = 'Path to fldigi:'
             ParentColor = False
           end
           object chkRunFldigi: TCheckBox
             AnchorSideLeft.Control = edtFldigiPath
-            AnchorSideBottom.Control = Label95
+            AnchorSideTop.Control = GroupBox34
             Left = 20
             Height = 18
             Top = 10
             Width = 256
-            Anchors = [akLeft, akBottom]
-            BorderSpacing.Bottom = 10
+            BorderSpacing.Top = 10
             Caption = 'Run fldigi after entering to Remote mode'
             TabOrder = 0
           end
           object edtFldigiPath: TEdit
             AnchorSideLeft.Control = GroupBox34
-            AnchorSideBottom.Control = GroupBox34
-            AnchorSideBottom.Side = asrBottom
+            AnchorSideTop.Control = Label95
+            AnchorSideTop.Side = asrBottom
             Left = 20
             Height = 21
             Top = 59
             Width = 416
-            Anchors = [akLeft, akBottom]
             BorderSpacing.Left = 20
-            BorderSpacing.Bottom = 5
+            BorderSpacing.Top = 5
+            BorderSpacing.Bottom = 6
             TabOrder = 1
           end
           object btnFldigiPath: TButton
@@ -8920,8 +9214,11 @@ object frmPreferences: TfrmPreferences
             Height = 25
             Top = 57
             Width = 75
+            AutoSize = True
             BorderSpacing.Left = 2
+            BorderSpacing.Right = 6
             Caption = 'Browse'
+            Constraints.MinWidth = 75
             TabOrder = 2
             OnClick = btnFldigiPathClick
           end
@@ -8929,14 +9226,15 @@ object frmPreferences: TfrmPreferences
         object edtFldigiPort: TEdit
           AnchorSideLeft.Control = GroupBox34
           AnchorSideLeft.Side = asrBottom
-          AnchorSideTop.Control = GroupBox34
+          AnchorSideTop.Control = Label49
+          AnchorSideTop.Side = asrBottom
           AnchorSideRight.Side = asrBottom
           Left = 581
           Height = 21
           Top = 28
           Width = 80
           BorderSpacing.Left = 26
-          BorderSpacing.Top = 22
+          BorderSpacing.Top = 2
           TabOrder = 1
         end
         object edtFldigiIp: TEdit
@@ -8967,14 +9265,11 @@ object frmPreferences: TfrmPreferences
         object Label49: TLabel
           AnchorSideLeft.Control = edtFldigiPort
           AnchorSideLeft.Side = asrCenter
-          AnchorSideBottom.Control = edtFldigiPort
-          AnchorSideBottom.Side = asrBottom
+          AnchorSideTop.Control = GroupBox34
           Left = 607
           Height = 16
           Top = -2
           Width = 29
-          Anchors = [akLeft, akBottom]
-          BorderSpacing.Bottom = 35
           Caption = 'Port:'
           ParentColor = False
         end
@@ -8988,6 +9283,7 @@ object frmPreferences: TfrmPreferences
           Top = 269
           Width = 95
           BorderSpacing.Left = 10
+          BorderSpacing.Right = 6
           Caption = 'Use XmlRpc'
           TabOrder = 11
         end
@@ -9001,6 +9297,7 @@ object frmPreferences: TfrmPreferences
           Top = 268
           Width = 50
           BorderSpacing.Left = 10
+          BorderSpacing.Bottom = 6
           MaxValue = 20
           TabOrder = 10
           Value = 2
@@ -9027,10 +9324,12 @@ object frmPreferences: TfrmPreferences
         Height = 300
         Top = 340
         Width = 790
+        AutoSize = True
         BorderSpacing.Top = 6
         Caption = 'Reading data from wsjtx'
         ClientHeight = 273
         ClientWidth = 780
+        Constraints.MinWidth = 790
         TabOrder = 1
         object GroupBox52: TGroupBox
           AnchorSideLeft.Control = GroupBox51
@@ -9039,44 +9338,44 @@ object frmPreferences: TfrmPreferences
           Height = 107
           Top = 6
           Width = 480
+          AutoSize = True
           BorderSpacing.Left = 12
           BorderSpacing.Top = 6
           ClientHeight = 80
           ClientWidth = 470
+          Constraints.MinWidth = 480
           TabOrder = 0
           object Label202: TLabel
             AnchorSideLeft.Control = edtWsjtPath
-            AnchorSideBottom.Control = edtWsjtPath
+            AnchorSideTop.Control = chkRunWsjt
+            AnchorSideTop.Side = asrBottom
             Left = 25
             Height = 16
             Top = 33
             Width = 81
-            Anchors = [akLeft, akBottom]
-            BorderSpacing.Bottom = 5
+            BorderSpacing.Top = 10
             Caption = 'Path to wsjtx:'
             ParentColor = False
           end
           object chkRunWsjt: TCheckBox
             AnchorSideLeft.Control = edtWsjtPath
-            AnchorSideBottom.Control = Label202
+            AnchorSideTop.Control = GroupBox52
             Left = 25
             Height = 18
             Top = 5
             Width = 314
-            Anchors = [akLeft, akBottom]
-            BorderSpacing.Bottom = 10
+            BorderSpacing.Top = 5
             Caption = 'Run wsjtx after entering to Remote mode for wsjt-x'
             TabOrder = 0
           end
           object edtWsjtPath: TEdit
             AnchorSideLeft.Control = GroupBox52
-            AnchorSideBottom.Control = GroupBox52
-            AnchorSideBottom.Side = asrBottom
+            AnchorSideTop.Control = Label202
+            AnchorSideTop.Side = asrBottom
             Left = 25
             Height = 21
             Top = 54
             Width = 426
-            Anchors = [akLeft, akBottom]
             BorderSpacing.Left = 20
             BorderSpacing.Around = 5
             TabOrder = 2
@@ -9091,7 +9390,9 @@ object frmPreferences: TfrmPreferences
             Top = 24
             Width = 75
             Anchors = [akRight, akBottom]
+            AutoSize = True
             Caption = 'Browse'
+            Constraints.MinWidth = 75
             TabOrder = 1
             OnClick = btnWsjtPathClick
           end
@@ -9105,7 +9406,6 @@ object frmPreferences: TfrmPreferences
           Height = 16
           Top = 6
           Width = 59
-          BorderSpacing.Bottom = 35
           Caption = 'Wsjt port:'
           ParentColor = False
         end
@@ -9130,6 +9430,7 @@ object frmPreferences: TfrmPreferences
           Height = 114
           Top = 125
           Width = 272
+          AutoSize = True
           AutoFill = True
           BorderSpacing.Left = 6
           BorderSpacing.Top = 12
@@ -9144,6 +9445,8 @@ object frmPreferences: TfrmPreferences
           ChildSizing.ControlsPerLine = 1
           ClientHeight = 87
           ClientWidth = 262
+          Constraints.MinWidth = 272
+          Constraints.MinHeight = 114
           Items.Strings = (
             'CQRLOG'
             'wsjtx'
@@ -9159,6 +9462,7 @@ object frmPreferences: TfrmPreferences
           Height = 114
           Top = 125
           Width = 200
+          AutoSize = True
           AutoFill = True
           BorderSpacing.Left = 12
           BorderSpacing.Top = 12
@@ -9173,6 +9477,8 @@ object frmPreferences: TfrmPreferences
           ChildSizing.ControlsPerLine = 1
           ClientHeight = 87
           ClientWidth = 190
+          Constraints.MinWidth = 200
+          Constraints.MinHeight = 114
           ItemIndex = 0
           Items.Strings = (
             'CQRLOG'
@@ -9242,10 +9548,13 @@ object frmPreferences: TfrmPreferences
           AnchorSideLeft.Side = asrBottom
           AnchorSideTop.Control = GroupBox52
           AnchorSideTop.Side = asrBottom
+          AnchorSideBottom.Control = rgWsjtFreqFrom
+          AnchorSideBottom.Side = asrBottom
           Left = 496
           Height = 114
           Top = 125
           Width = 200
+          Anchors = [akTop, akLeft, akBottom]
           AutoFill = True
           BorderSpacing.Left = 6
           BorderSpacing.Top = 12
@@ -9260,6 +9569,7 @@ object frmPreferences: TfrmPreferences
           ChildSizing.ControlsPerLine = 1
           ClientHeight = 87
           ClientWidth = 190
+          Constraints.MinWidth = 200
           Items.Strings = (
             'Call'
             'Loc'
@@ -9276,6 +9586,8 @@ object frmPreferences: TfrmPreferences
             Height = 34
             Top = 6
             Width = 128
+            Constraints.MinHeight = 34
+            Constraints.MinWidth = 128
             CalendarDisplaySettings = [dsShowHeadings, dsShowDayNames]
             DateOrder = doYMd
             ButtonWidth = 23
@@ -9295,12 +9607,14 @@ object frmPreferences: TfrmPreferences
             Height = 34
             Top = 50
             Width = 128
+            Constraints.MinHeight = 34
+            Constraints.MinWidth = 128
             CalendarDisplaySettings = [dsShowHeadings, dsShowDayNames]
             DateOrder = doYMd
             ButtonWidth = 23
             Anchors = [akTop, akRight]
             AutoSize = False
-            BorderSpacing.Top = 10
+            BorderSpacing.Top = 4
             NumGlyphs = 1
             MaxLength = 10
             TabOrder = 2
@@ -9310,14 +9624,15 @@ object frmPreferences: TfrmPreferences
         object edtADIFPort: TEdit
           AnchorSideLeft.Control = GroupBox52
           AnchorSideLeft.Side = asrBottom
-          AnchorSideTop.Control = GroupBox52
+          AnchorSideTop.Control = lblADIFport
+          AnchorSideTop.Side = asrBottom
           AnchorSideRight.Side = asrBottom
           Left = 500
           Height = 21
           Top = 24
           Width = 80
           BorderSpacing.Left = 8
-          BorderSpacing.Top = 18
+          BorderSpacing.Top = 2
           TabOrder = 1
         end
         object lblADIFport: TLabel
@@ -9330,7 +9645,6 @@ object frmPreferences: TfrmPreferences
           Top = 6
           Width = 61
           BorderSpacing.Left = 12
-          BorderSpacing.Bottom = 35
           Caption = 'ADIF port:'
           ParentColor = False
         end
@@ -9368,6 +9682,7 @@ object frmPreferences: TfrmPreferences
           Top = 245
           Width = 250
           BorderSpacing.Top = 6
+          BorderSpacing.Bottom = 6
           Caption = 'Show LoTW, eQSL usage in CQ-monitor'
           TabOrder = 10
         end
@@ -9378,12 +9693,18 @@ object frmPreferences: TfrmPreferences
       ClientHeight = 687
       ClientWidth = 864
       object GroupBox32: TGroupBox
+        AnchorSideLeft.Control = tabAutoBackup
+        AnchorSideTop.Control = tabAutoBackup
         Left = 8
         Height = 370
         Top = 8
         Width = 660
+        AutoSize = True
+        BorderSpacing.Left = 8
+        BorderSpacing.Top = 8
         ClientHeight = 343
         ClientWidth = 650
+        Constraints.MinWidth = 660
         TabOrder = 0
         object Label93: TLabel
           AnchorSideLeft.Control = chkEnableBackup
@@ -9424,12 +9745,16 @@ object frmPreferences: TfrmPreferences
           AnchorSideLeft.Control = edtBackupPath
           AnchorSideLeft.Side = asrBottom
           AnchorSideTop.Control = edtBackupPath
+          AnchorSideTop.Side = asrCenter
           Left = 518
           Height = 25
           Top = 105
           Width = 75
+          AutoSize = True
           BorderSpacing.Left = 6
+          BorderSpacing.Right = 6
           Caption = 'Browse'
+          Constraints.MinWidth = 75
           TabOrder = 2
           OnClick = btnBrowseBackupClick
         end
@@ -9441,7 +9766,8 @@ object frmPreferences: TfrmPreferences
           Height = 18
           Top = 259
           Width = 191
-          BorderSpacing.Top = 18
+          BorderSpacing.Top = 12
+          BorderSpacing.Bottom = 8
           Caption = 'Compress backup with tar.gz'
           TabOrder = 3
         end
@@ -9453,6 +9779,7 @@ object frmPreferences: TfrmPreferences
           Height = 88
           Top = 153
           Width = 496
+          AutoSize = True
           AutoFill = True
           BorderSpacing.Top = 6
           Caption = ' Backup file '
@@ -9466,6 +9793,7 @@ object frmPreferences: TfrmPreferences
           ChildSizing.ControlsPerLine = 1
           ClientHeight = 61
           ClientWidth = 486
+          Constraints.MinWidth = 496
           Items.Strings = (
             'callsign, date and time (yourcall__yyyy-mm-dd__hh-mm-ss.adi)'
             'callsign only (yourcall__backup.adi)'
@@ -9492,18 +9820,23 @@ object frmPreferences: TfrmPreferences
           Height = 21
           Top = 126
           Width = 496
+          BorderSpacing.Top = 6
           TabOrder = 6
         end
         object btnBrowseBackup1: TButton
           AnchorSideLeft.Control = edtBackupPath1
           AnchorSideLeft.Side = asrBottom
           AnchorSideTop.Control = edtBackupPath1
+          AnchorSideTop.Side = asrCenter
           Left = 518
           Height = 25
           Top = 126
           Width = 75
+          AutoSize = True
           BorderSpacing.Left = 6
+          BorderSpacing.Right = 6
           Caption = 'Browse'
+          Constraints.MinWidth = 75
           TabOrder = 7
           OnClick = btnBrowseBackup1Click
         end
@@ -9516,6 +9849,7 @@ object frmPreferences: TfrmPreferences
           Top = 55
           Width = 512
           BorderSpacing.Top = 12
+          BorderSpacing.Right = 6
           Caption = 'Check "Enable autobackup" and "Ask before" to prevent accidental closing of cqrlog'
           ParentColor = False
         end
@@ -9528,10 +9862,12 @@ object frmPreferences: TfrmPreferences
         Height = 262
         Top = 386
         Width = 660
+        AutoSize = True
         BorderSpacing.Top = 8
         Caption = 'Complete log backup'
         ClientHeight = 235
         ClientWidth = 650
+        Constraints.MinWidth = 660
         TabOrder = 1
         object chkFullBackup: TCheckBox
           AnchorSideLeft.Control = gbFullBackup
@@ -9572,12 +9908,16 @@ object frmPreferences: TfrmPreferences
           AnchorSideLeft.Control = edtFullBackupPath
           AnchorSideLeft.Side = asrBottom
           AnchorSideTop.Control = edtFullBackupPath
+          AnchorSideTop.Side = asrCenter
           Left = 518
           Height = 25
           Top = 59
           Width = 75
+          AutoSize = True
           BorderSpacing.Left = 6
+          BorderSpacing.Right = 6
           Caption = 'Browse'
+          Constraints.MinWidth = 75
           TabOrder = 2
           OnClick = btnBrowseFullBackupClick
         end
@@ -9596,12 +9936,16 @@ object frmPreferences: TfrmPreferences
           AnchorSideLeft.Control = edtFullBackupPath1
           AnchorSideLeft.Side = asrBottom
           AnchorSideTop.Control = edtFullBackupPath1
+          AnchorSideTop.Side = asrCenter
           Left = 518
           Height = 25
           Top = 86
           Width = 75
+          AutoSize = True
           BorderSpacing.Left = 6
+          BorderSpacing.Right = 6
           Caption = 'Browse'
+          Constraints.MinWidth = 75
           TabOrder = 4
           OnClick = btnBrowseFullBackup1Click
         end
@@ -9638,6 +9982,8 @@ object frmPreferences: TfrmPreferences
           Top = 173
           Width = 420
           BorderSpacing.Top = 12
+          BorderSpacing.Right = 6
+          BorderSpacing.Bottom = 8
           Caption = 'The backup contains your settings including passwords in plain text'
           ParentColor = False
         end

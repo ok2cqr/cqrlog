@@ -3036,6 +3036,8 @@ var
       else if ((c is TCustomEdit) or (c is TCustomComboBox)) and
               not (c.Anchors >= [akLeft, akRight]) then
         c.Width := Round(c.Width * Ratio);
+      if c.Constraints.MinHeight > 0 then
+        c.Constraints.MinHeight := Round(c.Constraints.MinHeight * Ratio);
       if (c is TCustomGroupBox) or (c is TPageControl) or (c is TTabSheet) then
         Fit(TWinControl(c))
     end
@@ -3057,6 +3059,15 @@ begin
     Fit(tabNewQSO);
     Fit(tabFont);
     Fit(tabProgram);
+    Fit(tabStation);
+    Fit(tabModes);
+    Fit(tabQTHProfiles);
+    Fit(tabWazItu);
+    Fit(tabIOTA);
+    Fit(tabLoTW);
+    Fit(tabFldigi1);
+    Fit(tabAutoBackup);
+    fraExportPref1.FitToFont(Ratio);
     lbPreferences.Width := Round(lbPreferences.Width * Ratio);
     Panel1.Width        := Round(Panel1.Width * Ratio);
     for i := 0 to Panel1.ControlCount - 1 do

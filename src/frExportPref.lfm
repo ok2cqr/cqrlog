@@ -370,13 +370,12 @@ object fraExportPref: TfraExportPref
   end
   object chkexQSLS: TCheckBox
     AnchorSideLeft.Control = lblField2
-    AnchorSideTop.Control = lblField2
+    AnchorSideTop.Control = chkDarcDok
     AnchorSideTop.Side = asrBottom
     Left = 278
     Height = 28
     Top = 56
     Width = 135
-    Anchors = [akLeft]
     AutoSize = False
     Caption = 'QSL sent'
     TabOrder = 3
@@ -1048,13 +1047,12 @@ object fraExportPref: TfraExportPref
   end
   object chkExRXFreq: TCheckBox
     AnchorSideLeft.Control = lblField1
-    AnchorSideTop.Control = chkExSat
+    AnchorSideTop.Control = chkExSatMode
     AnchorSideTop.Side = asrBottom
     Left = 6
     Height = 28
     Top = 392
     Width = 130
-    Anchors = [akLeft]
     AutoSize = False
     Caption = 'RX frequency'
     TabOrder = 108
