@@ -98,7 +98,7 @@ implementation
 {$R *.lfm}
 { TfrmImportProgress }
 
-uses uFormFit, dData, dUtils, fImportTest, dDXCC, uMyini, dLogUpload, dMembership, dSatellite, fAdifImport,
+uses uFormFit, dData, dUtils, dDXCC, uMyini, dLogUpload, dMembership, dSatellite, fAdifImport,
      uInternalConnection, uDbUtils, dSqlImpExp, dSqlRef, dSqlQso, uHttpProxy, uCtyVersion;
 
 type

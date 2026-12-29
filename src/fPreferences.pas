@@ -1137,7 +1137,7 @@ implementation
 {$R *.lfm}
 
 { TfrmPreferences }
-uses Math, dUtils, dData, fMain, fFreq, fQTHProfiles, fSerialPort, fClubSettings, fLoadClub,
+uses Math, dUtils, dData, fMain, fFreq, fQTHProfiles, fClubSettings, fLoadClub,
   fGrayline, fNewQSO, fBandMap, fBandMapWatch, fDefaultFreq, fKeyTexts, fTRXControl,fRotControl,
   fSplitSettings, uMyIni, fNewQSODefValues, fDXCluster, fCallAlert, fConfigStorage, fPropagation,
   fRadioMemories, dMembership, dLogUpload, fRbnMonitor, fBandMapGfx;

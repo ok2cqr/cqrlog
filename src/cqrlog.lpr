@@ -8,11 +8,11 @@ uses
   Interfaces, // this includes the LCL widgetset
   Forms, sysutils, Classes, fMain, fPreferences, dUtils, fNewQSO, dialogs,
   fChangeLocator, fChangeOperator, dData, dDXCC, fMarkQSL, fDXCCStat, fSort,
-  fFilter, fImportProgress, fImportTest,
+  fFilter, fImportProgress,
   fSelectDXCC, fGrayline, fCallbook, fTRXControl,
   fFreq, fChangeFreq, fAdifImport, fSplash, fSearch, fQTHProfiles,
   fNewQTHProfile, fEnterFreq, fExportProgress, fNewDXCluster, fDXCluster,
-  fDXClusterList, dDXCluster, fWorking, fSerialPort, fQSLMgr, fSendSpot,
+  fDXClusterList, dDXCluster, fWorking, fQSLMgr, fSendSpot,
   fQSODetails, fWAZITUStat, fIOTAStat, fClubSettings, fLoadClub,
   fRefCall, fGraphStat, fBandMap, fBandMapWatch, fLongNote, fDatabaseUpdate,
   fExLabelPrint, fImportLoTWWeb, fLoTWExport, fGroupEdit, fDefaultFreq,
