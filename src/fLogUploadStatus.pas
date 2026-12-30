@@ -83,7 +83,7 @@ var
 implementation
 {$R *.lfm}
 
-uses dData, dUtils, uMyIni, fNewQSO, dSqlUpload;
+uses dData, dUtils, uMyIni, fNewQSO, dSqlUpload, uDebugLog;
 
 function TUploadThread.CheckEnabledOnlineLogs : Boolean;
 const
@@ -327,7 +327,10 @@ begin
     Sleep(500)
   except
     on E : Exception do
-      Writeln(E.Message)
+    begin
+      DbgLogException('UPLOAD', 'upload to ' + GetLogName, E);
+      ToMainThread('Upload failed! ' + E.Message,'')
+    end
   end
   finally
     FreeAndNil(data);
@@ -499,6 +502,9 @@ begin
   thRunning     := True;
   StopRequested := False;
   try
+    //the thread has not started yet, so its connection is free. Without this a
+    //connection lost after a network drop stopped the upload until a restart
+    dmData.PingConnection(dmData.LogUploadCon,'LogUploadCon');
     UploadThread := TUploadThread.Create(True);
     UploadThread.WhereToUpload := where;
     UploadThread.ToAll         := ToAll;

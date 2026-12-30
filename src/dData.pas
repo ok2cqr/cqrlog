@@ -2253,7 +2253,7 @@ begin
     PingRbnMon;
     dmDXCluster.PingDatabase
     //LogUploadCon on purpose not: TUploadThread uses dmLogUpload.Q without a
-    //lock, the upload dialog reports its own errors
+    //lock. It is pinged before every upload (UploadDataToOnlineLogs)
   except
     on E : Exception do
       DbgLog('DB','ping timer: ' + E.Message)
