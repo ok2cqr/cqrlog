@@ -42,12 +42,14 @@ type
     pBarProg: TProgressBar;
     tmrImport: TTimer;
     procedure FormActivate(Sender: TObject);
+    procedure FormCloseQuery(Sender: TObject; var CanClose: boolean);
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
     procedure FormShow(Sender: TObject);
     procedure tmrImportTimer(Sender: TObject);
   private
     running,
+    ThreadDone, //the import thread does not need the window any more
     LocalDbg : Boolean;
     FileSize : Int64;
     procedure ImportDXCCTables;
@@ -245,6 +247,13 @@ begin
   end
 end;
 
+//The caller frees the window as soon as it is closed, but the thread of the
+//LoTW/eQSL import works with it until SyncCloseForm
+procedure TfrmImportProgress.FormCloseQuery(Sender: TObject; var CanClose: boolean);
+begin
+  CanClose := ThreadDone or not (running and (ImportType in [imptImportLoTWAdif, imptImporteQSLAdif]))
+end;
+
 procedure TfrmImportProgress.FormCreate(Sender: TObject);
 begin
   CloseAfImport := False;
@@ -269,6 +278,7 @@ end;
 procedure TfrmImportProgress.FormShow(Sender: TObject);
 begin
   running := False;
+  ThreadDone := False;
   dmUtils.LoadFontSettings(self);
   FitFormToFont(Self);
   tmrImport.Enabled := True
@@ -838,6 +848,7 @@ end;
 procedure TQslImportThread.SyncCloseForm;
 begin
   FForm.tmrImport.Enabled := False;
+  FForm.ThreadDone := True;
   FForm.ModalResult := mrOk
 end;
 

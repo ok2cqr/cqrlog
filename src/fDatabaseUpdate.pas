@@ -16,6 +16,7 @@ type
     btnCancel        : TButton;
     pnlQRZ           : TPanel;
     tmrQRZ           : TTimer;
+    procedure FormCloseQuery(Sender: TObject; var CanClose: boolean);
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
     procedure FormShow(Sender: TObject);
@@ -75,6 +76,7 @@ var
   c_itu       : String;
   c_dok       : String;
   c_running   : Boolean = False;
+  c_thread    : Boolean = False; //TQRZThread works with the window
 
 procedure TQRZThread.Execute;
 var
@@ -362,6 +364,18 @@ begin
   end
 end;
 
+//The caller frees the window as soon as it is closed. While the thread runs,
+//closing does the same as Cancel and the thread closes the window at its end
+procedure TfrmDatabaseUpdate.FormCloseQuery(Sender: TObject; var CanClose: boolean);
+begin
+  CanClose := not c_thread;
+  if not CanClose then
+  begin
+    CancelUpdate   := True;
+    pnlQRZ.Caption := 'Canceling ...'
+  end
+end;
+
 procedure TfrmDatabaseUpdate.FormCreate(Sender: TObject);
 begin
   c_running := False;
@@ -441,6 +455,7 @@ begin
     pnlQRZ.Repaint;
     if CloseW then
     begin
+      c_thread := False; //the last call from the thread
       btnCancel.Click;
       frmDatabaseUpdate.Close;
       c_running := False;
@@ -491,6 +506,7 @@ begin
 
     found:=true;      //if id_cqrlog_main has been -1 make here true
     QRZ := TQRZThread.Create(True);
+    c_thread := True;
     QRZ.Start
   end
 end;

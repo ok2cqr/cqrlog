@@ -114,6 +114,7 @@ object frmImportProgress: TfrmImportProgress
     FFFF
   }
   OnActivate = FormActivate
+  OnCloseQuery = FormCloseQuery
   OnCreate = FormCreate
   OnDestroy = FormDestroy
   OnShow = FormShow
