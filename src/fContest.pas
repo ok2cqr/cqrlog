@@ -398,7 +398,30 @@ begin
       Application.MessageBox('Log is in remote mode, please disable it.','Info ...',mb_ok + mb_IconInformation);
       exit
     end;
+  if Trim(edtCall.Text) = '' then
+    exit;
+  //New QSO may have been cleared, or an old QSO opened in it, since the
+  //callsign field was left
+  if frmNewQSO.ViewQSO or frmNewQSO.EditQSO then
+    begin
+      frmNewQSO.Caption := dmUtils.GetNewQSOCaption('New QSO');
+      frmNewQSO.UnsetEditLabel;
+      frmNewQSO.ClearAll
+    end;
+  if frmNewQSO.edtCall.Text <> edtCall.Text then
+    begin
+      frmNewQSO.edtCall.Text := edtCall.Text;
+      frmNewQSO.edtCallExit(nil)
+    end;
+  //New QSO would refuse it, but only after F4 was sent
+  if dmUtils.GetBandFromFreq(frmNewQSO.cmbFreq.Text) = '' then
+    begin
+      Application.MessageBox('QSO was not saved. You must enter correct frequency (in MHz) in the New QSO window.',
+                             'Error', mb_ok + mb_IconError);
+      exit
+    end;
   tmrScore.Enabled:=false;
+  try
   if chkLoc.Checked then
    begin
      case MsgIs of
@@ -448,13 +471,19 @@ begin
   if (not chkSP.Checked) then
                              SendFmemory(VK_F4);
   frmNewQSO.btnSave.Click;
+  //a saved QSO clears the callsign. When it is still there, New QSO refused the
+  //QSO and said why; keep it here too, with its serial number
+  if frmNewQSO.edtCall.Text <> '' then
+    exit;
   if dmData.DebugLevel >= 1 then
     Writeln('input finale');
   ChkSerialNrUpd(chkNRInc.Checked);
   initInput;
   FLastQsoTick:=GetTickCount64;
   cmbContestNameExit(nil); //updates status view
-  tmrScore.Enabled:=Visible;
+  finally
+    tmrScore.Enabled:=Visible
+  end
 end;
 
 procedure TfrmContest.btClearAllClick(Sender: TObject);
