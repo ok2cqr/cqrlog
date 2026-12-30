@@ -243,11 +243,15 @@ object frmGroupEdit: TfrmGroupEdit
       AnchorSideLeft.Control = cmbField
       AnchorSideTop.Control = cmbField
       AnchorSideTop.Side = asrBottom
+      AnchorSideRight.Control = GroupBox1
+      AnchorSideRight.Side = asrBottom
       Left = 96
       Height = 34
       Top = 35
-      Width = 312
+      Width = 326
+      Anchors = [akTop, akLeft, akRight]
       BorderSpacing.Top = 3
+      BorderSpacing.Right = 12
       ItemHeight = 0
       OnChange = cmbValueChange
       TabOrder = 1

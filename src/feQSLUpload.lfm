@@ -152,6 +152,7 @@ object frmeQSLUpload: TfrmeQSLUpload
     Top = 0
     Width = 616
     Align = alTop
+    AutoSize = True
     ClientHeight = 62
     ClientWidth = 614
     TabOrder = 0
@@ -176,6 +177,7 @@ object frmeQSLUpload: TfrmeQSLUpload
       Top = 29
       Width = 358
       BorderSpacing.Top = 3
+      BorderSpacing.Bottom = 6
       Caption = 'Export only QSOs which have never been uploaded'
       Checked = True
       TabOrder = 1

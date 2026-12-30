@@ -1107,6 +1107,7 @@ type
     procedure ClearUnUsedRigs;
     procedure FitWidthsToFont;
     procedure FitWindowToPagesAsync(Data: PtrInt);
+    procedure AlignWB4Dates;
     procedure SaveClubSection;
     procedure LoadMebershipCombo;
     procedure LoadMembersFromCombo(ClubComboText, ClubNumber : String);
@@ -3102,6 +3103,24 @@ begin
   Top  := Max(Area.Top,  Min(Top, Area.Bottom - Height))
 end;
 
+//the check boxes of the group are made at run time, so the dates can not be
+//anchored to them in the form
+procedure TfrmPreferences.AlignWB4Dates;
+var
+  i   : Integer;
+  Box : TControl;
+begin
+  for i := 0 to cgLimit.ControlCount - 1 do
+  begin
+    Box := cgLimit.Controls[i];
+    if Box is TCustomCheckBox then
+      if Box.Caption = cgLimit.Items[0] then
+        DateEditCall.AnchorVerticalCenterTo(Box)
+      else
+        DateEditLoc.AnchorVerticalCenterTo(Box)
+  end
+end;
+
 procedure TfrmPreferences.FormShow(Sender: TObject);
 var
   FullBackup : TFullBackupSettings;
@@ -3115,6 +3134,7 @@ begin
   dmUtils.LoadFontSettings(self);
   dmUtils.LoadWindowPos(self);
   FitWidthsToFont;
+  AlignWB4Dates;
 
   dmUtils.InsertModes(cmbDefaultMode);
   dmUtils.InsertModes(cmbMode);

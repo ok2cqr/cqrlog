@@ -45,10 +45,14 @@ object frmClubSettings: TfrmClubSettings
         TabOrder = 0
       end
       object cmbNewColor: TColorBox
+        AnchorSideRight.Control = GroupBox2
+        AnchorSideRight.Side = asrBottom
         Left = 301
         Height = 31
         Top = 17
-        Width = 100
+        Width = 105
+        Anchors = [akTop, akLeft, akRight]
+        BorderSpacing.Right = 6
         Style = [cbStandardColors, cbExtendedColors, cbSystemColors, cbPrettyNames]
         ItemHeight = 0
         TabOrder = 1
@@ -79,10 +83,14 @@ object frmClubSettings: TfrmClubSettings
         TabOrder = 0
       end
       object cmbBandColor: TColorBox
+        AnchorSideRight.Control = GroupBox3
+        AnchorSideRight.Side = asrBottom
         Left = 301
         Height = 31
         Top = 15
-        Width = 100
+        Width = 105
+        Anchors = [akTop, akLeft, akRight]
+        BorderSpacing.Right = 6
         Style = [cbStandardColors, cbExtendedColors, cbSystemColors, cbPrettyNames]
         ItemHeight = 0
         TabOrder = 1
@@ -113,10 +121,14 @@ object frmClubSettings: TfrmClubSettings
         TabOrder = 0
       end
       object cmbModeColor: TColorBox
+        AnchorSideRight.Control = GroupBox4
+        AnchorSideRight.Side = asrBottom
         Left = 301
         Height = 31
         Top = 17
-        Width = 100
+        Width = 105
+        Anchors = [akTop, akLeft, akRight]
+        BorderSpacing.Right = 6
         Style = [cbStandardColors, cbExtendedColors, cbSystemColors, cbPrettyNames]
         ItemHeight = 0
         TabOrder = 1
@@ -147,10 +159,14 @@ object frmClubSettings: TfrmClubSettings
         TabOrder = 0
       end
       object cmbQSLColor: TColorBox
+        AnchorSideRight.Control = GroupBox5
+        AnchorSideRight.Side = asrBottom
         Left = 301
         Height = 31
         Top = 17
-        Width = 100
+        Width = 105
+        Anchors = [akTop, akLeft, akRight]
+        BorderSpacing.Right = 6
         Style = [cbStandardColors, cbExtendedColors, cbSystemColors, cbPrettyNames]
         ItemHeight = 0
         TabOrder = 1
@@ -181,10 +197,14 @@ object frmClubSettings: TfrmClubSettings
         TabOrder = 0
       end
       object cmbAlreadyColor: TColorBox
+        AnchorSideRight.Control = GroupBox6
+        AnchorSideRight.Side = asrBottom
         Left = 301
         Height = 31
         Top = 17
-        Width = 100
+        Width = 105
+        Anchors = [akTop, akLeft, akRight]
+        BorderSpacing.Right = 6
         Style = [cbStandardColors, cbExtendedColors, cbSystemColors, cbPrettyNames]
         ItemHeight = 0
         TabOrder = 1

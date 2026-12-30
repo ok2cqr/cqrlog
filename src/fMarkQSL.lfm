@@ -1,6 +1,6 @@
 object frmMarkQSL: TfrmMarkQSL
   Left = 623
-  Height = 239
+  Height = 265
   Top = 347
   Width = 211
   HelpType = htKeyword
@@ -9,7 +9,7 @@ object frmMarkQSL: TfrmMarkQSL
   BorderIcons = [biSystemMenu]
   BorderStyle = bsDialog
   Caption = 'Auto mark QSL'
-  ClientHeight = 239
+  ClientHeight = 265
   ClientWidth = 211
   Icon.Data = {
     BE0C00000000010001002020000001001800A80C000016000000280000002000
@@ -122,7 +122,7 @@ object frmMarkQSL: TfrmMarkQSL
   object Label1: TLabel
     Left = 8
     Height = 17
-    Top = 143
+    Top = 169
     Width = 81
     Caption = 'Choose type:'
     ParentColor = False
@@ -130,7 +130,7 @@ object frmMarkQSL: TfrmMarkQSL
   object lblProg: TLabel
     Left = 8
     Height = 20
-    Top = 171
+    Top = 197
     Width = 185
     AutoSize = False
     ParentColor = False
@@ -138,7 +138,7 @@ object frmMarkQSL: TfrmMarkQSL
   object cmbQSLS: TComboBox
     Left = 118
     Height = 28
-    Top = 136
+    Top = 162
     Width = 75
     AutoComplete = True
     AutoCompleteText = [cbactEnabled, cbactEndOfLineComplete, cbactSearchAscending]
@@ -148,7 +148,7 @@ object frmMarkQSL: TfrmMarkQSL
   object btnCancel: TButton
     Left = 128
     Height = 28
-    Top = 200
+    Top = 226
     Width = 75
     BorderSpacing.InnerBorder = 4
     Caption = '&Close'
@@ -158,7 +158,7 @@ object frmMarkQSL: TfrmMarkQSL
   object btnApply: TButton
     Left = 8
     Height = 28
-    Top = 200
+    Top = 226
     Width = 75
     BorderSpacing.InnerBorder = 4
     Caption = '&Apply'
@@ -168,10 +168,9 @@ object frmMarkQSL: TfrmMarkQSL
   object chgQSL: TCheckGroup
     Left = 8
     Height = 104
-    Top = 16
+    Top = 42
     Width = 195
     AutoFill = True
-    Caption = ' QSO '
     ChildSizing.LeftRightSpacing = 6
     ChildSizing.TopBottomSpacing = 6
     ChildSizing.EnlargeHorizontal = crsHomogenousChildResize
@@ -191,9 +190,9 @@ object frmMarkQSL: TfrmMarkQSL
     }
   end
   object cmbType: TComboBox
-    Left = 15
+    Left = 8
     Height = 30
-    Top = 10
+    Top = 8
     Width = 90
     AutoComplete = True
     AutoCompleteText = [cbactEnabled, cbactEndOfLineComplete, cbactSearchAscending]
