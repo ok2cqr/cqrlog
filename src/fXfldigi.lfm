@@ -220,9 +220,7 @@ object frmxfldigi: Tfrmxfldigi
     Width = 96
     BorderSpacing.Top = 6
     Caption = 'Comment QSO'
-    Font.Color = clBlue
     ParentColor = False
-    ParentFont = False
   end
   object lblCounty: TLabel
     AnchorSideLeft.Control = edtGrid
@@ -232,9 +230,7 @@ object frmxfldigi: Tfrmxfldigi
     Top = 137
     Width = 46
     Caption = 'County'
-    Font.Color = clBlue
     ParentColor = False
-    ParentFont = False
   end
   object lblRig: TLabel
     AnchorSideLeft.Control = edtCounty
@@ -244,12 +240,9 @@ object frmxfldigi: Tfrmxfldigi
     Height = 15
     Top = 175
     Width = 32
-    AutoSize = False
     BorderSpacing.Top = 6
     Caption = 'Rig'
-    Font.Color = clBlue
     ParentColor = False
-    ParentFont = False
   end
   object lblName: TLabel
     AnchorSideLeft.Control = lblCall
@@ -261,9 +254,7 @@ object frmxfldigi: Tfrmxfldigi
     Width = 39
     BorderSpacing.Top = 6
     Caption = 'Name'
-    Font.Color = clBlue
     ParentColor = False
-    ParentFont = False
   end
   object lblQth: TLabel
     AnchorSideLeft.Control = edtFreq
@@ -273,9 +264,7 @@ object frmxfldigi: Tfrmxfldigi
     Top = 99
     Width = 28
     Caption = 'QTH'
-    Font.Color = clBlue
     ParentColor = False
-    ParentFont = False
   end
   object lblGrid: TLabel
     AnchorSideLeft.Control = edtRstS
@@ -285,9 +274,7 @@ object frmxfldigi: Tfrmxfldigi
     Top = 99
     Width = 27
     Caption = 'Grid'
-    Font.Color = clBlue
     ParentColor = False
-    ParentFont = False
   end
   object lblState: TLabel
     AnchorSideLeft.Control = edtGrid
@@ -299,9 +286,7 @@ object frmxfldigi: Tfrmxfldigi
     Width = 34
     BorderSpacing.Left = 12
     Caption = 'State'
-    Font.Color = clBlue
     ParentColor = False
-    ParentFont = False
   end
   object lblCall: TLabel
     AnchorSideLeft.Control = lblDate
@@ -313,9 +298,7 @@ object frmxfldigi: Tfrmxfldigi
     Width = 25
     BorderSpacing.Top = 3
     Caption = 'Call'
-    Font.Color = clBlue
     ParentColor = False
-    ParentFont = False
   end
   object lblFreq: TLabel
     AnchorSideLeft.Control = edtCall
@@ -327,9 +310,7 @@ object frmxfldigi: Tfrmxfldigi
     Width = 28
     BorderSpacing.Left = 12
     Caption = 'Freq'
-    Font.Color = clBlue
     ParentColor = False
-    ParentFont = False
   end
   object lblMode: TLabel
     AnchorSideLeft.Control = edtFreq
@@ -341,9 +322,7 @@ object frmxfldigi: Tfrmxfldigi
     Width = 36
     BorderSpacing.Left = 12
     Caption = 'Mode'
-    Font.Color = clBlue
     ParentColor = False
-    ParentFont = False
   end
   object lblRstS: TLabel
     AnchorSideLeft.Control = edtMode
@@ -355,9 +334,7 @@ object frmxfldigi: Tfrmxfldigi
     Width = 30
     BorderSpacing.Left = 12
     Caption = 'RSTs'
-    Font.Color = clBlue
     ParentColor = False
-    ParentFont = False
   end
   object lblRstR: TLabel
     AnchorSideLeft.Control = edtRstR
@@ -367,9 +344,7 @@ object frmxfldigi: Tfrmxfldigi
     Top = 61
     Width = 29
     Caption = 'RSTr'
-    Font.Color = clBlue
     ParentColor = False
-    ParentFont = False
   end
   object lblDate: TLabel
     AnchorSideLeft.Control = Owner

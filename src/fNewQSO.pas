@@ -2828,7 +2828,7 @@ begin
           if dmData.DebugLevel>=1 then Writeln('HeartBeat Id:', ParStr);
 
           if lblCall.Font.Color = clRed then
-            lblCall.Font.Color    := clBlue
+            lblCall.Font.Color    := dmUtils.LinkColor
           else
             lblCall.Font.Color    := clRed;
 

@@ -321,6 +321,7 @@ type
     function  IncColor(AColor: TColor; AQuantity: Byte) : TColor;
     function  DarkThemeActive : Boolean;
     function  GreenBarColor : TColor;
+    function  LinkColor : TColor;
     function  MaskURLPassword(url : String) : String;
     function  IsItIOTA(spot : String) : Boolean;
     function  GetXplanetCommand : String;
@@ -1988,6 +1989,14 @@ begin
     Result := cGreenBarDark  //dark green, system font color is light
   else
     Result := cGreenBarLight //pale green, system font color is dark
+end;
+
+function TdmUtils.LinkColor: TColor;
+begin
+  if DarkThemeActive then
+    Result := $00FFB464  //light blue, clBlue can not be read on a dark window
+  else
+    Result := clBlue
 end;
 
 function TdmUtils.MaskURLPassword(url: String): String;

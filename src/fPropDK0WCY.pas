@@ -300,7 +300,7 @@ end;
 procedure TfrmPropDK0WCY.lblInfoFromMouseEnter(Sender: TObject);
 begin
   TLabel(Sender).Font.Style := [fsUnderLine];
-  TLabel(Sender).Font.Color := clBlue;
+  TLabel(Sender).Font.Color := dmUtils.LinkColor;
   TLabel(Sender).Cursor := crHandPoint;
 end;
 

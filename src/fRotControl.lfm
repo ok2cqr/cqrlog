@@ -52,7 +52,6 @@ object frmRotControl: TfrmRotControl
       BorderSpacing.Top = 2
       BorderSpacing.Right = 2
       Caption = '0.0'
-      Font.Color = clBlue
       Font.Height = 30
       Font.Style = [fsBold]
       Layout = tlCenter
