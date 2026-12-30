@@ -1781,6 +1781,17 @@ begin
   }
 end;
 
+//the window can be connected for weeks; at MAX_LINES of the memo new lines were
+//silently not shown any more
+procedure DropOldLines(Memo : TColorMemo);
+const
+  C_MAX_SHOWN_LINES = 5000;
+begin
+  while Memo.LastLineNumber >= C_MAX_SHOWN_LINES - 1 do
+    if not Memo.RemoveLine(0) then
+      break
+end;
+
 procedure TfrmDXCluster.SynTelnet;
 begin
   //if dmData.DebugLevel>=1 then Writeln('TfrmDXCluster.SynTelnet - begin ');
@@ -1792,6 +1803,7 @@ begin
   if ConTelnet then
   begin
     TelSpots.DisableAutoRepaint(true);
+    DropOldLines(TelSpots);
     TelSpots.AddLine(ThSpot,ThColor,ThBckColor,0);
     TelSpots.DisableAutoRepaint(false)
   end
@@ -1818,6 +1830,7 @@ begin
   if ConTelnet then
   begin
     ChatSpots.DisableAutoRepaint(true);
+    DropOldLines(ChatSpots);
     ChatSpots.AddLine(ThChat,clWindowText,ChBckColor,0);
     ChatSpots.DisableAutoRepaint(false)
   end;

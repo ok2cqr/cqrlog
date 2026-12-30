@@ -149,10 +149,12 @@ type
        vety:Tvety;
        vetp:longint; {Last used line}
        vyska_radku:longint;
+       fMaxTextW:longint; {width of the widest line, see GrowTextWidth}
 
        procedure jmonpaint(sender:Tobject);
 
        procedure aktualizujpozici(sender:Tobject);
+       procedure GrowTextWidth(const LineText:string);
        property OnResize;
 
        procedure sbscrll(Sender: TObject; ScrollCode: TScrollCode; var ScrollPos: Integer);
@@ -418,6 +420,7 @@ var z:longint;
     vety[vetp]^.bpo:=BackgroundColor;
     vety[vetp]^.pom:=pom;
 
+    GrowTextWidth(LineText);
     aktualizujpozici(self);
     if AutoScroll then
       begin
@@ -449,6 +452,7 @@ var z:longint;
     bls:=false;bl1:=0;bl2:=0;
     for z:=0 to vetp do begin dispose(vety[z]);vety[z]:=nil; end;
     vetp:=-1;
+    fMaxTextW:=0;
     aktualizujpozici(self);
     if refr_en=0 then pab.Refresh;
   end;
@@ -469,6 +473,7 @@ var z:longint;
     vety[Position]^.bpo:=BackgroundColor;
     vety[Position]^.pom:=pom;
     
+    GrowTextWidth(LineText);
     aktualizujpozici(self);
     if AutoScroll then
       begin
@@ -485,7 +490,11 @@ var z:longint;
     if Position<0 then begin result:=false;exit;end;
     if Position>vetp then begin result:=false;exit;end;
 
-    if msk=0 then vety[Position]^.te:=LineText;
+    if msk=0 then
+      begin
+        vety[Position]^.te:=LineText;
+        GrowTextWidth(LineText);
+      end;
     if msk=1 then vety[Position]^.bpi:=StringColor;
     if msk=2 then vety[Position]^.bpo:=BackgroundColor;
     if msk=3 then vety[Position]^.pom:=pom;
@@ -522,17 +531,22 @@ function TcolorMemo.LastLineNumber:longint;
   end;
 
 
-procedure TcolorMemo.aktualizujpozici(sender:Tobject);
-var z, maxTextW, tw, bottomMargin: longint;
+{Only the new line is measured. Measuring all of them after every added line
+ made the DX cluster window slower with every spot. Removing a line does not
+ make the width smaller, only RemoveAllLines and SetFont do; the horizontal
+ scroll bar may then reach a bit further than needed}
+procedure TcolorMemo.GrowTextWidth(const LineText:string);
+var tw:longint;
   begin
-    maxTextW := 0;
-    for z := 0 to vetp do
-    begin
-      tw := pab.Canvas.TextWidth(vety[z]^.te) + 10;
-      if tw > maxTextW then maxTextW := tw;
-    end;
+    tw:=pab.Canvas.TextWidth(LineText)+10;
+    if tw>fMaxTextW then fMaxTextW:=tw;
+  end;
 
-    if maxTextW > (width - sbs.width - 8) then
+
+procedure TcolorMemo.aktualizujpozici(sender:Tobject);
+var z, bottomMargin: longint;
+  begin
+    if fMaxTextW > (width - sbs.width - 8) then
     begin
       sbv.Visible := True;
       bottomMargin := sbv.Height + 2;
@@ -554,7 +568,7 @@ var z, maxTextW, tw, bottomMargin: longint;
       sbv.Left:=2;
       sbv.Width:=width-sbv.height-4;
       sbv.Min := 0;
-      sbv.Max := (maxTextW - (width - sbs.width - 8)) div 8 + 1;
+      sbv.Max := (fMaxTextW - (width - sbs.width - 8)) div 8 + 1;
     end;
 
     pab.left:=2;
@@ -762,6 +776,7 @@ var z:longint;
   
 
 procedure TcolorMemo.SetFont(f:Tfont);
+var z:longint;
   begin
     if Screen.Fonts.IndexOf(f.Name) < 0 then
       f.Name := {$IFDEF LCLCocoa}'Menlo'{$ELSE}'Monospace'{$ENDIF};
@@ -770,6 +785,8 @@ procedure TcolorMemo.SetFont(f:Tfont);
     vyska_radku:=pab.canvas.TextHeight('WTIjpyg')+4;
      // nebo si tu pridejte dalsi pismenka, ktere jsou nejak moc nad/pod prumer normalni vysky
 
+    fMaxTextW:=0;
+    for z:=0 to vetp do GrowTextWidth(vety[z]^.te);
     aktualizujpozici(nil);
     if refr_en=0 then pab.Refresh;
   end;
