@@ -39,6 +39,7 @@ type
     procedure QBeforeOpen(DataSet: TDataSet);
   private
     fHamQTHToken : String;
+    fTriggersFailed : Boolean; //EnableOnlineLogSupport failed, see RetryOnlineLogTriggers
     function  GetAdifValue(Field,Value : String) : String;
     function  RemoveSpaces(s : String) : String;
     function  GetQSOInAdif(id_cqrlog_main : Integer) : String;
@@ -68,6 +69,8 @@ type
     procedure MarkAsUpDeleted(id_log_upload : Integer);
     procedure DisableOnlineLogSupport;
     procedure EnableOnlineLogSupport(RemoveOldChanges : Boolean = True);
+    procedure RestoreOnlineLogTriggers;
+    procedure RetryOnlineLogTriggers;
     function  PauseOnlineLog(const IgnoreKey : String) : Boolean;
     procedure ResumeOnlineLog(Paused : Boolean);
   end;
@@ -78,7 +81,7 @@ var
 implementation
   {$R *.lfm}
 
-uses dData, dDXCluster, uMyIni, dSqlUpload, dUtils, dSatellite, uHamQTHApi, uSqlDialect, uSqliteSchema, uHttpProxy;
+uses dData, dDXCluster, uMyIni, dSqlUpload, dUtils, dSatellite, uHamQTHApi, uSqlDialect, uSqliteSchema, uHttpProxy, uDebugLog;
 
 procedure TdmLogUpload.DataModuleCreate(Sender: TObject);
 var
@@ -1041,6 +1044,7 @@ var
   tr : TSQLTransaction;
   i  : Integer;
 begin
+  fTriggersFailed := False;
   t := TSQLQuery.Create(nil);
   tr := TSQLTransaction.Create(nil);
   try
@@ -1101,7 +1105,8 @@ begin
       except
         on E : Exception do
         begin
-          Writeln('EnableOnlineLogSupport:',E.Message);
+          fTriggersFailed := True;
+          DbgLogException('UPLOAD', 'clearing the online log queue', E);
           tr.Rollback;
           exit
         end
@@ -1141,7 +1146,8 @@ begin
     except
       on E : Exception do
       begin
-        Writeln('EnableOnlineLogSupport:',E.Message);
+        fTriggersFailed := True;
+        DbgLogException('UPLOAD', 'creating the online log triggers', E);
         tr.Rollback
       end
     end
@@ -1150,6 +1156,31 @@ begin
     FreeAndNil(t);
     FreeAndNil(tr)
   end
+end;
+
+//The triggers are dropped while an import or an edit runs that must not be
+//uploaded. When the connection was lost or the program ended before they were
+//created again, no QSO got to the upload queue any more and nothing said so.
+//Called when a log is opened; the queue is kept
+procedure TdmLogUpload.RestoreOnlineLogTriggers;
+begin
+  fTriggersFailed := False; //of the log open before
+  if LogUploadEnabled and (not dmData.TriggersExistsOnCqrlog_main) then
+  begin
+    DbgLog('UPLOAD', 'online log triggers are missing, creating them');
+    EnableOnlineLogSupport(False)
+  end
+end;
+
+//The same from the ping timer, once the server answers again. Only after a
+//failure: a running import has the triggers dropped on purpose
+procedure TdmLogUpload.RetryOnlineLogTriggers;
+begin
+  if not fTriggersFailed then
+    exit;
+  DisableOnlineLogSupport; //MySQL may have created some of them; clears the flag
+  if LogUploadEnabled then
+    EnableOnlineLogSupport(False)
 end;
 
 

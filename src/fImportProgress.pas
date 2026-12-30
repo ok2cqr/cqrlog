@@ -1112,13 +1112,16 @@ begin
     else
       BadHeader
   finally
-    if FConn.T.Active then
-      FConn.T.Rollback;
-    l.Free;
-    CloseFile(f);
-    FreeAndNil(FConn);
-    if ignoreOnline then
-      Synchronize(@SyncEnableOnlineLog)
+    try
+      if FConn.T.Active then
+        FConn.T.Rollback; //raises on a lost connection
+      l.Free;
+      CloseFile(f);
+      FreeAndNil(FConn)
+    finally
+      if ignoreOnline then
+        Synchronize(@SyncEnableOnlineLog)
+    end
   end
 end;
 

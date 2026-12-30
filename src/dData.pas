@@ -1599,6 +1599,8 @@ begin
   RbnLogCache.InvalidateAll;
   LoadZipSettings;
 
+  dmLogUpload.RestoreOnlineLogTriggers;
+
   LoadQSODateColorSettings
 end;
 
@@ -2251,7 +2253,8 @@ begin
       LeaveCriticalsection(csPreviousQSO)
     end;
     PingRbnMon;
-    dmDXCluster.PingDatabase
+    dmDXCluster.PingDatabase;
+    dmLogUpload.RetryOnlineLogTriggers
     //LogUploadCon on purpose not: TUploadThread uses dmLogUpload.Q without a
     //lock. It is pinged before every upload (UploadDataToOnlineLogs)
   except
