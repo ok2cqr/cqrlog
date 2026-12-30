@@ -12,7 +12,7 @@ uses
   fSelectDXCC, fGrayline, fCallbook, fTRXControl,
   fFreq, fChangeFreq, fAdifImport, fSplash, fSearch, fQTHProfiles,
   fNewQTHProfile, fEnterFreq, fExportProgress, fNewDXCluster, fDXCluster,
-  fDXClusterList, dDXCluster, fWorking, fQSLMgr, fSendSpot,
+  fDXClusterList, dDXCluster, fQSLMgr, fSendSpot,
   fQSODetails, fWAZITUStat, fIOTAStat, fClubSettings, fLoadClub,
   fRefCall, fGraphStat, fBandMap, fBandMapWatch, fLongNote, fDatabaseUpdate,
   fExLabelPrint, fImportLoTWWeb, fLoTWExport, fGroupEdit, fDefaultFreq,

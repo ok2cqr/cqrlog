@@ -954,8 +954,7 @@ begin
     //if user push refresh data very quickly again and again, program may crash
     idx := dmData.qCQRLOG.FieldByName('id_cqrlog_main').AsInteger;
     dmData.qCQRLOG.Close;
-    dmData.RefreshMainDatabase(idx);
-    RefreshQSODXCCCount
+    dmData.RefreshMainDatabase(idx)
   finally
     InRefresh := False;
   end
@@ -2155,8 +2154,7 @@ begin
   end;
   dmData.qCQRLOG.Close;
   dmData.RefreshMainDatabase(idx);
-  dbgrdMain.SelectedRows.Clear;
-  RefreshQSODXCCCount
+  dbgrdMain.SelectedRows.Clear
 end;
 
 procedure TfrmMain.acQSL_SExecute(Sender: TObject);

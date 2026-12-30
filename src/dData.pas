@@ -432,7 +432,7 @@ implementation
 
   {$R *.lfm}
 
-uses dUtils, dDXCC, fMain, fWorking, fImportProgress, fNewQSO, dDXCluster, uMyIni,
+uses dUtils, dDXCC, fMain, fImportProgress, fNewQSO, dDXCluster, uMyIni,
      fTRXControl, fRotControl, uVersion, dLogUpload, fDbError, fLogUploadStatus, dMembership, dSqlUserData, dSqlUpload, dSqlQsl, dSqlRef, dSqlStat, dSqlImpExp, dSqlQso, dSqlSchema, uDebugLog,
      uDbUtils, uInternalConnection, fDbSqlSel, uMySqlClient, uCtyVersion, uZipCode, uAdifTag, LazUTF8{$IFDEF UNIX}, BaseUnix{$ENDIF};
 
@@ -2644,14 +2644,34 @@ begin
   trQ.Commit
 end;
 
+//Reads the list of QSOs again and goes to the QSO id. It used to run from a
+//timer of a modal window, which blocked the program for 500 ms after every
+//saved QSO
 procedure TdmData.RefreshMainDatabase(id : Integer = 0);
+var
+  OldCursor : TCursor;
 begin
-  with TfrmWorking.Create(frmMain) do
-  try
-    idx := id;
-    ShowModal
+  OldCursor := Screen.Cursor;
+  Screen.Cursor := crHourGlass;
+  try try
+    qCQRLOG.Close;
+    if fDebugLevel >= 1 then
+      Writeln(qCQRLOG.SQL.Text);
+    qCQRLOG.Open;
+    if id > 0 then
+      QueryLocate(qCQRLOG,'id_cqrlog_main',id, True)
+    else begin
+      if Ascening then
+        qCQRLOG.Last
+    end;
+    frmMain.ReloadGrid
+  except
+    //shown here: the QSO is saved already and the caller has to finish its work
+    on E : Exception do
+      Application.HandleException(Self)
+  end
   finally
-    Free
+    Screen.Cursor := OldCursor
   end
 end;
 
