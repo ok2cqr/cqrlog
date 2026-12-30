@@ -3475,7 +3475,6 @@ var
   EditPaused : Boolean = False;
   date     : TDate;
   RxFreq   : Double = 0;
-  key      : word = $24; //Home-key
 begin
   ShowMain := (fEditQSO or fViewQSO) and (not fromNewQSO);
   if not cbOffline.Checked then
@@ -3740,7 +3739,7 @@ begin
     begin
      frmMain.acRefresh.Execute;
      if not fEditQso then
-                   frmMain.dbgrdMainKeyUp(nil,key,[ssCtrl]); //shows last logged qso
+                   frmMain.ShowFirstPage; //shows last logged qso
 
     end;
   if fEditQso then

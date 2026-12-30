@@ -468,6 +468,7 @@ type
   public
     ShowWidths : Boolean;
     procedure RefreshQSODXCCCount;
+    procedure ShowFirstPage;
     procedure MarkQSLSend(symbol: string);
     procedure ShowFields;
     procedure ReloadGrid;
@@ -1766,6 +1767,22 @@ begin
   CheckAttachment
 end;
 
+//The first QSO of the list, the newest one when it is sorted by date. A
+//filtered list stays as it is
+procedure TfrmMain.ShowFirstPage;
+begin
+  if dmData.IsFilter then
+    exit;
+  dmData.trCQRLOG.Rollback;
+  dmData.qCQRLOG.Close;
+  if dmData.SortType =  stDate then
+    dmData.qCQRLOG.SQL.Text := dmSqlQso.SqlFirstPageByDate(cDB_LIMIT)
+  else
+    dmData.qCQRLOG.SQL.Text := dmSqlQso.SqlFirstPageByCall(cDB_LIMIT);
+  dmData.trCQRLOG.StartTransaction;
+  dmData.qCQRLOG.Open
+end;
+
 procedure TfrmMain.dbgrdMainKeyUp(Sender: TObject; var Key: Word;
   Shift: TShiftState);
 var
@@ -1792,17 +1809,8 @@ begin
     dmData.qCQRLOG.Last
   end;
 
-  if ((key = VK_HOME) and dmUtils.IsCmdCtrl(Shift)) and (not dmData.IsFilter) then
-  begin
-    dmData.trCQRLOG.Rollback;
-    dmData.qCQRLOG.Close;
-    if dmData.SortType =  stDate then
-      dmData.qCQRLOG.SQL.Text := dmSqlQso.SqlFirstPageByDate(cDB_LIMIT)
-    else
-      dmData.qCQRLOG.SQL.Text := dmSqlQso.SqlFirstPageByCall(cDB_LIMIT);
-    dmData.trCQRLOG.StartTransaction;
-    dmData.qCQRLOG.Open
-  end;
+  if (key = VK_HOME) and dmUtils.IsCmdCtrl(Shift) then
+    ShowFirstPage;
 
   if (((key = VK_UP) or (key = 33)) and dmData.qCQRLOG.BOF) and (not dmData.IsFilter) then
   begin
