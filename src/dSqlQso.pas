@@ -213,6 +213,12 @@ implementation
 
 {$R *.lfm}
 
+const
+  // The QSO logged last. time_on has no seconds, so the id decides within a
+  // minute; the day is picked first to sort only its QSOs, not the whole log
+  cLastQso = 'WHERE qsodate = (SELECT MAX(qsodate) FROM cqrlog_main) '+
+             'ORDER BY time_on DESC, id_cqrlog_main DESC LIMIT 1';
+
 procedure TdmSqlQso.DataModuleCreate(Sender : TObject);
 begin
   FQ    := TSqlCursor.Create(Self);
@@ -604,7 +610,7 @@ end;
 
 function TdmSqlQso.SqlLastSrxString : String;
 begin
-  Result := 'SELECT srx_string FROM cqrlog_main ORDER BY qsodate DESC, time_on DESC LIMIT 1'
+  Result := 'SELECT srx_string FROM cqrlog_main '+cLastQso
 end;
 
 function TdmSqlQso.SqlContestSuffixEnds(const ContestName, Band : String) : String;
@@ -899,32 +905,35 @@ end;
 
 { previous QSOs and the spot line }
 
+// time_on has no seconds: QSOs of the same minute are told apart by the id,
+// without it they come in the reverse order
+
 function TdmSqlQso.SqlRecentQsos(const Since : String) : String;
 begin
   Result := 'select * from view_cqrlog_main_by_qsodate where qsodate >= '+QuotedStr(Since)+
-            ' order by qsodate,time_on'
+            ' order by qsodate,time_on,id_cqrlog_main'
 end;
 
 function TdmSqlQso.SqlQsosWithCall(const Call : String) : String;
 begin
   Result := 'SELECT * FROM view_cqrlog_main_by_qsodate WHERE callsign = '+
-            QuotedStr(Call)+' ORDER BY qsodate,time_on'
+            QuotedStr(Call)+' ORDER BY qsodate,time_on,id_cqrlog_main'
 end;
 
 function TdmSqlQso.SqlQsosWithIdCall(const IdCall : String) : String;
 begin
   Result := 'SELECT * FROM view_cqrlog_main_by_qsodate WHERE idcall = '+
-            QuotedStr(IdCall)+' ORDER BY qsodate,time_on'
+            QuotedStr(IdCall)+' ORDER BY qsodate,time_on,id_cqrlog_main'
 end;
 
 function TdmSqlQso.SqlLastQsoForSpot : String;
 begin
-  Result := 'SELECT callsign,freq,rxfreq FROM cqrlog_main ORDER BY qsodate DESC, time_on DESC LIMIT 1'
+  Result := 'SELECT callsign,freq,rxfreq FROM cqrlog_main '+cLastQso
 end;
 
 function TdmSqlQso.SqlLastQsoDetailsForSpot : String;
 begin
-  Result := 'SELECT mode,rst_s,loc,prop_mode,my_loc,stx,stx_string,srx,srx_string,name FROM cqrlog_main ORDER BY qsodate DESC, time_on DESC LIMIT 1'
+  Result := 'SELECT mode,rst_s,loc,prop_mode,my_loc,stx,stx_string,srx,srx_string,name FROM cqrlog_main '+cLastQso
 end;
 
 { club QSL probes }
