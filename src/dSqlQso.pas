@@ -32,7 +32,7 @@ unit dSqlQso;
 interface
 
 uses
-  Classes, SysUtils, LResources, sqldb, db, uSqlCursor, uSqlDialect;
+  Classes, SysUtils, LResources, sqldb, db, uSqlCursor, uSqlDialect, uSqlText;
 
 type
   TdmSqlQso = class(TDataModule)
@@ -214,10 +214,8 @@ implementation
 {$R *.lfm}
 
 const
-  // The QSO logged last. time_on has no seconds, so the id decides within a
-  // minute; the day is picked first to sort only its QSOs, not the whole log
-  cLastQso = 'WHERE qsodate = (SELECT MAX(qsodate) FROM cqrlog_main) '+
-             'ORDER BY time_on DESC, id_cqrlog_main DESC LIMIT 1';
+  // The QSO logged last
+  cLastQso = 'WHERE qsodate = (SELECT MAX(qsodate) FROM cqrlog_main)'+cOrderNewestFirst+' LIMIT 1';
 
 procedure TdmSqlQso.DataModuleCreate(Sender : TObject);
 begin
@@ -495,8 +493,8 @@ end;
 
 function TdmSqlQso.SqlLastPageByDate(const Limit : Integer) : String;
 begin
-  Result := 'select * from (select * from view_cqrlog_main_by_qsodate order by qsodate, time_on LIMIT '+IntToStr(Limit)+
-            ') as foo order by qsodate DESC,time_on DESC'
+  Result := 'select * from (select * from view_cqrlog_main_by_qsodate'+cOrderOldestFirst+' LIMIT '+IntToStr(Limit)+
+            ') as foo'+cOrderNewestFirst
 end;
 
 function TdmSqlQso.SqlLastPageByCall(const Limit : Integer) : String;
@@ -506,7 +504,7 @@ end;
 
 function TdmSqlQso.SqlFirstPageByDate(const Limit : Integer) : String;
 begin
-  Result := 'select * from view_cqrlog_main_by_qsodate LIMIT '+IntToStr(Limit)
+  Result := 'select * from view_cqrlog_main_by_qsodate'+cOrderNewestFirst+' LIMIT '+IntToStr(Limit)
 end;
 
 function TdmSqlQso.SqlFirstPageByCall(const Limit : Integer) : String;
@@ -516,17 +514,17 @@ end;
 
 function TdmSqlQso.SqlFirstPageByDateOffset0(const Limit : Integer) : String;
 begin
-  Result := 'select * from view_cqrlog_main_by_qsodate LIMIT '+IntToStr(Limit)+' OFFSET 0'
+  Result := 'select * from view_cqrlog_main_by_qsodate'+cOrderNewestFirst+' LIMIT '+IntToStr(Limit)+' OFFSET 0'
 end;
 
 function TdmSqlQso.SqlFirstPageByDateAsc(const Limit : Integer) : String;
 begin
-  Result := 'select * from view_cqrlog_main_by_qsodate_asc LIMIT '+IntToStr(Limit)
+  Result := 'select * from view_cqrlog_main_by_qsodate_asc'+cOrderOldestFirst+' LIMIT '+IntToStr(Limit)
 end;
 
 function TdmSqlQso.SqlFirstQsoIdByDate : String;
 begin
-  Result := 'select id_cqrlog_main from view_cqrlog_main_by_qsodate LIMIT 1'
+  Result := 'select id_cqrlog_main from view_cqrlog_main_by_qsodate'+cOrderNewestFirst+' LIMIT 1'
 end;
 
 function TdmSqlQso.SqlFirstQsoIdByCall : String;
@@ -536,7 +534,7 @@ end;
 
 function TdmSqlQso.SqlOldestQsoId : String;
 begin
-  Result := 'select id_cqrlog_main from cqrlog_main order by qsodate,time_on LIMIT 1'
+  Result := 'select id_cqrlog_main from cqrlog_main'+cOrderOldestFirst+' LIMIT 1'
 end;
 
 function TdmSqlQso.SqlLastQsoIdByCall : String;
@@ -563,7 +561,7 @@ function TdmSqlQso.SqlPageNewerByDate(const QsoDate, Time : String; const Limit 
 begin
   Result := 'select * from (select * from view_cqrlog_main_by_qsodate where (qsodate = '+QuotedStr(QsoDate)+
             'and time_on >= '+QuotedStr(Time)+') or qsodate > '+QuotedStr(QsoDate)+
-            ' order by qsodate, time_on LIMIT '+IntToStr(Limit)+') as foo order by qsodate DESC,time_on DESC'
+            cOrderOldestFirst+' LIMIT '+IntToStr(Limit)+') as foo'+cOrderNewestFirst
 end;
 
 function TdmSqlQso.SqlPageBeforeByCall(const Call : String; const Limit : Integer) : String;
@@ -591,7 +589,7 @@ function TdmSqlQso.SqlPageOlderByDate(const QsoDate, Time : String; const Limit 
 begin
   Result := 'select * from view_cqrlog_main_by_qsodate where (qsodate = '+QuotedStr(QsoDate)+
             'and time_on <= '+QuotedStr(Time)+') or qsodate < '+QuotedStr(QsoDate)+
-            ' LIMIT '+IntToStr(Limit)
+            cOrderNewestFirst+' LIMIT '+IntToStr(Limit)
 end;
 
 function TdmSqlQso.SqlPageAfterByCall(const Call : String; const Limit : Integer) : String;
@@ -603,7 +601,8 @@ end;
 // The contest filter.
 function TdmSqlQso.SqlQsosOfContest(const ContestName : String) : String;
 begin
-  Result := 'SELECT * FROM view_cqrlog_main_by_qsodate WHERE `contestname` = ' + QuotedStr(ContestName)
+  Result := 'SELECT * FROM view_cqrlog_main_by_qsodate WHERE `contestname` = ' + QuotedStr(ContestName) +
+            cOrderNewestFirst
 end;
 
 { contest window }
@@ -905,25 +904,22 @@ end;
 
 { previous QSOs and the spot line }
 
-// time_on has no seconds: QSOs of the same minute are told apart by the id,
-// without it they come in the reverse order
-
 function TdmSqlQso.SqlRecentQsos(const Since : String) : String;
 begin
   Result := 'select * from view_cqrlog_main_by_qsodate where qsodate >= '+QuotedStr(Since)+
-            ' order by qsodate,time_on,id_cqrlog_main'
+            cOrderOldestFirst
 end;
 
 function TdmSqlQso.SqlQsosWithCall(const Call : String) : String;
 begin
   Result := 'SELECT * FROM view_cqrlog_main_by_qsodate WHERE callsign = '+
-            QuotedStr(Call)+' ORDER BY qsodate,time_on,id_cqrlog_main'
+            QuotedStr(Call)+cOrderOldestFirst
 end;
 
 function TdmSqlQso.SqlQsosWithIdCall(const IdCall : String) : String;
 begin
   Result := 'SELECT * FROM view_cqrlog_main_by_qsodate WHERE idcall = '+
-            QuotedStr(IdCall)+' ORDER BY qsodate,time_on,id_cqrlog_main'
+            QuotedStr(IdCall)+cOrderOldestFirst
 end;
 
 function TdmSqlQso.SqlLastQsoForSpot : String;
@@ -992,7 +988,7 @@ end;
 // The order of the log list, without its LIMIT.
 function TdmSqlQso.SqlAllQsosByDate : String;
 begin
-  Result := 'select * from view_cqrlog_main_by_qsodate'
+  Result := 'select * from view_cqrlog_main_by_qsodate'+cOrderNewestFirst
 end;
 
 function TdmSqlQso.SqlSetQsoFields(const SetList : String; const Id : Integer) : String;

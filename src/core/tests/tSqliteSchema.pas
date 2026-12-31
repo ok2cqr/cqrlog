@@ -54,6 +54,8 @@ type
     procedure QslExportMatchesMySQL;
     procedure QslExportScriptRunsTwice;
     procedure ViewsWork;
+    procedure ViewsOrderQsosOfOneMinuteById;
+    procedure OldViewsAreRebuilt;
     procedure ViewQslrIsNullLikeMySQLConcat;
     procedure OnlineLogTriggers;
     procedure ForeignKeySetNull;
@@ -655,6 +657,31 @@ begin
   AssertEquals('Czech Republic', QueryStr('SELECT country FROM view_cqrlog_main_by_qsodate'));
   AssertEquals('OK', QueryStr('SELECT dxcc_ref FROM view_cqrlog_main_by_callsign'));
   AssertEquals('QLE', QueryStr('SELECT qslr FROM view_cqrlog_main_by_qsodate_asc'))
+end;
+
+procedure TSqliteSchemaTest.ViewsOrderQsosOfOneMinuteById;
+const
+  cIds = 'SELECT group_concat(id_cqrlog_main) FROM (SELECT id_cqrlog_main FROM ';
+begin
+  BuildFile;
+  Exec('INSERT INTO dxcc_id (adif,dxcc_ref,country) VALUES (503,''OK'',''Czech Republic'')');
+  InsertQso('OK1A', 'Q');
+  InsertQso('OK1B', 'Q');
+  InsertQso('OK1C', 'Q');
+  AssertEquals('3,2,1', QueryStr(cIds + 'view_cqrlog_main_by_qsodate)'));
+  AssertEquals('1,2,3', QueryStr(cIds + 'view_cqrlog_main_by_qsodate_asc)'))
+end;
+
+procedure TSqliteSchemaTest.OldViewsAreRebuilt;
+begin
+  BuildFile;
+  AssertEquals('new file', 0, QueryInt(SqliteOldViewsSql));
+  Exec('DROP VIEW view_cqrlog_main_by_qsodate');
+  AssertEquals('missing', 1, QueryInt(SqliteOldViewsSql));
+  Exec('CREATE VIEW view_cqrlog_main_by_qsodate AS SELECT * FROM cqrlog_main ORDER BY qsodate DESC, time_on DESC');
+  AssertEquals('without the id', 1, QueryInt(SqliteOldViewsSql));
+  ExecAll(SqliteRebuildViewsSql);
+  AssertEquals('rebuilt', 0, QueryInt(SqliteOldViewsSql))
 end;
 
 procedure TSqliteSchemaTest.ViewQslrIsNullLikeMySQLConcat;

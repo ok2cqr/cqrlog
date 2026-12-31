@@ -8,14 +8,21 @@
  ***************************************************************************
 *)
 
-{ Reads a part of an SQL statement the program built, here the condition of
-  the filtered QSO list. }
+{ Pieces of the SQL statements the program builds: the order of the QSOs, the
+  condition of the filtered QSO list. }
 
 unit uSqlText;
 
 {$mode objfpc}{$H+}
 
 interface
+
+const
+  { The order of the QSOs by date. time_on has no seconds, the id tells apart the
+    QSOs of the same minute; without it their order depends on the index the
+    database reads. The QSO views have the same order. main_index serves both, read forwards or backwards. }
+  cOrderNewestFirst = ' ORDER BY qsodate DESC, time_on DESC, id_cqrlog_main DESC';
+  cOrderOldestFirst = ' ORDER BY qsodate, time_on, id_cqrlog_main';
 
 { The condition after the outermost WHERE, up to GROUP BY, HAVING, ORDER BY or
   LIMIT, in its original letter case; '' when there is none.  Quoted text and

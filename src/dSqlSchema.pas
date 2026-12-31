@@ -85,6 +85,12 @@ type
     function SqlCreateIndex(const IdxName, Columns : String) : String;
     // names of the indexes cqrlog_main has
     function SqlMainIndexNames : String;
+    // MySQL only: count of the descending columns of main_index
+    function SqlDescendingMainIndex : String;
+    // MySQL only: replaces the index in one step
+    function SqlRebuildIndex(const IdxName, Columns : String) : String;
+    // MySQL only: count of the views by date missing or without the id in their order
+    function SqlOldQsoViews : String;
 
     // information_schema and repair
     function SqlTableExists(const Db, TableName : String) : String;
@@ -408,6 +414,25 @@ begin
   else
     Result := 'select distinct index_name from information_schema.statistics '+
               'where table_schema = database() and table_name = ''cqrlog_main'''
+end;
+
+function TdmSqlSchema.SqlDescendingMainIndex : String;
+begin
+  Result := 'select count(*) from information_schema.statistics where table_schema = database() '+
+            'and table_name = ''cqrlog_main'' and index_name = ''main_index'' and collation = ''D'''
+end;
+
+function TdmSqlSchema.SqlRebuildIndex(const IdxName, Columns : String) : String;
+begin
+  Result := 'ALTER TABLE cqrlog_main DROP INDEX '+IdxName+', ADD INDEX '+IdxName+' ('+Columns+')'
+end;
+
+// A definition the user has no right to read is empty; such a view is left alone.
+function TdmSqlSchema.SqlOldQsoViews : String;
+begin
+  Result := 'select 2 - count(*) from information_schema.views where table_schema = database() '+
+            'and table_name in (''view_cqrlog_main_by_qsodate'',''view_cqrlog_main_by_qsodate_asc'') '+
+            'and (coalesce(view_definition,'''') = '''' or lower(view_definition) like ''%order by%id_cqrlog_main%'')'
 end;
 
 { information_schema and repair }

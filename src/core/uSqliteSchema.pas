@@ -57,6 +57,13 @@ uses
   loaded by the program as for MySQL. }
 function SqliteLogFileSql : TStringArray;
 
+{ Drops the three QSO views and creates them again. }
+function SqliteRebuildViewsSql : TStringArray;
+
+{ Count of the QSO views by date that are missing or were created before the id
+  was a part of their order. }
+function SqliteOldViewsSql : String;
+
 const
   { The database versions of this CQRLOG, MySQL and SQLite alike. }
   cLogDbVersion = 21;
@@ -84,7 +91,7 @@ function SqliteQslExportSql : TStringArray;
 implementation
 
 uses
-  uSqlDialect;
+  uSqlDialect, uSqlText;
 
 function Idx(const Table, Name, Columns : String) : String;
 begin
@@ -263,7 +270,7 @@ begin
     ' srx_string VARCHAR(50) NULL,' +
     ' dok VARCHAR(12) NULL,' +
     ' operator varchar(20) NULL)');
-  Add(List, Idx('cqrlog_main', 'main_index', 'qsodate DESC,time_on DESC'));
+  Add(List, Idx('cqrlog_main', 'main_index', 'qsodate,time_on'));
   Add(List, Idx('cqrlog_main', 'callsign', 'callsign'));
   Add(List, Idx('cqrlog_main', 'name', 'name'));
   Add(List, Idx('cqrlog_main', 'qth', 'qth'));
@@ -398,9 +405,9 @@ const
 procedure AddViews(var List : TStringArray);
 begin
   Add(List, 'CREATE VIEW view_cqrlog_main_by_qsodate AS SELECT ' + cViewColumns +
-            cViewFrom + ' ORDER BY qsodate DESC, time_on DESC');
+            cViewFrom + cOrderNewestFirst);
   Add(List, 'CREATE VIEW view_cqrlog_main_by_qsodate_asc AS SELECT ' + cViewColumns +
-            cViewFrom + ' ORDER BY qsodate ASC, time_on ASC');
+            cViewFrom + cOrderOldestFirst);
   Add(List, 'CREATE VIEW view_cqrlog_main_by_callsign AS SELECT ' + cViewColumns +
             cViewFrom + ' ORDER BY callsign')
 end;
@@ -411,6 +418,22 @@ begin
   AddCommonTables(Result);
   AddLogTables(Result);
   AddViews(Result)
+end;
+
+function SqliteRebuildViewsSql : TStringArray;
+begin
+  Result := nil;
+  Add(Result, 'DROP VIEW IF EXISTS view_cqrlog_main_by_qsodate');
+  Add(Result, 'DROP VIEW IF EXISTS view_cqrlog_main_by_qsodate_asc');
+  Add(Result, 'DROP VIEW IF EXISTS view_cqrlog_main_by_callsign');
+  AddViews(Result)
+end;
+
+function SqliteOldViewsSql : String;
+begin
+  Result := 'SELECT 2 - count(*) FROM sqlite_master WHERE type = ''view'' AND ' +
+            '((name = ''view_cqrlog_main_by_qsodate'' AND sql LIKE ''%' + cOrderNewestFirst + ''') OR ' +
+            '(name = ''view_cqrlog_main_by_qsodate_asc'' AND sql LIKE ''%' + cOrderOldestFirst + '''))'
 end;
 
 function SqliteLogUpgradeSql(Version : Integer) : TStringArray;

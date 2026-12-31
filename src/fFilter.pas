@@ -182,7 +182,7 @@ implementation
 {$R *.lfm}
 
 { TfrmFilter }
-uses uFormFit, dData, dUtils,fSelectDXCC, dMembership, uMyini,dSatellite, dSqlRef;
+uses uFormFit, dData, dUtils,fSelectDXCC, dMembership, uMyini,dSatellite, dSqlRef, uSqlText;
 
 //An empty TDateEdit still has the separators of its mask in Text, and its Date
 //is NullDate, no longer 0 (Lazarus 3.0). NullDate was written to the filter
@@ -462,7 +462,7 @@ begin
                         tmp := copy(tmp,1,Length(tmp)-3);
 
                         case cmbSort.ItemIndex of
-                          0 : OrderBy := '';  //Already set in view   OrderBy := ' ORDER BY qsodate,time_on';
+                          0 : if cmbGroupBy.ItemIndex < 1 then OrderBy := cOrderNewestFirst;
                           1 : OrderBy := ' ORDER BY callsign';
                           2 : OrderBy := ' ORDER BY mode';
                           3 : OrderBy := ' ORDER BY freq';

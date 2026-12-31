@@ -54,7 +54,7 @@ var
 implementation
 
 { TfrmSearch }
-uses uFormFit, dData, fMain, dUtils, uMyIni;
+uses uFormFit, dData, fMain, dUtils, uMyIni, uSqlText;
 
 procedure TfrmSearch.FormShow(Sender: TObject);
 begin
@@ -113,7 +113,7 @@ begin
           else begin
             sql := sql + ' where qsodate = '+ QuotedStr(edtText.Text);
             if chkSortByDate.Checked then
-              sql := sql + ' order by qsodate'
+              sql := sql + cOrderOldestFirst
           end
         end;
     1 : begin
@@ -136,7 +136,7 @@ begin
             else
               sql := sql + ' where callsign = '+ QuotedStr(edtText.Text);
               if chkSortByDate.Checked then
-                sql := sql + ' order by qsodate'
+                sql := sql + cOrderOldestFirst
           end
         end;
     2 : begin
@@ -159,7 +159,7 @@ begin
             else
               sql := sql + ' where name = '+ QuotedStr(edtText.Text);
             if chkSortByDate.Checked then
-             sql := sql + ' order by qsodate'
+             sql := sql + cOrderOldestFirst
           end
         end;
     3 : begin
@@ -182,10 +182,13 @@ begin
             else
               sql := sql + ' where qth = '+ QuotedStr(edtText.Text);
             if chkSortByDate.Checked then
-              sql := sql + ' order by qsodate'
+              sql := sql + cOrderOldestFirst
           end
         end
   end; //case
+
+  if (not chkSortByDate.Checked) and (dmData.SortType = stDate) then
+    sql := sql + cOrderNewestFirst;
 
   dmData.Q.Close;
   if dmData.trQ.Active then dmData.trQ.Rollback;

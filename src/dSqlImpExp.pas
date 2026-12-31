@@ -35,7 +35,7 @@ unit dSqlImpExp;
 interface
 
 uses
-  Classes, SysUtils, LResources, sqldb, db, uSqlCursor, uSqlDialect;
+  Classes, SysUtils, LResources, sqldb, db, uSqlCursor, uSqlDialect, uSqlText;
 
 type
   TdmSqlImpExp = class(TDataModule)
@@ -502,18 +502,18 @@ end;
 
 function TdmSqlImpExp.SqlQsosForExportAsc : String;
 begin
-  Result := 'SELECT * FROM view_cqrlog_main_by_qsodate_asc'
+  Result := 'SELECT * FROM view_cqrlog_main_by_qsodate_asc'+cOrderOldestFirst
 end;
 
 function TdmSqlImpExp.SqlQsosForExport : String;
 begin
-  Result := 'SELECT * FROM view_cqrlog_main_by_qsodate'
+  Result := 'SELECT * FROM view_cqrlog_main_by_qsodate'+cOrderNewestFirst
 end;
 
 function TdmSqlImpExp.SqlQsosByDateForExport : String;
 begin
   Result := 'select qsodate,time_on,callsign,freq,mode,award,qth,remarks '+
-            'from view_cqrlog_main_by_qsodate order by qsodate,time_on'
+            'from view_cqrlog_main_by_qsodate'+cOrderOldestFirst
 end;
 
 // The EDI and SOTA exports of a filtered log walk the grid's own statement,
@@ -523,7 +523,7 @@ begin
   Result := GridSql;
   if Pos('order by',LowerCase(Result)) > 0 then
     Result := copy(Result,1,Pos('order by',LowerCase(Result))-1);
-  Result := Result + ' order by qsodate,time_on'
+  Result := Result + cOrderOldestFirst
 end;
 
 end.

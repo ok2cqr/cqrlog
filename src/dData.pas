@@ -220,6 +220,7 @@ type
     procedure EndThreadQuery(Query : TSQLQuery; Transaction : TSQLTransaction);
     procedure CreateDBConnections;
     procedure CreateViews;
+    procedure RebuildViews;
     procedure PrepareBandDatabase;
     procedure PrepareDXClusterDatabase;
     procedure DeleteMySQLPidFile;
@@ -394,6 +395,7 @@ type
     procedure LockThreadConnections;
     procedure UnlockThreadConnections;
     procedure EnsureSqliteIndexes;
+    procedure EnsureSqliteViews;
     procedure SetUpgradeSqlMode(const Sql : String);
     procedure UseOpenLogAgain;
     procedure CheckSqliteLogVersion;
@@ -546,6 +548,39 @@ begin
     end
   end;
   trmQ.Commit
+end;
+
+//MySQL: drops the views of the open log and creates them again from scViews
+procedure TdmData.RebuildViews;
+begin
+  if TableExists('view_cqrlog_main_by_callsign') then
+  begin
+    trQ1.StartTransaction;
+    Q1.SQL.Text := dmSqlSchema.SqlDropViewByCallsign;
+    if fDebugLevel>=1 then Writeln(Q1.SQL.Text);
+    Q1.ExecSQL;
+    trQ1.Commit
+  end;
+
+  if TableExists('view_cqrlog_main_by_qsodate') then
+  begin
+    trQ1.StartTransaction;
+    Q1.SQL.Text := dmSqlSchema.SqlDropViewByQsodate;
+    if fDebugLevel>=1 then Writeln(Q1.SQL.Text);
+    Q1.ExecSQL;
+    trQ1.Commit
+  end;
+
+  if TableExists('view_cqrlog_main_by_qsodate_asc') then
+  begin
+    trQ1.StartTransaction;
+    Q1.SQL.Text := dmSqlSchema.SqlDropViewByQsodateAsc;
+    if fDebugLevel>=1 then Writeln(Q1.SQL.Text);
+    Q1.ExecSQL;
+    trQ1.Commit
+  end;
+
+  CreateViews
 end;
 
 procedure TdmData.CreateDatabase(nr : Word; log_name : String);
@@ -1531,7 +1566,8 @@ begin
   if DbBackend = dbSQLite then
     begin
     CheckSqliteLogVersion;
-    EnsureSqliteIndexes
+    EnsureSqliteIndexes;
+    EnsureSqliteViews
     end
   else begin
     //old logs have zero dates; MySQL 5.7 and newer refused to rebuild their
@@ -2386,8 +2422,10 @@ const
   //  without it a not yet worked slot of a frequent country reads all of
   //  its QSOs (~20 ms per spot on a 500k QSO log)
   //contestname: the statistics of the contest window after every QSO
+  //main_index: ascending, the id the database adds to every index is ascending
+  //  too, so read backwards it gives cOrderNewestFirst without sorting
   C_MAIN_INDEXES : array[0..9] of array[0..1] of String = (
-    ('main_index', 'qsodate DESC,time_on DESC'),
+    ('main_index', 'qsodate,time_on'),
     ('callsign', 'callsign'),
     ('name', 'name'),
     ('qth', 'QTH'),
@@ -3724,34 +3762,7 @@ begin
       //version 20 (callsign_qsodate_band index) and 21 (utf8mb4) run in
       //EnsureForkSafeSchema
 
-      if TableExists('view_cqrlog_main_by_callsign') then
-      begin
-        trQ1.StartTransaction;
-        Q1.SQL.Text := dmSqlSchema.SqlDropViewByCallsign;
-        if fDebugLevel>=1 then Writeln(Q1.SQL.Text);
-        Q1.ExecSQL;
-        trQ1.Commit
-      end;
-
-      if TableExists('view_cqrlog_main_by_qsodate') then
-      begin
-        trQ1.StartTransaction;
-        Q1.SQL.Text := dmSqlSchema.SqlDropViewByQsodate;
-        if fDebugLevel>=1 then Writeln(Q1.SQL.Text);
-        Q1.ExecSQL;
-        trQ1.Commit
-      end;
-
-      if TableExists('view_cqrlog_main_by_qsodate_asc') then
-      begin
-        trQ1.StartTransaction;
-        Q1.SQL.Text := dmSqlSchema.SqlDropViewByQsodateAsc;
-        if fDebugLevel>=1 then Writeln(Q1.SQL.Text);
-        Q1.ExecSQL;
-        trQ1.Commit
-      end;
-
-      CreateViews;
+      RebuildViews;
 
       trQ1.StartTransaction;
       Q1.SQL.Text := dmSqlSchema.SqlSetLogVersion(cDB_MAIN_VER);
@@ -3829,6 +3840,31 @@ begin
       Existing.Free
     end;
     trQ1.Commit;
+
+    //main_index used to be descending. MariaDB 10.8+ and MySQL 8 really store it
+    //that way and then sort the whole log for every page of the QSO list
+    trQ1.StartTransaction;
+    Q1.SQL.Text := dmSqlSchema.SqlDescendingMainIndex;
+    Q1.Open;
+    cnt := Q1.Fields[0].AsInteger;
+    Q1.Close;
+    if cnt > 0 then
+    begin
+      Q1.SQL.Text := dmSqlSchema.SqlRebuildIndex(C_MAIN_INDEXES[0][0], C_MAIN_INDEXES[0][1]);
+      if fDebugLevel>=1 then Writeln(Q1.SQL.Text);
+      Q1.ExecSQL
+    end;
+    trQ1.Commit;
+
+    //the views by date did not order the QSOs of the same minute
+    trQ1.StartTransaction;
+    Q1.SQL.Text := dmSqlSchema.SqlOldQsoViews;
+    Q1.Open;
+    cnt := Q1.Fields[0].AsInteger;
+    Q1.Close;
+    trQ1.Commit;
+    if cnt > 0 then
+      RebuildViews;
 
     //common version 7: RBN server presets. The old [RBN] Server and
     //[RBNMonitor] ServerName keys become presets when the log is opened, see
@@ -3914,6 +3950,40 @@ begin
     if trQ1.Active then
       trQ1.Rollback;
     Existing.Free
+  end
+end;
+
+//The views by date did not order the QSOs of the same minute.
+//EnsureForkSafeSchema does the same for MySQL
+procedure TdmData.EnsureSqliteViews;
+var
+  Sql : String;
+  cnt : Integer;
+begin
+  if trQ1.Active then trQ1.Rollback;
+  try try
+    trQ1.StartTransaction;
+    Q1.SQL.Text := SqliteOldViewsSql;
+    Q1.Open;
+    cnt := Q1.Fields[0].AsInteger;
+    Q1.Close;
+    if cnt > 0 then
+      for Sql in SqliteRebuildViewsSql do
+      begin
+        Q1.SQL.Text := Sql;
+        if fDebugLevel>=1 then Writeln(Q1.SQL.Text);
+        Q1.ExecSQL
+      end;
+    trQ1.Commit
+  except
+    //one transaction: the old views stay, the next start tries again
+    on E : Exception do
+      DbgLogException('DB', 'views of the SQLite log', E)
+  end
+  finally
+    Q1.Close;
+    if trQ1.Active then
+      trQ1.Rollback
   end
 end;
 
